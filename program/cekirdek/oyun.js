@@ -16,9 +16,9 @@ const parse = text => {
     let r;
     if ((r = /Session mode: ([^\s|]+)/.exec(m))) E.push({ t, k: 'mod', v: MODE(r[1]) });
     else if ((r = /scene preset path:maps\/(\w+)\.bundle/.exec(m))) { if (SCENE[r[1]]) E.push({ t, k: 'harita', v: SCENE[r[1]] }); }
-    else if (/TRACE-NetworkGameCreate profileStatus/.test(m)) { if ((r = /Location: ([^,]+)/.exec(m)) && MAP[r[1].toLowerCase()]) E.push({ t, k: 'harita', v: MAP[r[1].toLowerCase()] }); }
+    else if (/TRACE-NetworkGameCreate profileStatus/.test(m)) { if ((r = /Location: ([^,]+)/.exec(m)) && MAP[r[1].toLowerCase()]) { const q = /Profileid: ([0-9a-f]{24})/i.exec(m); E.push({ t, k: 'harita', v: MAP[r[1].toLowerCase()], pid: q ? q[1] : '' }); } }
     else if (/\|application\|GameStarted/.test(m)) E.push({ t, k: 'basla' });
-    else if (/\|application\|(Prepare|Complete)SelectedProfile/.test(m)) E.push({ t, k: 'menu' });
+    else if (/\|application\|(Prepare|Complete)SelectedProfile/.test(m)) { const q = /ProfileId:([0-9a-f]{24})/i.exec(m); E.push({ t, k: 'menu', pid: q ? q[1] : '' }); }
     else if (/Got notification \| UserMatchOver/.test(m)) E.push({ t, k: 'bitti' });
     else if (js && /Got notification \| ChatMessageReceived/.test(m)) { try { const x = JSON.parse(js).message || {}; if (x.type >= 10 && x.type <= 12) E.push({ t, k: 'gorev', v: String(x.templateId || '').split(' ')[0], s: { 10: 'aldi', 11: 'kaybetti', 12: 'bitirdi' }[x.type] }); } catch (e) {} }
   }
@@ -57,17 +57,19 @@ module.exports = { parse, shot, find, folders, files, exists,
   watch: (dir, shots, cb) => {
     let cur = '', pos = {}, rest = {}, mode = '', stop = false, seen = null, raid = false;
     // Menüye dönüş, raiddeyken raid sonu sayılır
-    const ver = (e, x) => { if (e.k === 'mod') mode = e.v; if (e.k === 'basla') raid = true; if (e.k === 'menu' || e.k === 'bitti') { if (!raid) return; raid = false; e = { ...e, k: 'bitti' }; } if (!x) cb({ ...e, m: mode }); };
+    let pmc = '';
+    // Scav raidi: raide giren profil, menüde seçili PMC profilinden farklıdır. Kimlikler dışarı verilmez.
+    const ver = (e, x) => { if (e.k === 'menu' && e.pid) pmc = e.pid; if (e.k === 'harita') { const { pid, ...y } = e; e = Object.assign(x ? e : y, { sc: !!(pid && pmc && pid !== pmc) }); } if (e.k === 'mod') mode = e.v; if (e.k === 'basla') raid = true; if (e.k === 'menu' || e.k === 'bitti') { if (!raid) return; raid = false; e = { ...e, k: 'bitti' }; } if (!x) { const { pid, ...y } = e; cb({ ...y, m: mode }); } };
     const tick = async () => {
       if (stop) return;
       try {
         const F = folders(dir), last = F[F.length - 1];
-        if (last && last !== cur) { const first = !cur; cur = last; pos = {}; rest = {}; mode = ''; if (first) {
+        if (last && last !== cur) { const first = !cur; cur = last; pos = {}; rest = {}; mode = ''; pmc = ''; if (first) {
           // Program raid sürerken ya da yüklenirken açıldıysa son harita ve raid durumu kayıttan bulunur
           const A = []; for (const x of files(path.join(dir, cur))) { const b = await fs.promises.readFile(x), c = b.lastIndexOf(10) + 1; pos[x] = c; if (/application/i.test(path.basename(x))) A.push(...parse(b.toString('utf8', 0, c)).E); }
           A.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0); let h = null, son = null; for (const e of A) { if (e.k === 'gorev') continue; ver(e, true); if (e.k === 'harita') h = e; if (e.k === 'harita' || e.k === 'menu' || e.k === 'bitti') son = e; if (e.k === 'basla') son = e; }
           const taze = files(path.join(dir, cur)).some(x => Date.now() - fs.statSync(x).mtimeMs < 90 * 60000);
-          if (h && taze && son && (son.k === 'harita' || son.k === 'basla')) { cb({ ...h, m: mode, eski: 1 }); if (raid) cb({ k: 'basla', m: mode, eski: 1 }); } else raid = false;
+          if (h && taze && son && (son.k === 'harita' || son.k === 'basla')) { { const { pid, ...y } = h; cb({ ...y, m: mode, eski: 1 }); } if (raid) cb({ k: 'basla', m: mode, eski: 1 }); } else raid = false;
         } }
         const E = [];
         if (cur) for (const x of files(path.join(dir, cur))) {

@@ -576,7 +576,7 @@ function vOyun() {
   ${sw('oto', 'Raid başlayınca kendiliğinden aç', 'Raid bitince kapanır. Kayıtları izle açık olmalı.')}
   ${sw('fiyat', 'Ekrandan fiyat okuma', 'Fareyi envanterdeki eşyanın üstüne getir ve kısayola bas. Yalnız o anda ekranın küçük bir parçası okunur; görüntü bilgisayarından çıkmaz.')}
   ${s.fiyat && 'otofiyat' in s ? sw('otofiyat', 'Fiyat kendiliğinden çıksın', 'Envanterde fareyi bir eşyanın üstünde yarım saniye tut, tuşa basmadan fiyatı çıkar. Yalnız Tarkov öndeyken çalışır.') : ''}
-  <div style="margin:14px 0 6px"><b>Pencere boyu</b><div class="bar" style="margin:6px 0">${seg('ous', [['k', 'Küçük'], ['o', 'Orta'], ['b', 'Büyük']], ui.us || 'k')}</div><b>İçinde</b><div class="bar" style="margin:6px 0">${seg('oug', [['gorev', 'Yalnız görevler'], ['hepsi', 'Harita ve görevler'], ['harita', 'Yalnız harita']], ui.ug || 'gorev')}</div><p class="mut">Fareyi pencerede bir görevin üstüne getirince ne istediği ve ne eksik olduğu açılır. Yaptığın işe tıkla, bitti olur. Bulduğun eşyayı + ile say; program çantanı göremez.</p></div><label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
+  <div style="margin:14px 0 6px"><b>Pencere boyu</b><div class="bar" style="margin:6px 0">${seg('ous', [['k', 'Küçük'], ['o', 'Orta'], ['b', 'Büyük']], ui.us || 'k')}</div><b>İçinde</b><div class="bar" style="margin:6px 0">${seg('oug', [['gorev', 'Yalnız görevler'], ['hepsi', 'Harita ve görevler'], ['harita', 'Yalnız harita']], ui.ug || 'gorev')}</div><p class="mut">Fareyi pencerede bir görevin üstüne getirince ne istediği ve ne eksik olduğu açılır. Yaptığın işe tıkla, bitti olur. Bulduğun eşyayı + ile say; program çantanı göremez. Scav raidinde görevler yerine toplaman gereken eşyalar çıkar.</p></div><label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
   <h3 style="margin-top:16px">Kısayollar</h3>${KIS.map(([k, n]) => { const on = k === 'fiyat' ? s.fiyat : s.ust, bad = on && s.kot && s.kot.includes(k); return `<div style="margin:12px 0"><b>${n}</b><div class="row" style="margin-top:6px"><select data-a="osel" data-k="${k}" aria-label="${n}">${[...new Set([s.kis[k], ...ADAY[k]])].map(x => opt(x, x, s.kis[k])).join('')}</select><button class="btn" data-a="okis" data-k="${k}">${OY.cap === k ? 'Tuşlara bas…' : 'Kendin belirle'}</button><span class="${bad ? 'hot' : on ? 'ok' : 'mut'}">${bad ? 'Bu tuşu başka program kullanıyor' : on ? 'Hazır' : 'kapalı'}</span></div>${OY.cap === k ? `<p class="mut" style="margin-top:4px">${OY.capMsg || 'Alt, Ctrl ya da Shift ile birlikte bir tuşa bas. F1-F12 tek başına da olur. Vazgeçmek için Esc.'}</p>` : ''}</div>`; }).join('')}
   ${OY.son ? `<h3 style="margin-top:16px">Son fiyat okuması</h3><p class="mut">Okunan: ${esc(OY.son.txt || '-')} → ${esc(OY.son.ad)}</p><img src="${OY.son.url}" alt="Okunan ekran parçası" style="max-width:100%;border-radius:4px">` : ''}
   <h3 style="margin-top:16px">Haritada yerin</h3><p>Oyunda ekran görüntüsü alınca (Print Screen) yerin haritada görünür. Kayıtları izle açık olmalı.</p></section></div>`;
@@ -616,7 +616,7 @@ addEventListener('storage', e => { if (e.key !== KEY || !e.newValue || !D) retur
 const haritaAc = (k, m) => { let r = false; if (m && S.mode !== m) { S.mode = m; r = true; } if (ui.map !== k) { ui.map = k; ui.dt = 0; ui.sel = null; ui.ly = ''; r = true; OY.me = null; } if (UST) { ustCiz(true); return; } if (r) { saveUi(); if (m) save(); } if (tab !== 'raid') go('raid'); else if (r) vRaid(); stats(); };
 const olay = e => {
   if (!D) { setTimeout(() => olay(e), 500); return; }
-  if (e.k === 'harita' && MAPS[e.v]) haritaAc(e.v, e.m);
+  if (e.k === 'harita' && MAPS[e.v]) { if (UST) { OY.sc = !!e.sc; OY.sl = null; } haritaAc(e.v, e.m); }
   if (e.k === 'yer') { OY.me = e.v; if (UST || tab === 'raid') { const m = MAPS[ui.map], q = hasPos(m) && loc(m, e.v.x, e.v.z); if (q && !ui.d3) { const b = $('.mapbox').getBoundingClientRect(); M.s = Math.max(M.s, M.min * 3); M.x = b.width / 2 - q[0] * M.w * M.s; M.y = b.height / 2 - q[1] * M.h * M.s; } draw(); } }
   if (UST) { if (e.k === 'fare' && OY.fare) OY.fare(e.v); if (e.k === 'tut') document.documentElement.classList.toggle('tut', !!e.v); return; }
   if (e.k === 'gorev' && e.m) { const r = gorevIsle(e.m, e.v, e.s); if (r && r.n) { save(); upd(); toast(`${r.t.n}: ${{ aldi: 'Görevlerim’e eklendi', bitirdi: 'bitti', kaybetti: 'kaybedildi' }[e.s]}`); } }
@@ -726,14 +726,30 @@ Object.assign(A, {
 });
 let UH = null;
 const ustUst = id => { if (UH === id) return; UH = id; document.querySelectorAll('.plan [data-g]').forEach(e => { const on = e.dataset.g === id; e.classList.toggle('on', on); e.querySelector('.det').innerHTML = on ? istek(tById(id), ui.map === 'night-factory' ? 'factory' : ui.map) : ''; }); };
+// Scav raidinde görev yerine toplanacaklar: aktif görevler ve hideout'un sıradaki seviyesi
+const lutListe = () => {
+  const st = me(), N = needs(st, '', 'next'), val = k => { const x = MK && MK.items[MI[k.split('|')[0]]]; return x ? valOf(x) : 0; }, bak = k => { const r = N[k], g = r.src.some(s => s.q); return r.fir && g ? 0 : g && !r.key ? 1 : g ? 2 : 3; };
+  OY.sl ??= Object.keys(N).filter(k => N[k].n > (st.have[k] || 0)).sort((a, b) => bak(a) - bak(b) || val(b) - val(a));
+  return OY.sl.filter(k => N[k]).map(k => { const n = N[k].n, h = Math.min(st.have[k] || 0, n); return { k, n, h, ek: n - h, fir: N[k].fir, src: N[k].src }; });
+};
+let UL = null;
+const ustLut = k => { if (UL === k) return; UL = k; document.querySelectorAll('.plan [data-l]').forEach(e => e.classList.toggle('on', e.dataset.l === k)); const r = k && lutListe().find(r => r.k === k), el = $('.plan .ld'); if (el) el.innerHTML = r ? `<b>${esc(iname(k))}</b>${r.fir ? ' <em>FIR</em>' : ''}<small class="${r.ek ? 'yok' : 'var'}">${r.ek ? `Eksik: ${nf(r.ek)} (${nf(r.h)}/${nf(r.n)})` : `tamam (${nf(r.n)})`}</small><span>${r.src.slice(0, 3).map(s => esc(s.t)).join(', ')}${r.src.length > 3 ? ` +${r.src.length - 3}` : ''}</span>` : '<span>Tıkla: buldum. Sağ tık: geri al.</span>'; };
+const lutCiz = () => {
+  const L = lutListe(), k = UL, mx = { k: 42, o: 56, b: 80 }[ui.us || 'k'] || 42; UL = null;
+  $('.plan').innerHTML = `<h4>${esc(MN[ui.map])} <u>Scav</u> <span>${L.filter(r => r.ek).length} eşya</span></h4>` + (L.length ? `<div class="lg2">${L.slice(0, mx).map(r => { const x = MK && MK.items[MI[r.k.split('|')[0]]]; return `<button data-a="ulut" data-l="${r.k}" data-k="${r.k}" class="${r.ek ? '' : 'ok2'}${r.fir ? ' fir' : ''}" aria-label="${esc(iname(r.k))}">${icon(r.k)}<s>${esc(String(x && x[3] || (D.items[r.k.split('|')[0]] || [])[2] || '').slice(0, 7))}</s><b>${r.ek ? nf(r.ek) : '✓'}</b></button>`; }).join('')}</div>${L.length > mx ? `<p class="dh">+${L.length - mx}</p>` : ''}<div class="ld"><span>Tıkla: buldum. Sağ tık: geri al.</span></div>` : '<p>Toplanacak bir şey kalmadı.</p>');
+  if (k) ustLut(k);
+};
+A.ulut = k => { const r = lutListe().find(r => r.k === k); if (r && r.ek) A.umore(k); };
+if (UST) addEventListener('contextmenu', e => { const b = e.target.closest('[data-l]'); if (!b) return; e.preventDefault(); if (me().have[b.dataset.l]) A.uless(b.dataset.l); });
 const ustCiz = full => {
   ui.on = { q: 1, pmc: 1, tr: 0, boss: 0, scav: 0, key: 0, sp: 0, un: 0, pw: 0 }; ui.lt = {}; ui.lg = {}; ui.sel = null; ustBoy();
   if (full || !$('.raid')) vRaid(); else refreshRaid();
+  document.documentElement.classList.toggle('scv', !!OY.sc); if (OY.sc) { lutCiz(); return; }
   const NO = gNo(), st = me(), L = mapTasks(ui.map).filter(t => st.pin[t.id]), n = (UB[ui.us] || UB.k)[2], u = UH; UH = null;
   $('.plan').innerHTML = `<h4>${esc(MN[ui.map])} <span>${L.length} görev</span></h4>` + (L.length ? L.slice(0, n).map(t => `<div data-g="${t.id}"><p><i class="no">${NO[t.id]}</i><b>${esc(t.n)}</b></p><div class="det"></div></div>`).join('') + (L.length > n ? `<p class="dh">+${L.length - n}</p>` : '') : '<p>Bu haritada görevin yok.</p>');
   if (u) ustUst(u);
 };
-if (UST) { const bak = (x, y) => { const e = document.elementFromPoint(x, y), g = e && e.closest('[data-g]'); ustUst(g ? g.dataset.g : null); const b = !!(document.elementFromPoint(x, y) || document.body).closest('.det [data-a]'); if (b !== tik && OY.api && OY.api.tik) OY.api.tik(tik = b); }; let tik = false; OY.fare = v => { if (v) bak(v.x, v.y); else { ustUst(null); tik = false; } }; addEventListener('mousemove', e => bak(e.clientX, e.clientY)); document.documentElement.addEventListener('mouseleave', () => ustUst(null)); }
+if (UST) { const bak = (x, y) => { const e = document.elementFromPoint(x, y), g = e && e.closest('[data-g]'), l = e && e.closest('[data-l]'); if (OY.sc) ustLut(l ? l.dataset.l : null); else ustUst(g ? g.dataset.g : null); const b = !!(document.elementFromPoint(x, y) || document.body).closest('.det [data-a], .lg2 [data-a]'); if (b !== tik && OY.api && OY.api.tik) OY.api.tik(tik = b); }; let tik = false; OY.fare = v => { if (v) bak(v.x, v.y); else { ustUst(null); ustLut(null); tik = false; } }; addEventListener('mousemove', e => bak(e.clientX, e.clientY)); document.documentElement.addEventListener('mouseleave', () => { ustUst(null); ustLut(null); }); }
 if (UST) addEventListener('storage', e => { if (e.key !== KEY + '-ui' || !e.newValue || !D) return; try { const x = JSON.parse(e.newValue); if (x.us !== ui.us || x.ug !== ui.ug || x.vw !== ui.vw) { ui.us = x.us; ui.ug = x.ug; if (x.vw !== '3d') ui.vw = x.vw; ustCiz(true); } } catch (y) {} });
 if (UST) { document.documentElement.classList.add('ust'); document.documentElement.dataset.theme = 'dark'; }
 if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(async x => { OY.st = x; if (x.kot && x.kot.length) await bosTus(); if (D && tab === 'oyun') vOyun(); }); }
