@@ -75,7 +75,7 @@ def gorev(t,m,mid,E,T,qad):
   e=dict(id=t['id'],n=en,tr=tr if tr and tr!=en else None,t=t['trader'],m=MM.get(mp,mp),l=t.get('minPlayerLevel') or 0,q=[[q['task'],'|'.join(q['status'])] for q in t['taskRequirements']],tl=[[q['trader'],q['requirementType'],q['value']] for q in t['traderRequirements'] if q['value']],k=1 if t.get('kappaRequired') else 0,lk=1 if t.get('lightkeeperRequired') else 0,f=f if f and f!='Any' else None,x=t.get('experience'),w=t.get('wikiLink'),g=1 if any(q['type']=='globalVariable' for q in t.get('otherRequirements') or []) else 0,keys=[q for k in t.get('neededKeys') or [] for q in [k['keys']]],rw=[[q['item'],q['count']] for q in t['finishRewards']['items']],rs=[[q['trader'],q['standing']] for q in t['finishRewards']['traderStanding']],o=o)
   return {k:v for k,v in e.items() if v}
 def sade(t): # karşılaştırma için: çeviri ve elle eklenenler dışında
-  u={k:v for k,v in t.items() if k not in('md','s','tr','n','o','w')}; u['o']=[{k:(sorted(v) if k=='m' else v) for k,v in o.items() if k not in('d','qi','_q')} for o in t['o']]; return json.dumps(u,sort_keys=True)
+  u={k:v for k,v in t.items() if k not in('md','s','tr','n','o','w')}; u['o']=[{k:(sorted(v) if k=='m' else v) for k,v in o.items() if k not in('d','e','qi','_q')} for o in t['o']]; return json.dumps(u,sort_keys=True)
 def gorevler(D,L):
   esk={}
   for t in D['tasks']:
@@ -89,6 +89,7 @@ def gorevler(D,L):
       y=gorev(t,c,mid,E,T,d['questItems']); y['s']=0 if i in reg else 1
       if not y['s']: del y['s']
       hepsi[c].add(i); e=esk.get((i,c))
+      for o,q in zip(y['o'],t['objectives']): o['e']=E.get(q['description']) or ''
       if e:
         eo={o['id']:o for o in e['o']}
         for o in y['o']:
@@ -104,6 +105,8 @@ def gorevler(D,L):
         if q and 'qi' not in o:
           if q not in nm: D['qi']['nm'].append([q,'',1]); nm[q]=len(D['qi']['nm'])-1
           o['qi']=nm[q]
+      for o in y['o']:
+        if not o.get('e') or o['e']==o.get('d'): o.pop('e',None)
       k=(i,json.dumps({a:b for a,b in y.items() if a!='s'},sort_keys=True)); 
       if k in grup: grup[k]['md']+=c
       else: y['md']=c; grup[k]=y
@@ -119,7 +122,7 @@ def gorevler(D,L):
         if list(eo)!=list(yo): n['hedef listesi']+=1; (n['hedef listesi']<=2) and print('  ',a,c,'hedefler',list(eo)[:4],list(yo)[:4])
         for q in yo:
           if q in eo:
-            for k in (set(eo[q])|set(yo[q]))-{'d','qi'}:
+            for k in (set(eo[q])|set(yo[q]))-{'d','e','qi'}:
               if eo[q].get(k)!=yo[q].get(k): n['o.'+k]+=1; (n['o.'+k]<=3) and print('  ',a,c,'o.'+k,yo[q]['y'],str(eo[q].get(k))[:150],'=>',str(yo[q].get(k))[:150])
     print('   alanlar',dict(n))
   for a in sorted(yeni): L.append(f'Yeni görev: {a}')
@@ -305,7 +308,7 @@ def paket(v,L):
   ad=f'Raid-Defteri-{v}.raid'; open(yol(ad),'wb').write(b); yaz('surum.json',{'surum':v,'dosya':ad,'sha256':hashlib.sha256(b).hexdigest()}); print('paket',ad,len(b),len(F),'dosya')
 def main():
   D,M=oku('veri/data.json'),oku('veri/market.json'); G=oku('veri/degisim.json',[]); L=[]; once=[json.dumps(x,sort_keys=True) for x in (D,M,oku('veri/loot.json'))]
-  ilk=not os.path.exists(yol('veri/loot.json'))
+  D.setdefault('t',''); ilk=not os.path.exists(yol('veri/loot.json'))
   try: gorevler(D,L); hideout(D,L); haritalar(D,L); ix=pazar(M,L); adlar(D); K=loot(M,ix)
   except Bozuk as x: print('::warning::Veri sağlam görünmüyor, güncelleme yapılmadı:',x); return
   print('değişiklik',len(L)); [print('  -',a) for a in L[:40]]; print('boyut',[len(json.dumps(x,ensure_ascii=False,separators=(',',':'))) for x in (D,M,K)])
@@ -316,5 +319,6 @@ def main():
   t=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'); D['t']=t
   v=[int(x) for x in oku('surum.json')['surum'].split('.')]; v=f'{v[0]}.{v[1]}.{v[2]+1}'
   if L and not ilk: G=[dict(t=t,v=v,l=L[:120])]+G[:29]
-  yaz('veri/data.json',D); yaz('veri/market.json',M); yaz('veri/loot.json',K); yaz('veri/degisim.json',G); paket(v,L)
+  yaz('veri/data.json',D); yaz('veri/market.json',M); yaz('veri/loot.json',K); yaz('veri/degisim.json',G)
+  if '--paketsiz' not in sys.argv: paket(v,L)
 main()

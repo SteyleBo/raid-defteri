@@ -1,16 +1,23 @@
 name: Günlük veri güncellemesi
 on:
   workflow_dispatch:
-    inputs:
-      dene: { description: 'Yalnız dene (1)', default: '' }
   push:
-    paths: ['araclar/**']
+    branches: [main]
+    paths: ['araclar/**', 'program/**']
 permissions:
-  contents: read
+  contents: write
+concurrency: guncelle
 jobs:
   guncelle:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: python3 araclar/guncelle.py --dene
+      - name: Verileri yenile
+        run: python3 araclar/guncelle.py $(cat araclar/kip)
+      - name: Depoya yaz
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="Raid Defteri" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Günlük veri $(date -u +%F)"
+          git pull -q --rebase && git push -q
