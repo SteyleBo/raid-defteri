@@ -267,6 +267,7 @@ Eşya değeri = Item value
 Takaslar = Barters
 Mermiler = Ammo
 Mermi = Ammo
+Silah ve ekipman = Weapons and gear
 Pazarda ara = Search the market
 Tüm türler = All types
 Tür = Type
@@ -354,6 +355,15 @@ Kısayollar şu an kapalı, o yüzden oyunda çalışmaz. = Shortcuts are off ri
 Kısayolların bir kısmı kapalı. = Some shortcuts are off.
 kapalı = off
 Tuşlara bas… = Press keys…
+Kendin belirle = Set your own
+Hazır = Ready
+Bu tuşu başka program kullanıyor = Another program uses this key
+Alt, Ctrl ya da Shift ile birlikte bir tuşa bas. F1-F12 tek başına da olur. Vazgeçmek için Esc. = Press a key together with Alt, Ctrl or Shift. F1-F12 work on their own. Esc to cancel.
+Tek harf olmaz, yazı yazarken de çalışırdı. Alt, Ctrl ya da Shift ile birlikte bas. = A single letter would also fire while you type. Press it with Alt, Ctrl or Shift.
+Bu tuş kısayol olamıyor, başka bir tuş dene. = This key cannot be a shortcut, try another.
+Bu kısayol zaten başka iş için ayarlı = This shortcut is already used for something else here
+Son fiyat okuması = Last price reading
+Okunan ekran parçası = The part of the screen that was read
 Pencereyi aç / kapat = Open / close the window
 Pencereyi fareyle kullan = Use the window with the mouse
 Farenin altındaki eşyanın fiyatı = Price of the item under the mouse
@@ -504,7 +514,7 @@ Otopark = Parking
     [/ \(görevle\)/, ' (task)'], [/, görevle açılır/, ', unlocked by a task'], [/^Takas, /, 'Barter, '], [/^Üretim, /, 'Craft, '], [/ \(alet, harcanmaz\)/g, ' (tool, not used up)'], [/ değerinde/, ''], [/^Ödül:/, 'Reward:'], [/^Süre: /, 'Time: '], [/anında$/, 'instant'], [/(\d+) saat\b/, '$1 h'], [/(\d+) dk\b/, '$1 min'], [/^(\d+) gün$/, '$1 days'],
     [/^(\d+) kalibre$/, '$1 gauge'], [/^Bakiye /, 'Balance '], [/^(-?\d+) puanlık olumsuz özellik daha seç\.$/, 'Choose $1 more points of negative perks.'], [/ \(seçtiğin bir özellikle çakışıyor\)/, ' (conflicts with a perk you chose)'],
     [/^(.+) kodumu kopyala$/, 'Copy my $1 code'], [/^(.+) ilerlemesini sıfırla$/, 'Reset $1 progress'], [/^(.+) ilerlemesi sıfırlandı$/, '$1 progress reset'], [/^(.+) (\d+)\. seviye oldu$/, '$1 is now level $2'], [/^(.+) takıma eklendi$/, '$1 added to the team'], [/^(.+) çıkarıldı$/, '$1 removed'], [/^Görev ve önündeki (\d+) görev bitti sayıldı$/, 'Task and the $1 before it marked as finished'],
-    [/^Canlı fiyat, saat /, 'Live prices, as of '], [/^Flea Market: ortalama /, 'Flea Market: average '], [/, Sv (\d+)$/, ', Lv $1'], [/ \((euro|dolar) ile\)/, (m, a) => ` (in ${a === 'euro' ? 'euros' : 'dollars'})`], [/^(.+): Görevlerim’e eklendi$/, '$1: added to My tasks'], [/^(.+): bitti$/, '$1: finished'], [/^(.+): kaybedildi$/, '$1: failed'], [/(\d+) biten, (\d+) elindeki görev/g, '$1 finished, $2 active tasks'], [/ Aktarıldı\.$/, ' Imported.'], [/^Satış: /, 'Sell to '], [/^en ucuz ilan /, 'cheapest offer '], [/^Sürüm /, 'Version '], [/^Bu sürümde: /, 'In this version: '], [/^Oyun verisi tarihi: (.+)\. Her gün kendiliğinden denetlenir\.$/, 'Game data from $1. Checked automatically every day.'],
+    [/^Canlı fiyat, saat /, 'Live prices, as of '], [/^Flea Market: ortalama /, 'Flea Market: average '], [/, Sv (\d+)$/, ', Lv $1'], [/ \((euro|dolar) ile\)/, (m, a) => ` (in ${a === 'euro' ? 'euros' : 'dollars'})`], [/^(.+): Görevlerim’e eklendi$/, '$1: added to My tasks'], [/^(.+): bitti$/, '$1: finished'], [/^Okunan: /, 'Read: '], [/^(.+): yeni kısayol (.+)$/, (m, a, b) => `${X[a] || a}: new shortcut ${b}`], [/^(.+): kaybedildi$/, '$1: failed'], [/(\d+) biten, (\d+) elindeki görev/g, '$1 finished, $2 active tasks'], [/ Aktarıldı\.$/, ' Imported.'], [/^Satış: /, 'Sell to '], [/^en ucuz ilan /, 'cheapest offer '], [/^Sürüm /, 'Version '], [/^Bu sürümde: /, 'In this version: '], [/^Oyun verisi tarihi: (.+)\. Her gün kendiliğinden denetlenir\.$/, 'Game data from $1. Checked automatically every day.'],
     [/Yeni görev: /g, 'New task: '], [/Sezondan kalkan görev: /g, 'Task removed from the season: '], [/Yeni hideout bölgesi: /g, 'New hideout station: '], [/Hideout malzemesi değişti: /g, 'Hideout materials changed: '], [/ çıkma ihtimali %(\d+) → %(\d+)/g, ' spawn chance $1% → $2%'], [/ artık çıkabiliyor, %(\d+)/g, ' can now spawn, $1%'], [/Yeni mermi: /g, 'New ammo: '], [/Güçlendi: /g, 'Buffed: '], [/Zayıfladı: /g, 'Nerfed: '], [/Değişti: /g, 'Changed: '], [/Hideout üretimi değişti: /g, 'Hideout crafts changed: '], [/ \(sezon dışı\)/g, ' (not season)'], [/zırh hasarı/g, 'armor damage'], [/\bhasar\b/g, 'damage'], [/\bdelme\b/g, 'penetration'], [/\bseviye (\d+) → (\d+)/g, 'level $1 → $2'], [/hedefleri değişti/g, 'objectives changed'], [/ödülü değişti/g, 'reward changed'], [/tüccar şartı değişti/g, 'trader requirement changed'], [/raidde bulunma şartı geldi/g, 'must now be found in raid'], [/raidde bulunma şartı kalktı/g, 'no longer has to be found in raid'], [/\badet ([\d.]+) → ([\d.]+)/g, 'amount $1 → $2'], [/parçalanma/g, 'fragmentation'], [/\bhız\b/g, 'speed'], [/\bsaçma\b/g, 'pellets'],
     [/Fiyatlar (\d+) (\S+) (\d{4}) tarihli\./, (m, a, b, c) => `Prices from ${a} ${MO[b] || b} ${c}.`], [/^(\d+) (Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık) (\d{4})/, (m, a, b, c) => `${a} ${MO[b]} ${c}`],
     [new RegExp('(^|, )(' + FL + ')(?=,|$)', 'g'), (m, a, b) => a + fl(b)], [/^(UN [^,]+), /, (m, a) => (X[a] || a) + ', '], [/^(\d)\. kat/, 'Floor $1'], [/^Kat (-?\d+)/, 'Floor $1'], [/ kodumu/, ' code'], [/%(\d+(?:[.,]\d+)?)/g, '$1%'], [/\bSezon 2\b/, 'Season 2'], [/\bMermi\b/, 'Ammo']

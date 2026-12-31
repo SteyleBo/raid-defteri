@@ -1,1 +1,1 @@
-Kısa adlardan fiyat okuma, kısayolları açma düğmesi, Güncelleme sekmesi ve yama notları
+Kısayol değiştirme düzeldi, fiyat listesine silah ve ekipman eklendi

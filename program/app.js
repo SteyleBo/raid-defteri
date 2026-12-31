@@ -410,7 +410,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
 /* ---------- pazar ---------- */
 // items: [id, ad, tr, kısa, slot, tüccar(sezon), tüccar(pvp), flea sezon, flea pvp, flea pve, flea sv, noFlea, tür, alış(sezon), alış(pvp), ikon]
 let MK = null, MI = {}, mkErr = false;
-const CAT = { barter: 'Takas eşyası', keys: 'Anahtar', provisions: 'Yiyecek', meds: 'İlaç', injectors: 'Enjektör', container: 'Kutu ve çanta', armorPlate: 'Zırh plakası', ammo: 'Mermi' };
+const CAT = { barter: 'Takas eşyası', keys: 'Anahtar', provisions: 'Yiyecek', meds: 'İlaç', injectors: 'Enjektör', container: 'Kutu ve çanta', armorPlate: 'Zırh plakası', ammo: 'Mermi', gear: 'Silah ve ekipman' };
 const mn = x => IN ? x[1] : x[2] || x[1], fleaOpen = () => MK && (MK.fo ??= MK.items.filter(x => x[7]).length > 300), fleaOf = x => x[11] ? 0 : S.mode === 's' ? (fleaOpen() ? x[7] : 0) : S.mode === 'r' ? x[8] : x[9], sellOf = x => (S.mode === 's' ? x[5] : x[6]) || ['', 0], buysOf = x => S.mode === 's' ? x[13] : x[14];
 const valOf = x => Math.max(fleaOf(x), sellOf(x)[1]);
 const ll = t => me().tr[t] || 1;
@@ -433,7 +433,7 @@ const mList = () => {
   const q = ui.mq.toLocaleLowerCase('tr'), hit = (...xs) => !q || xs.some(x => (x[1] + ' ' + x[2] + ' ' + x[3]).toLocaleLowerCase('tr').includes(q)), st = me();
   const more = (L, f) => L.slice(0, ui.ml).map(f).join('') + (L.length > ui.ml ? '<button class="btn" data-a="morem">Devamını göster</button>' : '');
   if (ui.mk === 'val') {
-    const K = keepMap(), L = MK.items.filter(x => x[12] && x[12] !== 'ammo' && !MONEY[x[0]] && (!ui.mc || x[12] === ui.mc) && hit(x)), key = x => ui.ms === 'slot' ? valOf(x) / x[4] : valOf(x);
+    const K = keepMap(), L = MK.items.filter(x => x[12] && (x[12] !== 'gear' || ui.mc === 'gear' || ui.mq) && x[12] !== 'ammo' && !MONEY[x[0]] && (!ui.mc || x[12] === ui.mc) && hit(x)), key = x => ui.ms === 'slot' ? valOf(x) / x[4] : valOf(x);
     L.sort((a, b) => key(b) - key(a));
     el.innerHTML = `<p class="mut">${L.length} eşya</p>` + (more(L, x => { const [t, p] = sellOf(x), f = fleaOf(x), k = K[x[0]]; return `<div class="it">${icon2(x)}<div><h3>${esc(mn(x))}</h3>${x[2] && !IN ? `<div class="mut">${esc(x[1])}</div>` : ''}<div class="src"><span>${x[4]} slot</span>${p ? `<span>Satış: ${esc(D.traders[t])} ${nf(p)} ₽</span>` : '<span>tüccar almaz</span>'}${f ? `<span>Flea ${nf(f)} ₽</span>` : ''}${lowOf(x)}</div>${k ? `<div class="hot">Satma: ${k.map(([n, c]) => `${esc(n)} ${nf(c)} lazım`).join(', ')}</div>` : ''}</div><div style="text-align:right"><b style="font-size:18px">${nf(Math.round(valOf(x) / x[4]))} ₽</b><div class="mut">slot başına</div></div></div>`; }) || '<p style="padding:20px 0">Eşya bulunamadı.</p>');
   } else if (ui.mk === 'craft') {
@@ -539,6 +539,7 @@ function vGuncel() {
 }
 VIEW.oyun = () => vOyun();
 const KIS = [['ust', 'Pencereyi aç / kapat'], ['tut', 'Pencereyi fareyle kullan'], ['fiyat', 'Farenin altındaki eşyanın fiyatı']];
+const ADAY = { ust: ['Alt+M', 'Alt+N', 'Ctrl+M', 'F9', 'Insert'], tut: ['Alt+Shift+M', 'Alt+Shift+N', 'Ctrl+Shift+M', 'F10', 'Home'], fiyat: ['Alt+F', 'Alt+X', 'Alt+D', 'Alt+J', 'Ctrl+Alt+F', 'F8', 'F7', 'End'] };
 function vOyun() {
   if (!OY.api) { $('#main').innerHTML = `<div class="band" style="max-width:720px"><h2>Oyuna bağlan</h2><p style="margin-top:8px">Bunun için programın yeni kurulum dosyası gerekiyor (1.2.0 ya da sonrası). Üstüne kur; ilerlemen silinmez.</p></div>`; return; }
   const s = OY.st; if (!s) { $('#main').innerHTML = '<p>Yükleniyor…</p>'; OY.api.durum().then(x => { OY.st = x; if (tab === 'oyun') vOyun(); }); return; }
@@ -552,10 +553,14 @@ function vOyun() {
   ${sw('oto', 'Raid başlayınca kendiliğinden aç', 'Raid bitince kapanır. Kayıtları izle açık olmalı.')}
   ${sw('fiyat', 'Ekrandan fiyat okuma', 'Fareyi envanterdeki eşyanın üstüne getir ve kısayola bas. Yalnız o anda ekranın küçük bir parçası okunur; görüntü bilgisayarından çıkmaz.')}
   <label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
-  <h3 style="margin-top:16px">Kısayollar</h3>${KIS.map(([k, n]) => `<div class="row" style="margin:8px 0"><button class="btn" data-a="okis" data-k="${k}">${OY.cap === k ? 'Tuşlara bas…' : esc(s.kis[k])}</button><span>${n}</span>${(k === 'fiyat' ? s.fiyat : s.ust) ? '' : '<span class="tag">kapalı</span>'}${s.kot && s.kot.includes(k) ? '<span class="hot">Bu kısayol başka programda kullanılıyor, değiştir.</span>' : ''}</div>`).join('')}
+  <h3 style="margin-top:16px">Kısayollar</h3>${KIS.map(([k, n]) => { const on = k === 'fiyat' ? s.fiyat : s.ust, bad = on && s.kot && s.kot.includes(k); return `<div style="margin:12px 0"><b>${n}</b><div class="row" style="margin-top:6px"><select data-a="osel" data-k="${k}" aria-label="${n}">${[...new Set([s.kis[k], ...ADAY[k]])].map(x => opt(x, x, s.kis[k])).join('')}</select><button class="btn" data-a="okis" data-k="${k}">${OY.cap === k ? 'Tuşlara bas…' : 'Kendin belirle'}</button><span class="${bad ? 'hot' : on ? 'ok' : 'mut'}">${bad ? 'Bu tuşu başka program kullanıyor' : on ? 'Hazır' : 'kapalı'}</span></div>${OY.cap === k ? `<p class="mut" style="margin-top:4px">${OY.capMsg || 'Alt, Ctrl ya da Shift ile birlikte bir tuşa bas. F1-F12 tek başına da olur. Vazgeçmek için Esc.'}</p>` : ''}</div>`; }).join('')}
+  ${OY.son ? `<h3 style="margin-top:16px">Son fiyat okuması</h3><p class="mut">Okunan: ${esc(OY.son.txt || '-')} → ${esc(OY.son.ad)}</p><img src="${OY.son.url}" alt="Okunan ekran parçası" style="max-width:100%;border-radius:4px">` : ''}
   <h3 style="margin-top:16px">Haritada yerin</h3><p>Oyunda ekran görüntüsü alınca (Print Screen) yerin haritada görünür. Kayıtları izle açık olmalı.</p></section></div>`;
 }
-const oset = async o => { OY.st = await OY.api.ayar(o); if (tab === 'oyun') vOyun(); };
+// Tuş başka programdaysa boşta olan ilk tuşa geçer
+const bosTus = async () => { for (const k of [...(OY.st.kot || [])]) for (const x of ADAY[k]) { if (Object.values(OY.st.kis).includes(x)) continue; OY.st = await OY.api.ayar({ kis: { ...OY.st.kis, [k]: x } }); if (!OY.st.kot.includes(k)) { toast(`${KIS.find(q => q[0] === k)[1]}: yeni kısayol ${x}`); break; } } };
+const oset = async (o, kendi) => { OY.st = await OY.api.ayar(o); if (!kendi && OY.st.kot && OY.st.kot.length) await bosTus(); if (tab === 'oyun') vOyun(); };
+const kisYaz = (k, v) => { const d = Object.entries(OY.st.kis).find(([a, b]) => a !== k && b === v); if (d) { toast('Bu kısayol zaten başka iş için ayarlı'); vOyun(); return; } oset({ kis: { ...OY.st.kis, [k]: v } }, true); };
 // Bir görevin önündekileri de bitmiş sayar
 const gorevIsle = (mode, id, s) => {
   const st = S.m[mode], by = TM[mode].by, rec = x => { const t = by[x]; if (!t || st.done[x]) return 0; st.done[x] = 1; delete st.pin[x]; return 1 + (t.q || []).reduce((a, [p, q]) => a + (/complete/.test(q) && !/failed/.test(q) ? rec(p) : 0), 0); };
@@ -566,7 +571,7 @@ const gorevIsle = (mode, id, s) => {
 };
 Object.assign(A, {
   oay: async (k, e) => { await oset({ [k]: e.checked }); }, osay: async (k, e) => { await oset({ saydam: +e.value }); }, osec: async () => { OY.st = await OY.api.sec(); vOyun(); },
-  ohep: () => oset({ acik: true, ust: true, oto: true, fiyat: true }), okis: k => { OY.cap = OY.cap === k ? null : k; vOyun(); },
+  ohep: () => oset({ acik: true, ust: true, oto: true, fiyat: true }), okis: k => { OY.cap = OY.cap === k ? null : k; OY.capMsg = ''; vOyun(); }, osel: (k, e) => { OY.cap = null; kisYaz(k, e.value); },
   ogec: async () => {
     OY.msg = 'Kayıtlar okunuyor…'; vOyun(); const r = await OY.api.gecmis(); if (!r || r.hata) { OY.msg = 'Kayıtlar okunamadı.'; vOyun(); return; }
     mark(); const P = []; for (const m of ['s', 'r', 'p']) { let b = 0, a = 0; for (const [id, s] of Object.entries(r.G[m])) { const x = gorevIsle(m, id, s); if (x && s === 'bitirdi') b++; if (x && s === 'aldi') a++; } if (b || a) P.push(`${MODE[m]}: ${b} biten, ${a} elindeki görev`); }
@@ -576,9 +581,9 @@ Object.assign(A, {
 addEventListener('keydown', e => {
   if (!OY.cap) return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { OY.cap = null; vOyun(); return; }
   if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
-  const c = /^Key([A-Z])$/.exec(e.code) || /^Digit(\d)$/.exec(e.code), k = c ? c[1] : /^F\d+$/.test(e.key) ? e.key : { Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown' }[e.key]; if (!k) return;
-  const M = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean); if (!M.length && c) return;
-  const q = OY.cap; OY.cap = null; oset({ kis: { ...OY.st.kis, [q]: [...M, k].join('+') } });
+  const c = /^Key([A-Z])$/.exec(e.code) || /^Digit(\d)$/.exec(e.code), n = /^Numpad(\d)$/.exec(e.code), k = c ? c[1] : n ? 'num' + n[1] : /^F\d+$/.test(e.key) ? e.key : { Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Tab: 'Tab', ' ': 'Space' }[e.key]; if (!k) { OY.capMsg = 'Bu tuş kısayol olamıyor, başka bir tuş dene.'; vOyun(); return; }
+  const M = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean); if (!M.length && !/^(F\d+|Insert|Home|End|PageUp|PageDown|num\d)$/.test(k)) { OY.capMsg = 'Tek harf olmaz, yazı yazarken de çalışırdı. Alt, Ctrl ya da Shift ile birlikte bas.'; vOyun(); return; }
+  const q = OY.cap; OY.cap = null; kisYaz(q, [...M, k].join('+'));
 }, true);
 // Diğer pencere kaydedince burası da yenilenir
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue || !D) return; try { adopt(JSON.parse(e.newValue)); } catch (x) { return; } if (!typing()) UST ? ustCiz() : upd(); });
@@ -592,11 +597,11 @@ const olay = e => {
   if (UST) { if (e.k === 'tut') document.documentElement.classList.toggle('tut', !!e.v); return; }
   if (e.k === 'gorev' && e.m) { const r = gorevIsle(e.m, e.v, e.s); if (r && r.n) { save(); upd(); toast(`${r.t.n}: ${{ aldi: 'Görevlerim’e eklendi', bitirdi: 'bitti', kaybetti: 'kaybedildi' }[e.s]}`); } }
   if (e.k === 'mod' && e.v && S.mode !== e.v) { S.mode = e.v; ui.sel = null; save(); render(); }
-  if (e.k === 'oku') oku(e).then(r => OY.api.sonuc(r));
+  if (e.k === 'oku') Promise.race([oku(e), new Promise(k => setTimeout(() => k({ hata: IN ? 'Reading took too long' : 'Okuma çok uzun sürdü' }), 15000))]).then(r => { OY.son = { url: e.url, txt: OY.okunan, ad: r.ad || r.hata }; OY.api.sonuc(r); if (tab === 'oyun' && !OY.cap) vOyun(); });
 };
 
 /* ---------- ekrandan fiyat ---------- */
-let WK = null, NM = null;
+let WK = null, NM = null, KN = null;
 const sade = s => s.toLowerCase().replace(/ı/g, 'i').normalize('NFD').replace(/[^a-z0-9]+/g, '');
 const ikili = s => { const g = {}; for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); g[k] = (g[k] || 0) + 1; } return g; };
 const benzer = (a, b, la, lb) => { let n = 0; for (const k in a) if (b[k]) n += Math.min(a[k], b[k]); return 2 * n / (la + lb - 2); };
@@ -616,18 +621,19 @@ const kutu = (D2, W, H, cx, cy, s) => {
 };
 const karis = s => s.replace(/6/g, 'e').replace(/0/g, 'o').replace(/5/g, 's').replace(/[1l]/g, 'i').replace(/8/g, 'b').replace(/2/g, 'z');
 const kisaBul = (txt, slot) => {
-  const s = sade(txt); if (s.length < 2) return null; const C = []; MK.items.forEach((x, i) => { const n = sade(x[3] || ''); if (!n) return; const v = n === s ? 1 : n.length > 2 && karis(n) === karis(s) ? .97 : n.length > 5 && s.length > 4 && (n.startsWith(s) || s.startsWith(n)) ? .93 : n.length > 3 && Math.abs(n.length - s.length) < 3 ? benzer(ikili(s), ikili(n), s.length, n.length) : 0; if (v >= .74) C.push([v + (slot && x[4] === slot ? .05 : 0), i]); });
+  const s = sade(txt); if (s.length < 2) return null; const C = []; (KN ??= MK.items.map(x => sade(x[3] || ''))).forEach((n, i) => { if (!n) return; const x = MK.items[i]; const v = n === s ? 1 : n.length > 2 && karis(n) === karis(s) ? .97 : n.length > 5 && s.length > 4 && (n.startsWith(s) || s.startsWith(n)) ? .93 : n.length > 3 && Math.abs(n.length - s.length) < 3 ? benzer(ikili(s), ikili(n), s.length, n.length) : 0; if (v >= .74) C.push([v + (slot && x[4] === slot ? .05 : 0), i]); });
   C.sort((a, b) => b[0] - a[0]); if (!C.length) return null; const t = C.filter(c => c[0] === C[0][0]); return { i: C[0][1], n: t.length, v: C[0][0] };
 };
 const oku = async e => {
+  OY.okunan = '';
   try {
     if (!MK) return { hata: 'Fiyatlar henüz yüklenmedi' };
     if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/tess/tesseract.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
     const B = new URL('lib/tess/', location.href).href;
     WK ??= Tesseract.createWorker(['eng', 'tur'], 1, { workerPath: B + 'worker.min.js', corePath: B + 'core', langPath: B + 'dil', workerBlobURL: false, cacheMethod: 'none' }).then(async w => { await w.setParameters({ tessedit_pageseg_mode: '11' }); return w; });
-    const w = await WK, im = new Image(); im.src = e.url; await im.decode(); const k = Math.max(1, Math.min(3, 2 / (e.sf || 1))), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+    const w = await WK, im = await createImageBitmap(await (await fetch(e.url)).blob()); const k = Math.max(1, Math.min(3, 2 / (e.sf || 1))), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
     const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1) invert(1) contrast(1.6)'; x.drawImage(im, 0, 0, c.width, c.height);
-    const s = Math.max(.6, Math.min(3, screen.height * devicePixelRatio / 1080)), c0 = document.createElement('canvas'); c0.width = im.width; c0.height = im.height; const x0 = c0.getContext('2d', { willReadFrequently: true }); x0.drawImage(im, 0, 0);
+    const s = Math.max(.6, Math.min(3, screen.height * (e.sf || 1) / 1080)), c0 = document.createElement('canvas'); c0.width = im.width; c0.height = im.height; const x0 = c0.getContext('2d', { willReadFrequently: true }); x0.drawImage(im, 0, 0);
     const K = kutu(x0.getImageData(0, 0, im.width, im.height).data, im.width, im.height, Math.round(e.cx), Math.round(e.cy), s); let q = null, kisa = ''; const yedek = {};
     if (K) {
       const kb = K.h ? Math.round(K.w / (63 * s)) * Math.round(K.h / (63 * s)) : 0, hh = Math.round(16 * s); await w.setParameters({ tessedit_pageseg_mode: '7' });
@@ -635,7 +641,7 @@ const oku = async e => {
       for (const [zz, esik, kat] of [[4, 85, 3.2], [5, 60, 2.2], [3, 110, 4], [6, 95, 2.6]]) {
         const z = zz / s, c1 = document.createElement('canvas'); c1.width = K.w * z + 40; c1.height = hh * z + 40; const x1 = c1.getContext('2d', { willReadFrequently: true }); x1.fillStyle = '#fff'; x1.fillRect(0, 0, c1.width, c1.height); x1.imageSmoothingQuality = 'high'; x1.drawImage(im, K.x, K.y, K.w, hh, 20, 20, K.w * z, hh * z);
         const I = x1.getImageData(20, 20, Math.floor(K.w * z), Math.floor(hh * z)), P = I.data; for (let i = 0; i < P.length; i += 4) { const a = Math.min(P[i], P[i + 1], P[i + 2]), b = Math.max(P[i], P[i + 1], P[i + 2]); P[i] = P[i + 1] = P[i + 2] = b - a > 45 ? 255 : Math.max(0, Math.min(255, 255 - (a - esik) * kat)); } x1.putImageData(I, 20, 20);
-        const t = (await w.recognize(c1)).data.text.trim(), kw = t.replace(/[|\][{}~_=]/g, ' ').split(/\s+/).filter(Boolean); if (t.length > 1) kisa ||= t;
+        const t = (await w.recognize(c1)).data.text.trim(), kw = t.replace(/[|\][{}~_=]/g, ' ').split(/\s+/).filter(Boolean); if (t.length > 1) kisa ||= t; OY.okunan = kisa;
         for (let i = 0; i < kw.length && !q; i++) { const x = kw.slice(i).join(' '), y = kisaBul(x, kb); if (y && (!i || (y.v >= .97 && sade(x).length > 2)) && (sade(x).length > 2 || (yedek[y.i] = (yedek[y.i] || 0) + 1) > 1)) q = y; } if (q) break;
       }
       await w.setParameters({ tessedit_pageseg_mode: '11' });
@@ -650,7 +656,7 @@ const oku = async e => {
 /* ---------- oyun üstü pencere ---------- */
 const ustCiz = full => { if (full || !$('.raid')) vRaid(); else refreshRaid(); const L = mapTasks(ui.map).filter(t => me().pin[t.id]), kk = ui.map === 'night-factory' ? 'factory' : ui.map; $('.plan').innerHTML = `<h3>${esc(MN[ui.map])}</h3>${L.length ? L.slice(0, 12).map(t => { const o = t.o.filter(o => !me().obj[o.id] && !o.op && (!(o.m || []).length || o.m.includes(kk)))[0] || nextObj(t); return `<p><b>${esc(t.n)}</b>${o ? `<br>${esc(od(o))}${o.c > 1 ? ` ×${nf(o.c)}` : ''}` : ''}</p>`; }).join('') : '<p>Bu haritada görevin yok.</p>'}`; };
 if (UST) { document.documentElement.classList.add('ust'); document.documentElement.dataset.theme = 'dark'; }
-if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(x => { OY.st = x; if (D && tab === 'oyun') vOyun(); }); }
+if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(async x => { OY.st = x; if (x.kot && x.kot.length) await bosTus(); if (D && tab === 'oyun') vOyun(); }); }
 
 /* ---------- başlangıç ---------- */
 (async () => {
