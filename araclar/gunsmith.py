@@ -2,7 +2,7 @@
 Çıktı: veri/gunsmith.json ve parça resimleri program/gicons.webp. Girdi değişmediyse hiçbir şey yapmaz."""
 import json,hashlib,io,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
-SURUM=2
+SURUM=3
 MOD_T=('ItemPropertiesWeaponMod','ItemPropertiesMagazine','ItemPropertiesBarrel','ItemPropertiesScope')
 YON=('left','right','up','down')
 pr=lambda x:x.get('properties') or {}
@@ -164,8 +164,41 @@ def calis(al,oku,yaz,yol,DENE=False):
     G.append(g); gerek|={w['id'],*o['containsAll'],*[q[0] for q in g.get('p',[])],*g.get('x',[])}
   if sum('p' in g for g in G)<len(G)*.6: print('::warning::gunsmith çözümleri eksik, yazılmadı'); return False
   L=sorted(gerek); ad={i:[EN.get(I[i]['name'],i),TR.get(I[i]['name']) if TR.get(I[i]['name'])!=EN.get(I[i]['name']) else '',EN.get(I[i]['shortName'],'')] for i in L}
+  # parçaları nereden bulacağız: tüccar, takas, üretim (varsa açan görevin kimliğiyle)
+  kn={}; NM=lambda i:EN.get((I.get(i) or {}).get('name'),i); NT=lambda i:TR.get((I.get(i) or {}).get('name')) or NM(i)
+  ge=lambda L:[[NM(q['item']),NT(q['item']) if NT(q['item'])!=NM(q['item']) else '',q['count'],1 if (q.get('attributes') or {}).get('tool') else 0] for q in L]
+  for i in L:
+    a=[[q['trader'],q['minTraderLevel'],q['priceRUB'],q.get('taskUnlock') or 0] for q in I[i].get('buyFromTrader') or []]
+    if a: kn.setdefault(i,{})['a']=sorted(a,key=lambda q:(bool(q[3]),q[2]))
+  dz=lambda x:list(x.values()) if isinstance(x,dict) else x
+  for b in dz(al('pvp-season','barters')):
+    i=b['offeredItem']['item']
+    if i in gerek: kn.setdefault(i,{}).setdefault('t',[]).append([b['trader'],b['minTraderLevel'],b.get('taskUnlock') or 0,ge(b['requiredItems'])])
+  for c in dz(al('pvp-season','crafts')):
+    i=c['productItem']['item']
+    if i in gerek: kn.setdefault(i,{}).setdefault('u',[]).append([c['station'],c['level'],c.get('taskUnlock') or 0,ge(c['requiredItems'])])
+  sl=silahlar({g['w']:[(I.get(pr(I[g['w']]).get('defaultPreset') or '') or {}).get(k) or I[g['w']].get(k) for k in ('inspectImageLink','image512pxLink')] for g in G},yol('program/silah'))
+  tr_=resim([f'https://assets.tarkov.dev/{t}.webp' for t in TUC],len(TUC),yol('program/gtuccar.webp'),48)
   sut=20; rs=resim([I[i].get('iconLink') for i in L],sut,yol('program/gicons.webp'))
-  yaz('veri/gunsmith.json',dict(h=h,g=G,n=ad,i={i:k for k,i in enumerate(L)} if rs else {},r=rs or 0)); print('gunsmith yazıldı',len(G),'görev',len(L),'parça'); return True
+  yaz('veri/gunsmith.json',dict(h=h,g=G,n=ad,i={i:k for k,i in enumerate(L)} if rs else {},r=rs or 0,k=kn,sl=sl,tu=TUC if tr_ else [])); print('gunsmith yazıldı',len(G),'görev',len(L),'parça'); return True
+TUC=['54cb50c76803fa8b248b4571','54cb57776803fa99248b456e','579dc571d53a0658a154fbec','58330581ace78e27b8b10cee','5935c25fb3acc3127c3d8cd9','5a7c2eca46aef81a7ca2145d','5ac3b934156ae10c4430e83c','5c0647fdd443bc2504c2d371','638f541a29ffd1183d187f57','6617beeaa9cfa777ca915b7c']
+def silahlar(W,kls):
+  """Silahın kenarları kırpılmış resmi: {silah: [en, boy]}"""
+  import os
+  o={}
+  try:
+    from PIL import Image
+    os.makedirs(kls,exist_ok=True)
+    for w,U in W.items():
+      for u in U:
+        if not u: continue
+        try:
+          with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'raid-defteri (github.com/SteyleBo/raid-defteri)'}),timeout=30) as r: m=Image.open(io.BytesIO(r.read())).convert('RGBA')
+        except Exception as x: print('  silah resmi',w,repr(x)[:80]); continue
+        b=m.getchannel('A').point(lambda a:255 if a>30 else 0).getbbox(); n=m.crop(b) if b else m; k=min(1,760/n.width); n=n.resize((round(n.width*k),round(n.height*k)))
+        n.save(f'{kls}/{w}.webp','WEBP',quality=80,method=6); o[w]=[n.width,n.height]; print('  silah',w,m.size,'köşe',m.getpixel((0,0)),b,os.path.getsize(f'{kls}/{w}.webp')); break
+  except Exception as x: print('silah resimleri hatası',repr(x)[:200])
+  return o
 def resim(U,sut,cik,B=64):
   try:
     from PIL import Image
