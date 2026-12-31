@@ -1,1 +1,1 @@
-Envanterde fareyi eşyanın üstünde tutunca fiyatı kendiliğinden çıkar (1.4.0 kurulumuyla)
+Edition seçimi: stash seviyen sürümüne göre hazır işaretlenir

@@ -14,6 +14,8 @@ const TABS = [['raid', 'Raid ve harita'], ['gorev', 'Görevler'], ['hikaye', 'An
 /* ---------- durum ---------- */
 const blank = () => ({ lv: 1, hid: { stash: 1 }, have: {}, done: {}, obj: {}, story: {}, pin: {}, un: {}, tr: {} });
 let S = { v: 1, t: 0, mode: 's', name: '', team: [], perks: [], m: { s: blank(), r: blank(), p: blank() } };
+const EDS = [['', 'Seçilmedi', 0], ['std', 'Standard', 1], ['lb', 'Left Behind', 2], ['pfe', 'Prepare for Escape', 3], ['eod', 'Edge of Darkness', 4], ['uh', 'The Unheard', 4]], edv = k => (EDS.find(e => e[0] === k) || EDS[0])[2];
+const edKur = eski => { for (const st of Object.values(S.m)) { const a = st.hid.stash || 0, y = edv(S.ed); st.hid.stash = eski && a === edv(eski) ? Math.max(1, y) : Math.max(a, y); if (S.ed === 'uh') st.hid['cultist-circle'] = Math.max(1, st.hid['cultist-circle'] || 0); else if (eski === 'uh' && st.hid['cultist-circle'] === 1) delete st.hid['cultist-circle']; } };
 const adopt = o => { if (!o || o.v !== 1 || !o.m) return false; S = { ...S, ...o, m: { s: { ...blank(), ...o.m.s }, r: { ...blank(), ...o.m.r }, p: { ...blank(), ...o.m.p } } }; return true; };
 try { adopt(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
 let cloud = null, cloudT = 0, cloudOk = false, busy = false, again = false;
@@ -92,7 +94,7 @@ const stats = () => {
   const st = me(), tl = tasks(), d = tl.filter(t => st.done[t.id]).length, lt = D.hideout.reduce((a, h) => a + h.l.length, 0), lh = D.hideout.reduce((a, h) => a + lvl(st, h), 0);
   const days = Math.max(0, Math.ceil((1814346000000 - Date.now()) / 864e5));
   $('#stat').innerHTML = `<div><b>${d}/${tl.length}</b><span>görev</span></div><div><b>${lh}/${lt}</b><span>hideout seviyesi</span></div>${S.mode === 's' ? `<div><b>${days} gün</b><span>sezon bitişine</span></div>` : ''}`;
-  $('#mode').value = S.mode; if (document.activeElement !== $('#lv')) $('#lv').value = st.lv;
+  $('#mode').value = S.mode; $('#ed').value = S.ed || ''; if (document.activeElement !== $('#lv')) $('#lv').value = st.lv;
 };
 const nav = () => { $('#nav').innerHTML = TABS.map(([k, n]) => `<button data-a="tab" data-k="${k}"${k === tab ? ' aria-current="page"' : ''}>${n}</button>`).join(''); };
 const go = k => { T3 = null; Map3D.stop(); document.body.style.overflow = ''; tab = TABS.some(t => t[0] === k) ? k : 'raid'; nav(); render(); saveUi(); if (location.hash.slice(1) !== tab) location.hash = tab; };
@@ -537,7 +539,7 @@ const A = {
   show: (k, e) => { ui.map = e.dataset.m; ui.dt = 0; ui.sel = k; if (ui.vw === 'game' && !hasPos(MAPS[ui.map])) ui.vw = '2d'; ui.on.q = 1; ui.ly = ''; if (!me().done[k]) { me().pin[k] = 1; save(); } M.focus = 1; go('raid'); scrollTo(0, 0); },
   copyt: () => copy(teamCode(), 'Takım kodun kopyalandı'), copyb: () => copy('YEDEK1-' + enc(JSON.stringify(S)), 'Yedek kodun kopyalandı'),
   imp: () => { try { const m = importCode($('#code').value); render(); toast(m, true); } catch (e) { $('#imperr').textContent = 'Kod okunamadı. Tamamını kopyaladığından emin ol.'; } },
-  rm: k => { mark(); const [f] = S.team.splice(+k, 1); save(); render(); toast(`${f.n} çıkarıldı`, true); }, reset: () => { mark(); S.m[S.mode] = blank(); save(); render(); toast(`${MODE[S.mode]} ilerlemesi sıfırlandı`, true); },
+  rm: k => { mark(); const [f] = S.team.splice(+k, 1); save(); render(); toast(`${f.n} çıkarıldı`, true); }, reset: () => { mark(); S.m[S.mode] = blank(); edKur(); save(); render(); toast(`${MODE[S.mode]} ilerlemesi sıfırlandı`, true); },
   inst: async () => { try { await desk.install.request(); } catch (e) { toast('Kurulum başlatılamadı'); } }
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.mapbox.full')) $('[data-a=big]').click(); });
@@ -545,6 +547,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 document.addEventListener('change', e => { const t = e.target, a = t.dataset.a; if (a) return A[a](t.dataset.k, t); if (t.id === 'mode') { S.mode = t.value; ui.sel = null; save(); render(); } if (t.id === 'phf') zoomFl(t.value); if (t.id === 'dt') { ui.dt = +t.value; vRaid(); } if (t.id === 'mp') { ui.map = t.value; ui.dt = 0; ui.sel = null; ui.ly = ''; saveUi(); vRaid(); } if (t.id === 'ly') { ui.ly = t.value; layers(MAPS[ui.map]); } if (t.id === 'ftr') { ui.tr = t.value; saveUi(); taskList(); } if (t.id === 'fmp') { ui.mp = t.value; saveUi(); taskList(); } if (['mc', 'mt', 'cal'].includes(t.id)) { ui[t.id] = t.value; ui.ml = 60; saveUi(); mList(); } if (t.id === 'mine') { ui.mine = t.checked; saveUi(); mList(); } if (t.id === 'im') { ui.im = t.checked; saveUi(); itemList(); } if (t.id === 'lv') t.value = me().lv; });
 document.addEventListener('input', e => { const t = e.target; if (t.id === 'q') { ui.q = t.value; ui.tl = 60; saveUi(); taskList(); } if (t.id === 'mq') { ui.mq = t.value; ui.ml = 60; saveUi(); mList(); } if (t.id === 'iq') { ui.iq = t.value; ui.lim = 60; saveUi(); itemList(); } if (t.id === 'nm') { S.name = t.value; save(); } if (t.id === 'lv' && t.value) { me().lv = Math.max(1, Math.min(79, +t.value | 0)); save(); upd(); } });
 document.addEventListener('focusout', e => { if (e.target.id === 'nm' || e.target.id === 'code') setTimeout(() => { if (tab === 'takim' && !typing() && $('#code') && !$('#code').value) vTeam(); }, 300); });
+$('#ed').addEventListener('change', e => { const eski = S.ed; mark(); S.ed = e.target.value; edKur(eski); save(); render(); const n = edv(S.ed); toast(n ? `${EDS.find(x => x[0] === S.ed)[1]}: stash ${n}. seviye olarak işaretlendi` : 'Edition seçimi kaldırıldı', true); });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (typeof UST !== 'undefined' && UST) return; if (D && h && h !== tab) go(h); });
 
 /* ---------- oyun ---------- */

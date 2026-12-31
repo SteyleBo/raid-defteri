@@ -2,6 +2,14 @@
 
 Escape from Tarkov için Türkçe takip uygulamasının güncelleme dosyaları. Program yeni sürümü buradan kendiliğinden indirir.
 
+## İndir
+
+**[Raid-Defteri-Kurulum.exe](https://github.com/SteyleBo/raid-defteri/releases/latest/download/Raid-Defteri-Kurulum.exe)** (Windows 10/11, 64 bit)
+
+Program imzalı olmadığı için Windows “Bilgisayarınızı korudu” diyebilir: **Ek bilgi**, sonra **Yine de çalıştır**. Kurduktan sonra yeni sürümler kendiliğinden gelir.
+
+## Dosyalar
+
 - `surum.json`: en yeni sürümün adı ve doğrulama kodu
 - `*.raid`: güncelleme paketi
 - `veri/`: tarkov.dev’den her gün yenilenen oyun verisi
