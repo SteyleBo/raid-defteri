@@ -315,7 +315,8 @@ def paket(v,L,prog=False):
   F={}
   for r,_,fs in os.walk(yol('program')):
     for f in fs: p=os.path.join(r,f); F[os.path.relpath(p,yol('program')).replace(os.sep,'/')]=open(p,'rb').read()
-  for f in ('data','market','loot','degisim'): F[f+'.json']=open(yol('veri',f+'.json'),'rb').read()
+  for f in ('data','market','loot','degisim','gunsmith'):
+    if os.path.exists(yol('veri',f+'.json')): F[f+'.json']=open(yol('veri',f+'.json'),'rb').read()
   b=gzip.compress(json.dumps({'tur':'raid-defteri-guncelleme','surum':v,'en_az':'1.1.0','not':'; '.join(([open(yol('araclar/not.txt'),encoding='utf8').read().strip()] if prog and os.path.exists(yol('araclar/not.txt')) else [])+L[:4]) or 'Fiyatlar ve veriler yenilendi','kaynak':KAYNAK,'dosyalar':{k:base64.b64encode(x).decode() for k,x in sorted(F.items())}},ensure_ascii=False).encode(),9,mtime=0)
   for f in os.listdir(KOK):
     if f.endswith('.raid'): os.remove(yol(f))
@@ -328,8 +329,13 @@ def main():
   print('değişiklik',len(L)); [print('  -',a) for a in L[:40]]; print('boyut',[len(json.dumps(x,ensure_ascii=False,separators=(',',':'))) for x in (D,M,K)])
   if DENE: return
   if len(L)>400 and not ilk: print('::warning::Bir günde çok fazla değişiklik, elle bakılmalı:',len(L)); return
+  gs=False
+  try:
+    import subprocess; sys.path.insert(0,yol('araclar')); subprocess.run([sys.executable,'-m','pip','install','-q','--user','--break-system-packages','scipy','numpy','pillow'],check=False,timeout=300)
+    import site,importlib; site.addsitedir(site.getusersitepackages()); importlib.invalidate_caches(); import gunsmith; gs=gunsmith.calis(al,oku,yaz,yol)
+  except Exception as x: print('::warning::gunsmith hesaplanamadı:',repr(x)[:300])
   prog='--zorla' in sys.argv or oku('surum.json').get('program')!=ozet()
-  if not prog and once==[json.dumps(x,sort_keys=True) for x in (D,M,K)]: print('Değişiklik yok.'); return
+  if not prog and not gs and once==[json.dumps(x,sort_keys=True) for x in (D,M,K)]: print('Değişiklik yok.'); return
   t=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'); D['t']=t
   v=[int(x) for x in oku('surum.json')['surum'].split('.')]; T=yol('araclar/taban.txt'); v=max(v,[int(x) for x in open(T).read().split('.')]) if os.path.exists(T) else v; v=f'{v[0]}.{v[1]}.{v[2]+1}'
   if L and not ilk: G=[dict(t=t,v=v,l=L[:120])]+G[:29]
