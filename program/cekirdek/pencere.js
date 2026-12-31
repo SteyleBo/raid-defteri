@@ -34,8 +34,16 @@ module.exports = ({ main, fromUs, origin }) => {
   const kisUst = () => { if (ust && !ust.isDestroyed() && ust.isVisible()) ustKapat(); else ustAc(); };
   const kisTut = () => { if (!ust || ust.isDestroyed() || !ust.isVisible()) ustAc(); if (tut) { birak(); return; } tikli = false; tut = true; ust.setIgnoreMouseEvents(false); send(ust, { k: 'tut', v: true }); };
   // Fiyat kartı
+  // Kart aynı eşyada yerinde kalır; fare eşyadan uzaklaşınca kapanır
+  let ka = null; const kartUzak = () => { const c = screen.getCursorScreenPoint(); return !ka || Math.abs(c.x - ka.p.x) > 46 || Math.abs(c.y - ka.p.y) > 46; }, kartKapat = () => { ka = null; if (fy && !fy.isDestroyed()) fy.hide(); };
   const kart = (v, p) => {
-    const go = () => { const d = screen.getDisplayNearestPoint(p).workArea; fy.setPosition(Math.round(Math.min(p.x + 24, d.x + d.width - 350)), Math.round(p.y > d.y + 210 ? p.y - 190 : p.y + 40)); fy.showInactive(); send(fy, { k: 'fiyat', v }); clearTimeout(ft); ft = setTimeout(() => { if (fy && !fy.isDestroyed()) fy.hide(); }, v.bekle ? 20000 : 6000); };
+    if (ok && ka && v.ad && ka.ad === v.ad && fy && !fy.isDestroyed() && fy.isVisible()) { ka.t = Date.now(); return; }
+    ka = { p, ad: v.ad, t: Date.now() };
+    const go = async () => {
+      send(fy, { k: 'fiyat', v }); let g = [330, 110]; try { g = await fy.webContents.executeJavaScript("new Promise(r => setTimeout(() => { const b = document.getElementById('k').getBoundingClientRect(); r([Math.ceil(b.width), Math.ceil(b.height)]); }, 25))"); } catch (e) {}
+      if (!fy || fy.isDestroyed() || !ka || ka.p !== p) return; const d = screen.getDisplayNearestPoint(p).workArea, [w, h] = g;
+      // Kart, oyunun fare yanında açtığı ad kutusunu ve eşyanın adını kapatmaz
+      fy.setBounds({ x: Math.round(Math.min(p.x + 24, d.x + d.width - w - 4)), y: Math.round(p.y - 70 - h > d.y ? p.y - 70 - h : p.y + 46), width: Math.max(60, w), height: Math.max(30, h) }); fy.showInactive(); clearTimeout(ft); ft = setTimeout(() => { if (!ok || !v.ad) kartKapat(); }, v.bekle ? 20000 : 6000); };
     if (fy && !fy.isDestroyed()) { go(); return; }
     fy = new BrowserWindow({ width: 345, height: 180, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: web }); kilit(fy); fy.setIgnoreMouseEvents(true); fy.on('closed', () => { fy = null; }); fy.webContents.once('did-finish-load', go); fy.loadURL(origin + '/fiyat.html');
   };
@@ -56,17 +64,19 @@ module.exports = ({ main, fromUs, origin }) => {
   let sp = null, st = 0, sd = true, arka = 0, tekrar = 0;
   setInterval(async () => {
     if (!s.fiyat || !s.otofiyat) return; const c = screen.getCursorScreenPoint(), now = Date.now();
-    if (!sp || Math.hypot(c.x - sp.x, c.y - sp.y) > 3) { sp = c; st = now; sd = false; tekrar = 0; if (ok && fy && !fy.isDestroyed() && fy.isVisible() && uzak()) fy.hide(); return; }
+    if (!sp || Math.hypot(c.x - sp.x, c.y - sp.y) > 3) { sp = c; st = now; sd = false; tekrar = 0; if (ok && ka && kartUzak()) kartKapat(); return; }
+    // Kart açık dururken arada bir yeniden bakılır; envanter kapandıysa kart da kapanır
+    if (ok && ka && ka.ad && sd && !busy && now - ka.t > 5000) { ka.t = now; sd = false; tekrar = 0; }
     if (sd || busy || now - st < 350 || now < arka || BrowserWindow.getFocusedWindow()) return; sd = true;
     if (ust && !ust.isDestroyed() && ust.isVisible()) { const b = ust.getBounds(); if (c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height) return; }
     busy = true; let o; try { o = await onde(); } catch (e) { o = 'hata'; } busy = false;
-    if (o !== true) { arka = Date.now() + 1500; return; }
+    if (o !== true) { arka = Date.now() + 1500; if (ok && ka) kartKapat(); return; }
     kisFiyat(true);
   }, 120);
   const kisFiyat = async oto => {
     const w = main(); if (!w) return; if (busy) { if (!oto && ok) { ok = false; kart({ bekle: 'Okunuyor…' }, screen.getCursorScreenPoint()); } return; } busy = true; ok = !!oto; kt = Date.now(); clearTimeout(bt); bt = setTimeout(() => { busy = false; kayit({ adim: 'cevap gelmedi' }); }, 25000); kp = screen.getCursorScreenPoint();
     try {
-      if (fy && !fy.isDestroyed()) fy.hide();
+      if (!ok || (ka && kartUzak())) kartKapat();
       const d = screen.getDisplayNearestPoint(kp), k = d.scaleFactor, W = Math.round(d.size.width * k), H = Math.round(d.size.height * k), L = await Promise.race([desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: W, height: H } }), new Promise((ok, no) => setTimeout(() => no(new Error('sure')), 8000))]), src = L.find(x => x.display_id === String(d.id)) || L[0], im = src.thumbnail, z = im.getSize(), f = z.width / d.size.width;
       if (im.isEmpty()) throw 0; const cx = (kp.x - d.bounds.x) * f, cy = (kp.y - d.bounds.y) * f, w2 = Math.round(Math.min(z.width, 1000 * f)), h2 = Math.round(Math.min(z.height, 300 * f)), x = Math.round(Math.max(0, Math.min(z.width - w2, cx - w2 / 2))), y = Math.round(Math.max(0, Math.min(z.height - h2, cy - h2 / 2)));
       sonImg = im.crop({ x, y, width: w2, height: h2 }); send(w, { k: 'oku', oto: ok, url: sonImg.toDataURL(), cx: cx - x, cy: cy - y, sf: f }); if (!ok) kart({ bekle: 'Okunuyor…' }, kp);
@@ -74,8 +84,9 @@ module.exports = ({ main, fromUs, origin }) => {
   };
   ipcMain.on('oyun-sonuc', (e, r) => { if (!fromUs(e) || !kp) return; if (!busy) return; busy = false; clearTimeout(bt); r = r && typeof r === 'object' ? r : { hata: 'Okunamadı' };
     kayit({ adim: 'okundu', ad: r.ad, hata: r.hata, yazi: r.txt }); if (sonImg) fs.writeFile(path.join(app.getPath('userData'), 'fiyat-son.png'), sonImg.toPNG(), () => {});
-    if (ok && r.hata && !uzak() && !tekrar && r.hata !== 'Envanter yok') { tekrar = 1; setTimeout(() => { if (tekrar === 1) sd = false; }, 500); }
-    if (ok && (r.hata || uzak())) return; kart(r, kp); });
+    if (ok && r.hata && !uzak() && !tekrar && r.hata !== 'Envanter yok') { tekrar = 1; setTimeout(() => { if (tekrar === 1) sd = false; }, 500); } else if (ok && r.hata) tekrar = 2;
+    if (ok && r.hata) { if (ka && !uzak() && (tekrar !== 1 || r.hata === 'Envanter yok')) kartKapat(); return; }
+    if (ok && uzak()) return; kart(r, kp); });
   const kur = ac => {
     globalShortcut.unregisterAll(); kot = []; const R = (k, f) => { try { if (!globalShortcut.register(s.kis[k], f)) kot.push(k); } catch (e) { kot.push(k); } };
     if (s.ust) { R('ust', kisUst); R('tut', kisTut); } if (s.fiyat) R('fiyat', () => { kisFiyat(); });

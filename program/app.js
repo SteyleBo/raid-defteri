@@ -725,7 +725,10 @@ Object.assign(A, {
   umore: k => { me().have[k] = (me().have[k] || 0) + 1; save(); ustCiz(); }, uless: k => { const h = me().have; h[k] = Math.max(0, (h[k] || 0) - 1); if (!h[k]) delete h[k]; save(); ustCiz(); }
 });
 let UH = null;
-const ustUst = id => { if (UH === id) return; UH = id; document.querySelectorAll('.plan [data-g]').forEach(e => { const on = e.dataset.g === id; e.classList.toggle('on', on); e.querySelector('.det').innerHTML = on ? istek(tById(id), ui.map === 'night-factory' ? 'factory' : ui.map) : ''; }); };
+let uZ = 0, uH = null;
+const ustAc2 = id => { clearTimeout(uZ); UH = uH = id; document.querySelectorAll('.plan [data-g]').forEach(e => e.classList.toggle('on', e.dataset.g === id)); const d = $('.plan .det'); if (d) { d.hidden = !id; d.innerHTML = id ? istek(tById(id), ui.map === 'night-factory' ? 'factory' : ui.map) : ''; } };
+// Ayrıntı listenin altında sabit durur. Oraya inerken geçilen görevler seçimi değiştirmesin diye kısa bir bekleme var.
+const ustUst = id => { if (uH === id) return; clearTimeout(uZ); uH = id; if (id === UH) return; if (id && !UH) ustAc2(id); else uZ = setTimeout(() => ustAc2(id), id ? 260 : 700); };
 // Scav raidinde görev yerine toplanacaklar: aktif görevler ve hideout'un sıradaki seviyesi
 const lutListe = () => {
   const st = me(), N = needs(st, '', 'next'), val = k => { const x = MK && MK.items[MI[k.split('|')[0]]]; return x ? valOf(x) : 0; }, bak = k => { const r = N[k], g = r.src.some(s => s.q); return r.fir && g ? 0 : g && !r.key ? 1 : g ? 2 : 3; };
@@ -745,11 +748,11 @@ const ustCiz = full => {
   ui.on = { q: 1, pmc: 1, tr: 0, boss: 0, scav: 0, key: 0, sp: 0, un: 0, pw: 0 }; ui.lt = {}; ui.lg = {}; ui.sel = null; ustBoy();
   if (full || !$('.raid')) vRaid(); else refreshRaid();
   document.documentElement.classList.toggle('scv', !!OY.sc); if (OY.sc) { lutCiz(); return; }
-  const NO = gNo(), st = me(), L = mapTasks(ui.map).filter(t => st.pin[t.id]), n = (UB[ui.us] || UB.k)[2], u = UH; UH = null;
-  $('.plan').innerHTML = `<h4>${esc(MN[ui.map])} <span>${L.length} görev</span></h4>` + (L.length ? L.slice(0, n).map(t => `<div data-g="${t.id}"><p><i class="no">${NO[t.id]}</i><b>${esc(t.n)}</b></p><div class="det"></div></div>`).join('') + (L.length > n ? `<p class="dh">+${L.length - n}</p>` : '') : '<p>Bu haritada görevin yok.</p>');
-  if (u) ustUst(u);
+  const NO = gNo(), st = me(), L = mapTasks(ui.map).filter(t => st.pin[t.id]), n = (UB[ui.us] || UB.k)[2], u = UH; UH = uH = null; clearTimeout(uZ);
+  $('.plan').innerHTML = `<h4>${esc(MN[ui.map])} <span>${L.length} görev</span></h4>` + (L.length ? L.slice(0, n).map(t => `<div data-g="${t.id}"><p><i class="no">${NO[t.id]}</i><b>${esc(t.n)}</b></p></div>`).join('') + (L.length > n ? `<p class="dh">+${L.length - n}</p>` : '') + '<div class="det" hidden></div>' : '<p>Bu haritada görevin yok.</p>');
+  if (u && L.some(t => t.id === u)) ustAc2(u);
 };
-if (UST) { const bak = (x, y) => { const e = document.elementFromPoint(x, y), g = e && e.closest('[data-g]'), l = e && e.closest('[data-l]'); if (OY.sc) ustLut(l ? l.dataset.l : null); else ustUst(g ? g.dataset.g : null); const b = !!(document.elementFromPoint(x, y) || document.body).closest('.det [data-a], .lg2 [data-a]'); if (b !== tik && OY.api && OY.api.tik) OY.api.tik(tik = b); }; let tik = false; OY.fare = v => { if (v) bak(v.x, v.y); else { ustUst(null); ustLut(null); tik = false; } }; addEventListener('mousemove', e => bak(e.clientX, e.clientY)); document.documentElement.addEventListener('mouseleave', () => { ustUst(null); ustLut(null); }); }
+if (UST) { const bak = (x, y) => { const e = document.elementFromPoint(x, y), g = e && e.closest('[data-g]'), l = e && e.closest('[data-l]'); if (OY.sc) ustLut(l ? l.dataset.l : null); else ustUst(g ? g.dataset.g : e && e.closest('.plan') ? UH : null); const b = !!(document.elementFromPoint(x, y) || document.body).closest('.det [data-a], .lg2 [data-a]'); if (b !== tik && OY.api && OY.api.tik) OY.api.tik(tik = b); }; let tik = false; OY.fare = v => { if (v) bak(v.x, v.y); else { ustUst(null); ustLut(null); tik = false; } }; addEventListener('mousemove', e => bak(e.clientX, e.clientY)); document.documentElement.addEventListener('mouseleave', () => { if (!document.documentElement.classList.contains('tut')) return; ustUst(null); ustLut(null); }); }
 if (UST) addEventListener('storage', e => { if (e.key !== KEY + '-ui' || !e.newValue || !D) return; try { const x = JSON.parse(e.newValue); if (x.us !== ui.us || x.ug !== ui.ug || x.vw !== ui.vw) { ui.us = x.us; ui.ug = x.ug; if (x.vw !== '3d') ui.vw = x.vw; ustCiz(true); } } catch (y) {} });
 if (UST) { document.documentElement.classList.add('ust'); document.documentElement.dataset.theme = 'dark'; }
 if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(async x => { OY.st = x; if (x.kot && x.kot.length) await bosTus(); if (D && tab === 'oyun') vOyun(); }); }

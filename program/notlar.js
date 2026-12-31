@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.7.6', '2027-01-01', ['Fiyat kartı artık fareyi hafif oynatınca gidip gelmiyor, eşyanın üstünde olduğun sürece duruyor', 'Oyun üstü pencerede görev ayrıntısı listenin altında sabit duruyor, liste kaymıyor'], ['The price card no longer flickers when the mouse moves a little; it stays while you are on the item', 'In the window over the game, task details stay below the list and the list no longer jumps']],
   ['1.7.5', '2027-01-01', ['Scav raidinde oyun üstü pencerede görevler yerine toplaman gereken eşyalar çıkıyor', 'Eşyaya tıkla: buldum. Sağ tık: geri al. Sarı çerçeve FIR demek'], ['In a scav raid the window over the game shows the items you need to loot instead of tasks', 'Click an item: found it. Right click: undo. A yellow frame means FIR']],
   ['1.7.4', '2026-12-31', ['Oyun üstü pencereden işaretleme: yaptığın işe tıkla bitti olsun, bulduğun eşyayı + ile say (1.7.0 kurulumu gerekir)', 'Aynı eşya iki işte lazımsa eldeki sayı ikisine paylaştırılıyor'], ['Tick things off in the window over the game: click a step you have done, count items you find with + (needs the 1.7.0 installer)', 'When two steps need the same item, what you have is split between them']],
   ['1.7.2', '2026-12-31', ['Resmi çıkmayan anahtar ve eşyaların resimleri geldi', 'Oyun üstü pencerede anahtar yalnız gerektiği haritada yazıyor'], ['Keys and items that had no picture now show one', 'The window over the game lists a key only on the map where you need it']],
