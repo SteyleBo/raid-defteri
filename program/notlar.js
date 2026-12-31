@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.9.2', '2027-01-01', ['Takım eşitlemesi: bir kere kur, arkadaşlarının ilerlemesi kendiliğinden gelsin; kod atmaya gerek yok', 'Görev çubuğundaki eski simge yenileniyor'], ['Team sync: set it up once and your friends’ progress arrives by itself, no more codes', 'The old taskbar icon is refreshed']],
   ['1.9.1', '2027-01-01', ['Hideout’ta para resimleri görünüyor', 'Görev çubuğu ve masaüstü simgesi yeni logoya kendiliğinden geçiyor'], ['Money pictures now show in the hideout', 'The taskbar and desktop icon switch to the new logo by themselves']],
   ['1.8.4', '2027-01-01', ['Gunsmith oyundaki modlama ekranı gibi: silah ortada, parçalar etrafında', 'Parçaya tıklayınca satan tüccar ve seviyesi, açan görev, görev ödülü, takas ya da üretim yazıyor'], ['Gunsmith now looks like the modding screen in the game: the gun in the middle, parts around it', 'Click a part to see the trader and level, the task that unlocks it, task rewards, barters and crafts']],
   ['1.8.2', '2027-01-01', ['Programın logosu var artık'], ['The program has its own logo now']],

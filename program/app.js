@@ -242,7 +242,7 @@ const importCode = raw => {
   mark(); S.team = S.team.filter(x => !(x.n === f.n && x.mode === f.mode)); S.team.push(f); save(); return `${f.n} takıma eklendi`;
 };
 function vTeam() {
-  $('#main').innerHTML = `<div class="two"><section><h2>Takım kodunu paylaş</h2><p style="margin:8px 0 12px">Adını yaz, kodu kopyala, Discord’dan gönder. Arkadaşın yapıştırınca senin eksiklerin onun Malzemeler ve Raid ekranında görünür. İlerledikçe yeni kod gönder; eskisinin yerine geçer.</p><div class="bar"><input id="nm" placeholder="Oyundaki adın" aria-label="Oyundaki adın" maxlength="24" value="${esc(S.name)}"><button class="btn p" data-a="copyt">${MODE[S.mode]} kodumu kopyala</button></div><div id="out"></div><h2 style="margin:26px 0 8px">Kod ekle</h2><textarea id="code" placeholder="Arkadaşının kodunu ya da yedek kodunu buraya yapıştır" aria-label="Kod"></textarea><div class="bar" style="margin-top:8px"><button class="btn p" data-a="imp">Ekle</button><span id="imperr" class="hot" role="alert"></span></div></section><section><h2>Takımım</h2><p class="${liveState === 'açık' ? 'ok' : 'mut'}" style="margin:6px 0">${liveState === 'açık' ? 'Canlı takım açık: ilerlemen arkadaşlarına kendiliğinden gidiyor.' : liveState === 'hazır' ? 'Canlı takım için soldaki kutuya oyundaki adını yaz.' : liveState === 'izin yok' ? 'Canlı takım için sayfa sahibinin seni Paylaş menüsünden Düzenleyici yapması gerekiyor. O zamana kadar takım kodu kullan.' : 'Arkadaşlarınla takım kodunu paylaş: kodunu kopyalayıp gönder, onlarınkini buraya ekle.'}</p>${LV.map(f => `<div class="t"><h3>${esc(f.n)} <span class="tag">${MODE[f.mode]}</span> <span class="tag">canlı</span></h3><p class="mut">Sv ${f.st.lv}, ${Object.keys(f.st.done).length} görev bitti, ${Object.keys(f.st.pin).length} görev elinde. Son: ${new Date(f.at).toLocaleString(LOC, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p></div>`).join('')}${S.team.map((f, i) => { const n = needs(f.st, '', 'next'), e = Object.entries(n).filter(([k, r]) => r.n > (f.st.have[k] || 0)); return `<div class="t"><div class="th"><div><h3>${esc(f.n)} <span class="tag">${MODE[f.mode]}</span></h3><p class="mut">Sv ${f.st.lv}, ${Object.keys(f.st.done).length} görev bitti, ${new Date(f.at).toLocaleDateString(LOC)} tarihli kod</p>${f.mode === S.mode ? `<p>Şu an arıyor: ${e.sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([k, r]) => `${esc(iname(k))} ×${nf(r.n - (f.st.have[k] || 0))}`).join(', ') || 'eksiği yok'}</p>` : ''}</div><button class="btn" data-a="rm" data-k="${i}">Çıkar</button></div></div>`; }).join('') || (LV.length ? '' : '<p style="margin-top:8px">Henüz kimse yok. İlk kodu ekleyince burada görünür.</p>')}<div class="band" style="margin-top:24px"><h2>Yedek</h2><p style="margin:8px 0">${cloudOk ? 'İlerlemen Claude hesabına da kaydediliyor.' : 'İlerlemen bu tarayıcıda saklanıyor.'} Başka cihaza taşımak için yedek kodu kopyala ve orada “Kod ekle”ye yapıştır.</p><div class="row"><button class="btn" data-a="copyb">Yedek kodunu kopyala</button><button class="btn" data-a="reset">${MODE[S.mode]} ilerlemesini sıfırla</button></div></div><div id="inst"></div></section></div>`;
+  $('#main').innerHTML = `<div class="two"><section>${esHtml()}<h2 style="margin-top:${esHtml() ? 28 : 0}px">${esHtml() ? 'Bağlantı ya da kod ekle' : 'Takım kodunu paylaş'}</h2>${esHtml() ? '' : `<p style="margin:8px 0 12px">Adını yaz, kodu kopyala, Discord’dan gönder. Arkadaşın yapıştırınca senin eksiklerin onun Malzemeler ve Raid ekranında görünür. İlerledikçe yeni kod gönder; eskisinin yerine geçer.</p><div class="bar"><input id="nm" placeholder="Oyundaki adın" aria-label="Oyundaki adın" maxlength="24" value="${esc(S.name)}"><button class="btn p" data-a="copyt">${MODE[S.mode]} kodumu kopyala</button></div>`}<div id="out"></div>${esHtml() ? '' : '<h2 style="margin:26px 0 8px">Kod ekle</h2>'}<textarea id="code" placeholder="${esHtml() ? 'Takım bağlantısını ya da yedek kodunu buraya yapıştır' : 'Arkadaşının kodunu ya da yedek kodunu buraya yapıştır'}" aria-label="Kod"></textarea><div class="bar" style="margin-top:8px"><button class="btn p" data-a="imp">Ekle</button><span id="imperr" class="hot" role="alert"></span></div></section><section><h2>Takımım</h2>${esHtml() ? '' : `<p class="${liveState === 'açık' ? 'ok' : 'mut'}" style="margin:6px 0">${liveState === 'açık' ? 'Canlı takım açık: ilerlemen arkadaşlarına kendiliğinden gidiyor.' : liveState === 'hazır' ? 'Canlı takım için soldaki kutuya oyundaki adını yaz.' : liveState === 'izin yok' ? 'Canlı takım için sayfa sahibinin seni Paylaş menüsünden Düzenleyici yapması gerekiyor. O zamana kadar takım kodu kullan.' : 'Arkadaşlarınla takım kodunu paylaş: kodunu kopyalayıp gönder, onlarınkini buraya ekle.'}</p>`}${LV.map(f => `<div class="t"><h3>${esc(f.n)} <span class="tag">${MODE[f.mode]}</span> <span class="tag">canlı</span></h3><p class="mut">Sv ${f.st.lv}, ${Object.keys(f.st.done).length} görev bitti, ${Object.keys(f.st.pin).length} görev elinde. Son: ${new Date(f.at).toLocaleString(LOC, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p></div>`).join('')}${S.team.map((f, i) => { const n = needs(f.st, '', 'next'), e = Object.entries(n).filter(([k, r]) => r.n > (f.st.have[k] || 0)); return `<div class="t"><div class="th"><div><h3>${esc(f.n)} <span class="tag">${MODE[f.mode]}</span></h3><p class="mut">Sv ${f.st.lv}, ${Object.keys(f.st.done).length} görev bitti, ${new Date(f.at).toLocaleDateString(LOC)} tarihli kod</p>${f.mode === S.mode ? `<p>Şu an arıyor: ${e.sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([k, r]) => `${esc(iname(k))} ×${nf(r.n - (f.st.have[k] || 0))}`).join(', ') || 'eksiği yok'}</p>` : ''}</div><button class="btn" data-a="rm" data-k="${i}">Çıkar</button></div></div>`; }).join('') || (LV.length ? '' : '<p style="margin-top:8px">Henüz kimse yok. İlk kodu ekleyince burada görünür.</p>')}<div class="band" style="margin-top:24px"><h2>Yedek</h2><p style="margin:8px 0">${cloudOk ? 'İlerlemen Claude hesabına da kaydediliyor.' : 'İlerlemen bu tarayıcıda saklanıyor.'} Başka cihaza taşımak için yedek kodu kopyala ve orada “Kod ekle”ye yapıştır.</p><div class="row"><button class="btn" data-a="copyb">Yedek kodunu kopyala</button><button class="btn" data-a="reset">${MODE[S.mode]} ilerlemesini sıfırla</button></div></div><div id="inst"></div></section></div>`;
   installUi();
 }
 const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { $('#out').innerHTML = '<p>Kopyalanamadı. Kodu buradan seçip kopyala:</p><textarea readonly id="codeout" aria-label="Kodun"></textarea>'; $('#codeout').value = txt; $('#codeout').select(); } };
@@ -538,7 +538,7 @@ const A = {
   sel: k => { ui.sel = ui.sel === k ? null : k; ui.on.q = 1; if (ui.dt) { ui.dt = 0; M.focus = !!ui.sel; vRaid(); return; } refreshRaid(); if (ui.sel) focusQ(); }, unsel: () => { ui.sel = null; refreshRaid(); },
   show: (k, e) => { ui.map = e.dataset.m; ui.dt = 0; ui.sel = k; if (ui.vw === 'game' && !hasPos(MAPS[ui.map])) ui.vw = '2d'; ui.on.q = 1; ui.ly = ''; if (!me().done[k]) { me().pin[k] = 1; save(); } M.focus = 1; go('raid'); scrollTo(0, 0); },
   copyt: () => copy(teamCode(), 'Takım kodun kopyalandı'), copyb: () => copy('YEDEK1-' + enc(JSON.stringify(S)), 'Yedek kodun kopyalandı'),
-  imp: () => { try { const m = importCode($('#code').value); render(); toast(m, true); } catch (e) { $('#imperr').textContent = 'Kod okunamadı. Tamamını kopyaladığından emin ol.'; } },
+  imp: () => { try { const v = $('#code').value.trim(), m = v.startsWith('RAIDTAKIM1-') ? esKatil(v) : importCode(v); $('#code').value = ''; document.activeElement.blur(); render(); toast(m, true); } catch (e) { $('#imperr').textContent = 'Kod okunamadı. Tamamını kopyaladığından emin ol.'; } },
   rm: k => { mark(); const [f] = S.team.splice(+k, 1); save(); render(); toast(`${f.n} çıkarıldı`, true); }, reset: () => { mark(); S.m[S.mode] = blank(); edKur(); save(); render(); toast(`${MODE[S.mode]} ilerlemesi sıfırlandı`, true); },
   inst: async () => { try { await desk.install.request(); } catch (e) { toast('Kurulum başlatılamadı'); } }
 };
@@ -833,6 +833,60 @@ Object.assign(A, {
   gusec: k => { ui.gu = k; ui.gn = ''; saveUi(); vGunsmith(); if (innerWidth < 900) $('.gd2').scrollIntoView({ block: 'start' }); },
   gsz: k => { ui.gz = k; keepScroll(vGunsmith); }, gal2: k => { const st = me(); st.gs ??= {}; if (st.gs[k]) delete st.gs[k]; else { st.gs[k] = 1; ui.gz = ''; } save(); keepScroll(vGunsmith); }
 });
+
+/* ---------- kendiliğinden eşitlenen takım ---------- */
+// Veri takım kurucusunun kendi Firebase veritabanında durur. Bağlantıdaki gizli anahtarla şifrelenir; veritabanında okunur bir şey yazmaz.
+const ESK = KEY + '-es', ES = { c: null, at: 0, err: '', kur: false, son: '', iz: '' };
+try { ES.c = JSON.parse(localStorage.getItem(ESK) || 'null'); } catch (e) {}
+const esU = u => { const m = /^(https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.(?:firebaseio\.com|firebasedatabase\.app))(?:\/.*)?$/i.exec(String(u).trim()); return m ? m[1].toLowerCase() : /^http:\/\/localhost:\d+$/.test(u) && window.__ESTEST ? u : ''; };
+const esRnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+const esSha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), esHex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+const esOda = async g => esHex(await esSha('oda:' + g)).slice(0, 40), esAnh = async g => crypto.subtle.importKey('raw', await esSha('anahtar:' + g), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const esSifre = async (g, t) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await esAnh(g), new TextEncoder().encode(t))); let s = ''; for (const b of [...iv, ...c]) s += String.fromCharCode(b); return btoa(s); };
+const esCoz = async (g, t) => { const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await esAnh(g), b.slice(12))); };
+const esYaz = () => { try { ES.c ? localStorage.setItem(ESK, JSON.stringify(ES.c)) : localStorage.removeItem(ESK); } catch (e) {} };
+const esIst = async (yol, o) => { const r = await fetch(`${ES.c.u}/t/${await esOda(ES.c.g)}${yol}.json${o ? '?print=silent' : ''}`, { cache: 'no-store', signal: AbortSignal.timeout(15000), ...o }); if (r.status === 401 || r.status === 403) throw new Error('izin'); if (!r.ok) throw new Error('sunucu ' + r.status); return o ? null : r.json(); };
+const esLink = () => 'RAIDTAKIM1-' + btoa(ES.c.u + '|' + ES.c.g);
+const esEsitle = async () => {
+  if (!ES.c || !D || UST || ES.mesgul) return; ES.mesgul = true; const c = ES.c;
+  try {
+    if (S.name.trim()) {
+      const js = JSON.stringify(['s', 'r', 'p'].filter(m => m === S.mode || ['done', 'have', 'pin'].some(k => Object.keys(S.m[m][k]).length)).map(payload));
+      if (js !== ES.son || Date.now() - (ES.yt || 0) > 6 * 3600e3) { await esIst('/' + c.i, { method: 'PUT', body: JSON.stringify(await esSifre(c.g, JSON.stringify({ t: Date.now(), l: JSON.parse(js) }))) }); ES.son = js; ES.yt = Date.now(); }
+    }
+    const v = await esIst('') || {}, L = []; if (ES.c !== c) return;
+    for (const [i, x] of Object.entries(v)) { if (i === c.i || typeof x !== 'string') continue; try { const o = JSON.parse(await esCoz(c.g, x)); o.l.forEach(p => L.push(fromPayload(p, o.t))); } catch (e) {} }
+    const iz = JSON.stringify(L.map(f => [f.n, f.mode, f.at])), yeni = iz !== ES.iz; LV = L; ES.iz = iz; ES.at = Date.now(); ES.err = '';
+    if (!typing()) { if (tab === 'takim') vTeam(); else if (yeni) upd(); }
+  } catch (e) { ES.err = e.message === 'izin' ? 'izin' : 'ag'; if (tab === 'takim' && !typing()) vTeam(); } finally { ES.mesgul = false; }
+};
+const ES_KURAL = `{
+  "rules": {
+    "t": {
+      "$oda": {
+        ".read": "$oda.length === 40",
+        ".write": "$oda.length === 40",
+        "$kisi": {
+          ".validate": "newData.isString() && newData.val().length < 200000"
+        }
+      }
+    }
+  }
+}`;
+const esKatil = s => { const p = atob(s.trim().slice(11)).split('|'), u = esU(p[0]); if (!u || !/^[a-z2-9]{32}$/.test(p[1] || '')) throw 0; ES.c = { u, g: p[1], i: esRnd(16) }; ES.son = ''; ES.iz = ''; ES.kur = false; esYaz(); esEsitle(); return 'Takıma katıldın'; };
+const esHtml = () => {
+  if (!RA && !window.__ESTEST) return '';
+  const ad = `<input id="nm" placeholder="Oyundaki adın" aria-label="Oyundaki adın" maxlength="24" value="${esc(S.name)}">`;
+  if (ES.c) return `<h2>Takım eşitlemesi</h2><p class="${ES.err ? 'hot' : S.name.trim() ? 'ok' : 'hot'}" role="status" style="margin:6px 0 10px">${ES.err === 'izin' ? 'Veritabanı izin vermedi. Kuralları yapıştırıp Publish’e bastın mı?' : ES.err ? 'Veritabanına ulaşılamadı. Yarım dakika sonra yeniden denenecek.' : !S.name.trim() ? 'Arkadaşların seni görsün diye aşağıya oyundaki adını yaz.' : ES.at ? `Açık. Son eşitleme ${new Date(ES.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : 'Bağlanıyor…'}</p>
+  <div class="bar">${ad}<button class="btn p" data-a="eslink">Takım bağlantısını kopyala</button><button class="btn" data-a="essimdi">Şimdi eşitle</button><button class="btn" data-a="escik">Takımdan ayrıl</button></div>${ES.err === 'izin' ? '<button class="btn" data-a="eskural">Kuralları kopyala</button>' : ''}<p class="mut">Bağlantıyı yalnız takım arkadaşlarına ver; o bağlantıyı alan herkes takımın ilerlemesini görür ve değiştirebilir.</p>`;
+  return `<h2>Takım eşitlemesi</h2><p style="margin:6px 0 12px">Bir kere kurulur, sonra herkesin ilerlemesi yarım dakikada bir kendiliğinden gelir. Arkadaşın kurduysa gönderdiği takım bağlantısını aşağıdaki kutuya yapıştır.</p>${ES.kur ? `<div class="band"><h3>Takımı kur</h3><ol style="margin:8px 0 12px;padding-left:20px"><li>Firebase’de veritabanını aç.</li><li>Rules sekmesine bu kuralları yapıştır, Publish’e bas. <button class="btn" data-a="eskural">Kuralları kopyala</button></li><li>Data sekmesindeki adresi kopyalayıp buraya yapıştır.</li></ol><div class="bar"><input id="esu" placeholder="https://…firebasedatabase.app" aria-label="Veritabanı adresi" style="flex:1 1 260px"><button class="btn p" data-a="eskur">Kur</button></div><p id="eserr" class="hot" role="alert"></p></div>` : '<button class="btn p" data-a="esac">Takım kur</button>'}`;
+};
+Object.assign(A, {
+  esac: () => { ES.kur = true; vTeam(); }, eskural: () => copy(ES_KURAL, 'Kurallar kopyalandı'), eslink: () => copy(esLink(), 'Takım bağlantısı kopyalandı'), essimdi: () => { ES.son = ''; esEsitle(); },
+  eskur: async () => { const u = esU($('#esu').value); if (!u) { $('#eserr').textContent = 'Adres firebasedatabase.app ya da firebaseio.com ile bitmeli.'; return; } $('#esu').blur(); ES.c = { u, g: esRnd(32), i: esRnd(16) }; ES.kur = false; ES.son = ES.iz = ''; esYaz(); vTeam(); await esEsitle(); },
+  escik: async () => { try { await esIst('/' + ES.c.i, { method: 'DELETE' }); } catch (e) {} ES.c = null; ES.at = 0; ES.err = ''; ES.son = ES.iz = ''; LV = []; esYaz(); vTeam(); toast('Takımdan ayrıldın'); }
+});
+if (!UST && (RA || window.__ESTEST)) { setTimeout(esEsitle, 4000); setInterval(esEsitle, 30000); }
 
 /* ---------- başlangıç ---------- */
 (async () => {

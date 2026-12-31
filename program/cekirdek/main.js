@@ -26,6 +26,8 @@ const kisayol = () => {
     if (process.platform !== 'win32') { if (process.env.RD_ICO) fss.writeFileSync(process.env.RD_ICO, d); return; }
     if (!fss.existsSync(f)) fss.writeFileSync(f, d); const A = app.getPath('appData');
     for (const y of [app.getPath('desktop'), path.join(A, 'Microsoft', 'Windows', 'Start Menu', 'Programs'), path.join(A, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) { const l = path.join(y, 'Raid Defteri.lnk'); try { if (!fss.existsSync(l)) continue; const o = shell.readShortcutLink(l); if (path.resolve(o.target).toLowerCase() !== process.execPath.toLowerCase() || o.icon === f) continue; shell.writeShortcutLink(l, 'update', { target: o.target, icon: f, iconIndex: 0, appUserModelId: 'com.raiddefteri.app' }); } catch (e) {} }
+    // Windows simgeleri hafızada tutar: bir kez yeniletilir ve görev çubuğundaki düğme yeniden kurulur
+    const im = f + '.tamam'; if (!fss.existsSync(im)) { fss.writeFileSync(im, '1'); require('child_process').execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'ie4uinit.exe'), ['-show'], { windowsHide: true, timeout: 15000 }, () => setTimeout(() => { if (win && !win.isDestroyed()) { win.setIcon(f); win.setSkipTaskbar(true); setTimeout(() => { if (win && !win.isDestroyed()) win.setSkipTaskbar(false); }, 400); } }, 800)); }
   } catch (e) {}
 };
 const create = () => {
