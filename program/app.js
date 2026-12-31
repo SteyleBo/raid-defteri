@@ -401,7 +401,7 @@ const mList = () => {
   if (ui.mk === 'val') {
     const K = keepMap(), L = MK.items.filter(x => x[12] && x[12] !== 'ammo' && !MONEY[x[0]] && (!ui.mc || x[12] === ui.mc) && hit(x)), key = x => ui.ms === 'slot' ? valOf(x) / x[4] : valOf(x);
     L.sort((a, b) => key(b) - key(a));
-    el.innerHTML = `<p class="mut">${L.length} eşya</p>` + (more(L, x => { const [t, p] = sellOf(x), f = fleaOf(x), k = K[x[0]]; return `<div class="it">${icon2(x)}<div><h3>${esc(mn(x))}</h3>${x[2] ? `<div class="mut">${esc(x[1])}</div>` : ''}<div class="src"><span>${x[4]} slot</span>${p ? `<span>${esc(D.traders[t])} ${nf(p)} ₽</span>` : '<span>tüccar almaz</span>'}${f ? `<span>Flea ${nf(f)} ₽</span>` : ''}</div>${k ? `<div class="hot">Satma: ${k.map(([n, c]) => `${esc(n)} ${nf(c)} lazım`).join(', ')}</div>` : ''}</div><div style="text-align:right"><b style="font-size:18px">${nf(Math.round(valOf(x) / x[4]))} ₽</b><div class="mut">slot başına</div></div></div>`; }) || '<p style="padding:20px 0">Eşya bulunamadı.</p>');
+    el.innerHTML = `<p class="mut">${L.length} eşya</p>` + (more(L, x => { const [t, p] = sellOf(x), f = fleaOf(x), k = K[x[0]]; return `<div class="it">${icon2(x)}<div><h3>${esc(mn(x))}</h3>${x[2] ? `<div class="mut">${esc(x[1])}</div>` : ''}<div class="src"><span>${x[4]} slot</span>${p ? `<span>${esc(D.traders[t])} ${nf(p)} ₽</span>` : '<span>tüccar almaz</span>'}${f ? `<span>Flea ${nf(f)} ₽</span>` : ''}${lowOf(x)}</div>${k ? `<div class="hot">Satma: ${k.map(([n, c]) => `${esc(n)} ${nf(c)} lazım`).join(', ')}</div>` : ''}</div><div style="text-align:right"><b style="font-size:18px">${nf(Math.round(valOf(x) / x[4]))} ₽</b><div class="mut">slot başına</div></div></div>`; }) || '<p style="padding:20px 0">Eşya bulunamadı.</p>');
   } else if (ui.mk === 'craft') {
     const L = MK.crafts.filter(c => STN[c[0]] && (!ui.mine || lvl(st, STN[c[0]]) >= c[1]) && hit(MK.items[c[4]], ...c[3].map(r => MK.items[r[0]]))).map(c => { let cost = 0, un = 0; c[3].forEach(([i, n, t]) => { if (t) return; const v = costOf(MK.items[i]); v ? cost += v * n : un++; }); const val = valOf(MK.items[c[4]]) * c[5], pr = val - cost; return { c, cost, un, val, pr, h: c[2] ? pr / (c[2] / 3600) : pr }; });
     L.sort((a, b) => !!a.un - !!b.un || b.h - a.h);
@@ -418,9 +418,31 @@ const calN = c => c.replace('Caliber', '').replace('1143x23ACP', '.45 ACP').repl
 function vMarket() {
   const cals = MK ? [...new Set(Object.values(MK.am).map(a => a[0]))].map(c => [c, calN(c)]).sort((a, b) => a[1].localeCompare(b[1], 'tr', { numeric: true })) : [], tr = MK ? [...new Set(MK.barters.map(b => b[0]))] : [];
   const note = { val: 'Çantan dolunca slot başına değeri düşük olanı bırak. Kırmızı “Satma” yazan eşya senin ya da takımının işine yarar.', craft: 'Kâr, malzemeyi en ucuz yerden alıp ürünü en pahalıya satarsan kalan paradır; Flea vergisi ve yakıt dahil değil.', barter: 'Malzeme tutarı, eşyaları satın alırsan ödeyeceğin paradır.', ammo: 'Delme değeri kabaca zırh sınıfının 10 katını geçerse o zırhı rahat deler.' }[ui.mk];
-  $('#main').innerHTML = `<div class="bar">${seg('mk', [['val', 'Eşya değeri'], ['craft', 'Üretim kârı'], ['barter', 'Takaslar'], ['ammo', 'Mermiler']], ui.mk)}</div><div class="bar"><input type="search" id="mq" placeholder="Eşya ara" aria-label="Pazarda ara" value="${esc(ui.mq)}">${ui.mk === 'val' ? `<select id="mc" aria-label="Tür"><option value="">Tüm türler</option>${Object.entries(CAT).filter(c => c[0] !== 'ammo').map(([k, n]) => opt(k, n, ui.mc)).join('')}</select>${seg('ms', [['slot', 'Slot başına'], ['tot', 'Toplam değer']], ui.ms)}` : ui.mk === 'ammo' ? `<select id="cal" aria-label="Kalibre">${cals.map(([k, n]) => opt(k, n, ui.cal)).join('')}</select>` : `${ui.mk === 'barter' ? `<select id="mt" aria-label="Tüccar"><option value="">Tüm tüccarlar</option>${tr.map(k => opt(k, D.traders[k], ui.mt)).join('')}</select>` : ''}<label class="row"><input type="checkbox" id="mine"${ui.mine ? ' checked' : ''}> Yalnız yapabildiklerim</label>`}</div><p class="mut">${note} ${S.mode === 's' && !fleaOpen() ? 'Sezonda Flea Market henüz kapalı, o yüzden değerler tüccar fiyatıdır.' : 'Flea fiyatları 24 saatlik ortalamadır.'} Fiyatlar ${new Date((D.t || '2026-12-31') + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} tarihli.</p><div id="ml"></div>`;
-  mList();
+  $('#main').innerHTML = `<div class="bar">${seg('mk', [['val', 'Eşya değeri'], ['craft', 'Üretim kârı'], ['barter', 'Takaslar'], ['ammo', 'Mermiler']], ui.mk)}</div><div class="bar"><input type="search" id="mq" placeholder="Eşya ara" aria-label="Pazarda ara" value="${esc(ui.mq)}">${ui.mk === 'val' ? `<select id="mc" aria-label="Tür"><option value="">Tüm türler</option>${Object.entries(CAT).filter(c => c[0] !== 'ammo').map(([k, n]) => opt(k, n, ui.mc)).join('')}</select>${seg('ms', [['slot', 'Slot başına'], ['tot', 'Toplam değer']], ui.ms)}` : ui.mk === 'ammo' ? `<select id="cal" aria-label="Kalibre">${cals.map(([k, n]) => opt(k, n, ui.cal)).join('')}</select>` : `${ui.mk === 'barter' ? `<select id="mt" aria-label="Tüccar"><option value="">Tüm tüccarlar</option>${tr.map(k => opt(k, D.traders[k], ui.mt)).join('')}</select>` : ''}<label class="row"><input type="checkbox" id="mine"${ui.mine ? ' checked' : ''}> Yalnız yapabildiklerim</label>`}</div><p class="mut">${note} <span id="pn">${priceNote()}</span></p><div id="lp"></div><div id="ml"></div>`;
+  mList(); liveUi(); livePrices();
 }
+
+const priceNote = () => `${S.mode === 's' && !fleaOpen() ? 'Sezonda Flea Market henüz kapalı, o yüzden değerler tüccar fiyatıdır.' : 'Flea fiyatları 24 saatlik ortalamadır.'} ${LP.on && LP.at[S.mode] ? '' : `Fiyatlar ${new Date((D.t || '2026-12-31') + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} tarihli.`}`, noteUi = () => { const el = $('#pn'); if (el) el.innerHTML = priceNote(); };
+// Canlı fiyat (yalnız program): açık modun fiyatlarını tarkov.dev'den doğrudan alır, en fazla 10 dakikada bir
+const LP = { on: !!window.raidApp || location.hostname === 'localhost', at: {}, bad: {}, busy: '', ms: { s: 'pvp-season', r: 'regular', p: 'pve' } };
+const liveUi = () => { const el = $('#lp'); if (!el || !LP.on) return; const t = LP.at[S.mode], h = t && new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); el.innerHTML = `<p class="row" role="status"><span class="${t && !LP.bad[S.mode] ? 'ok' : 'mut'}">${LP.busy ? 'Canlı fiyat alınıyor…' : LP.bad[S.mode] ? 'Canlı fiyata ulaşılamadı; eldeki son fiyatlar gösteriliyor.' : t ? `Canlı fiyat, saat ${h}` : 'Canlı fiyat bekleniyor…'}</span> <button class="lk" data-a="livep"${LP.busy ? ' disabled' : ''}>Şimdi yenile</button></p>`; };
+const livePrices = async force => {
+  const m = S.mode; if (!LP.on || !MK || LP.busy || (!force && Date.now() - Math.max(LP.at[m] || 0, LP.bad[m] || 0) < 6e5)) return;
+  LP.busy = m; liveUi();
+  try {
+    const r = await fetch(`https://json.tarkov.dev/${LP.ms[m]}/items`, { cache: 'no-cache', signal: AbortSignal.timeout(60000) }); if (!r.ok) throw 0;
+    const I = (await r.json()).data.items; if (Object.keys(I).length < 3000) throw 0;
+    const lo = {};
+    for (const x of MK.items) { const y = I[x[0]]; if (!y) continue;
+      x[{ s: 7, r: 8, p: 9 }[m]] = y.avg24hPrice || 0; if (y.lastLowPrice) lo[x[0]] = y.lastLowPrice; if (m === 'p') continue;
+      const A = y.sellToTrader || [], B = A.filter(q => q.trader !== '579dc571d53a0658a154fbec'), b = (B.length ? B : A).reduce((p, q) => !p || q.priceRUB > p.priceRUB ? q : p, null);
+      x[m === 's' ? 5 : 6] = b ? [b.trader, b.priceRUB] : 0; x[m === 's' ? 13 : 14] = (y.buyFromTrader || []).map(q => [q.trader, q.minTraderLevel, q.priceRUB, q.taskUnlock ? 1 : 0, q.currency]); }
+    (LP.lo ??= {})[m] = lo; LP.at[m] = Date.now(); LP.bad[m] = 0; MK.fo = undefined;
+  } catch (e) { LP.bad[m] = Date.now(); }
+  LP.busy = ''; if (tab === 'pazar') { noteUi(); mList(); } liveUi(); if (S.mode !== m) livePrices();
+};
+const lowOf = x => { const l = LP.lo && LP.lo[S.mode] && LP.lo[S.mode][x[0]]; return l && fleaOf(x) ? `<span>en ucuz ilan ${nf(l)} ₽</span>` : ''; };
+setInterval(() => { if (tab === 'pazar' && !document.hidden) livePrices(); }, 30000);
 
 /* ---------- olaylar ---------- */
 const keepScroll = fn => { const y = scrollY; fn(); scrollTo(0, y); };
@@ -451,6 +473,7 @@ const A = {
   xinf: () => { $('.info').hidden = true; M.cur = null; draw(); },
   upf: async () => { if (!RA) return; const x = await RA.dosyaSec(); if (x.hata) updUi(x.hata); }, upc: async () => { if (!RA) return; updUi('Denetleniyor…'); const x = await RA.denetle(); updUi(x.hata || (x.yeni ? 'Yeni sürüm indi. Programı kapatıp açınca gelir.' : 'En yeni sürümü kullanıyorsun.')); },
   lang: () => { ui.lang = IN ? 'tr' : 'en'; saveUi(); location.reload(); },
+  livep: () => livePrices(true),
   gt: k => { ui.ts = 'all'; if (me().done[k]) ui.ts = 'done'; const t = tById(k); if (!t) return; ui.q = t.n; ui.tr = ''; ui.mp = ''; ui.open[k] = true; saveUi(); go('gorev'); scrollTo(0, 0); },
   sel: k => { ui.sel = ui.sel === k ? null : k; ui.on.q = 1; if (ui.dt) { ui.dt = 0; M.focus = !!ui.sel; vRaid(); return; } refreshRaid(); if (ui.sel) focusQ(); }, unsel: () => { ui.sel = null; refreshRaid(); },
   show: (k, e) => { ui.map = e.dataset.m; ui.dt = 0; ui.sel = k; if (ui.vw === 'game' && !hasPos(MAPS[ui.map])) ui.vw = '2d'; ui.on.q = 1; ui.ly = ''; if (!me().done[k]) { me().pin[k] = 1; save(); } M.focus = 1; go('raid'); scrollTo(0, 0); },
