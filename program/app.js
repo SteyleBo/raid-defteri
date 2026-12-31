@@ -572,7 +572,7 @@ function vOyun() {
   ${sw('ust', 'Şeffaf harita ve görev penceresi', 'Haritanı ve elindeki görevleri oyunun üstünde gösterir. Faren ve klavyen oyunda kalır.')}
   ${sw('oto', 'Raid başlayınca kendiliğinden aç', 'Raid bitince kapanır. Kayıtları izle açık olmalı.')}
   ${sw('fiyat', 'Ekrandan fiyat okuma', 'Fareyi envanterdeki eşyanın üstüne getir ve kısayola bas. Yalnız o anda ekranın küçük bir parçası okunur; görüntü bilgisayarından çıkmaz.')}
-  <label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
+  <div style="margin:14px 0 6px"><b>Pencere boyu</b><div class="bar" style="margin:6px 0">${seg('ous', [['k', 'Küçük'], ['o', 'Orta'], ['b', 'Büyük']], ui.us || 'k')}</div><b>İçinde</b><div class="bar" style="margin:6px 0">${seg('oug', [['hepsi', 'Harita ve görevler'], ['harita', 'Yalnız harita'], ['gorev', 'Yalnız görevler']], ui.ug || 'hepsi')}</div></div><label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
   <h3 style="margin-top:16px">Kısayollar</h3>${KIS.map(([k, n]) => { const on = k === 'fiyat' ? s.fiyat : s.ust, bad = on && s.kot && s.kot.includes(k); return `<div style="margin:12px 0"><b>${n}</b><div class="row" style="margin-top:6px"><select data-a="osel" data-k="${k}" aria-label="${n}">${[...new Set([s.kis[k], ...ADAY[k]])].map(x => opt(x, x, s.kis[k])).join('')}</select><button class="btn" data-a="okis" data-k="${k}">${OY.cap === k ? 'Tuşlara bas…' : 'Kendin belirle'}</button><span class="${bad ? 'hot' : on ? 'ok' : 'mut'}">${bad ? 'Bu tuşu başka program kullanıyor' : on ? 'Hazır' : 'kapalı'}</span></div>${OY.cap === k ? `<p class="mut" style="margin-top:4px">${OY.capMsg || 'Alt, Ctrl ya da Shift ile birlikte bir tuşa bas. F1-F12 tek başına da olur. Vazgeçmek için Esc.'}</p>` : ''}</div>`; }).join('')}
   ${OY.son ? `<h3 style="margin-top:16px">Son fiyat okuması</h3><p class="mut">Okunan: ${esc(OY.son.txt || '-')} → ${esc(OY.son.ad)}</p><img src="${OY.son.url}" alt="Okunan ekran parçası" style="max-width:100%;border-radius:4px">` : ''}
   <h3 style="margin-top:16px">Haritada yerin</h3><p>Oyunda ekran görüntüsü alınca (Print Screen) yerin haritada görünür. Kayıtları izle açık olmalı.</p></section></div>`;
@@ -591,7 +591,7 @@ const gorevIsle = (mode, id, s) => {
 };
 Object.assign(A, {
   oay: async (k, e) => { await oset({ [k]: e.checked }); }, osay: async (k, e) => { await oset({ saydam: +e.value }); }, osec: async () => { OY.st = await OY.api.sec(); vOyun(); },
-  ohep: () => oset({ acik: true, ust: true, oto: true, fiyat: true }), okis: k => { OY.cap = OY.cap === k ? null : k; OY.capMsg = ''; vOyun(); }, osel: (k, e) => { OY.cap = null; kisYaz(k, e.value); },
+  ous: k => { ui.us = k; saveUi(); vOyun(); }, oug: k => { ui.ug = k; saveUi(); vOyun(); }, ohep: () => oset({ acik: true, ust: true, oto: true, fiyat: true }), okis: k => { OY.cap = OY.cap === k ? null : k; OY.capMsg = ''; vOyun(); }, osel: (k, e) => { OY.cap = null; kisYaz(k, e.value); },
   ogec: async () => {
     OY.msg = 'Kayıtlar okunuyor…'; vOyun(); const r = await OY.api.gecmis(); if (!r || r.hata) { OY.msg = 'Kayıtlar okunamadı.'; vOyun(); return; }
     mark(); const P = []; for (const m of ['s', 'r', 'p']) { let b = 0, a = 0; for (const [id, s] of Object.entries(r.G[m])) { const x = gorevIsle(m, id, s); if (x && s === 'bitirdi') b++; if (x && s === 'aldi') a++; } if (b || a) P.push(`${MODE[m]}: ${b} biten, ${a} elindeki görev`); }
@@ -674,7 +674,19 @@ const oku = async e => {
 };
 
 /* ---------- oyun üstü pencere ---------- */
-const ustCiz = full => { if (full || !$('.raid')) vRaid(); else refreshRaid(); const L = mapTasks(ui.map).filter(t => me().pin[t.id]), kk = ui.map === 'night-factory' ? 'factory' : ui.map; $('.plan').innerHTML = `<h3>${esc(MN[ui.map])}</h3>${L.length ? L.slice(0, 12).map(t => { const o = t.o.filter(o => !me().obj[o.id] && !o.op && (!(o.m || []).length || o.m.includes(kk)))[0] || nextObj(t); return `<p><b>${esc(t.n)}</b>${o ? `<br>${esc(od(o))}${o.c > 1 ? ` ×${nf(o.c)}` : ''}` : ''}</p>`; }).join('') : '<p>Bu haritada görevin yok.</p>'}`; };
+const UB = { k: [260, 160, 3], o: [340, 230, 5], b: [440, 340, 12] };
+const ustBoy = () => {
+  const [w, h, n0] = UB[ui.us] || UB.k, g = ui.ug || 'hepsi', n = g === 'gorev' ? Math.min(12, n0 * 2) : n0, e = document.documentElement, H = (g === 'gorev' ? 0 : h) + (g === 'harita' ? 0 : n * (ui.us === 'k' || !ui.us ? 26 : 58) + 12);
+  e.dataset.boy = ui.us || 'k'; e.dataset.ic = g; e.style.setProperty('--uw', w + 'px'); e.style.setProperty('--uh', h + 'px');
+  const W2 = Math.max(280, w), H2 = Math.max(300, H); if (Math.abs(outerWidth - W2) > 2 || Math.abs(outerHeight - H2) > 2) { const x = screenX + outerWidth - W2; try { resizeTo(W2, H2); moveTo(x, screenY); } catch (x2) {} }
+};
+const ustCiz = full => {
+  ui.on = { q: 1, pmc: 1, tr: 0, boss: 0, scav: 0, key: 0, sp: 0, un: 0, pw: 0 }; ui.lt = {}; ui.lg = {}; ui.sel = null; ustBoy();
+  if (full || !$('.raid')) vRaid(); else refreshRaid();
+  const st = me(), kk = ui.map === 'night-factory' ? 'factory' : ui.map, NO = gNo(), L = mapTasks(ui.map).filter(t => st.pin[t.id]), n = Math.min(12, (UB[ui.us] || UB.k)[2] * (ui.ug === 'gorev' ? 2 : 1)), kisa = !ui.us || ui.us === 'k';
+  $('.plan').innerHTML = L.length ? L.slice(0, n).map(t => { const o = t.o.find(o => !st.obj[o.id] && !o.op && (!(o.m || []).length || o.m.includes(kk))) || nextObj(t); return `<p><i class="no">${NO[t.id]}</i><span><b>${esc(t.n)}</b>${o && !kisa ? `<br>${esc(od(o))}${o.c > 1 ? ` ×${nf(o.c)}` : ''}` : ''}</span></p>`; }).join('') + (L.length > n ? `<p class="dh">+${L.length - n}</p>` : '') : '<p>Bu haritada görevin yok.</p>';
+};
+if (UST) addEventListener('storage', e => { if (e.key !== KEY + '-ui' || !e.newValue || !D) return; try { const x = JSON.parse(e.newValue); if (x.us !== ui.us || x.ug !== ui.ug || x.vw !== ui.vw) { ui.us = x.us; ui.ug = x.ug; if (x.vw !== '3d') ui.vw = x.vw; ustCiz(true); } } catch (y) {} });
 if (UST) { document.documentElement.classList.add('ust'); document.documentElement.dataset.theme = 'dark'; }
 if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(async x => { OY.st = x; if (x.kot && x.kot.length) await bosTus(); if (D && tab === 'oyun') vOyun(); }); }
 

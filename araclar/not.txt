@@ -1,1 +1,1 @@
-Yeni Görevler sekmesi, haritada numaralı görevler, hideout hızlı giriş
+Oyun üstü pencere küçüldü, boyu ayarlanabiliyor
