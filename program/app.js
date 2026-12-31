@@ -662,7 +662,7 @@ const oku = async e => {
     const w = await isci(), im = await createImageBitmap(await (await fetch(e.url)).blob()); const k = Math.max(1, Math.min(3, 2 / (e.sf || 1))), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
     const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1) invert(1) contrast(1.6)'; x.drawImage(im, 0, 0, c.width, c.height);
     const s = Math.max(.6, Math.min(3, screen.height * (e.sf || 1) / 1080)), c0 = document.createElement('canvas'); c0.width = im.width; c0.height = im.height; const x0 = c0.getContext('2d', { willReadFrequently: true }); x0.drawImage(im, 0, 0);
-    const K = kutu(x0.getImageData(0, 0, im.width, im.height).data, im.width, im.height, Math.round(e.cx), Math.round(e.cy), s); let q = null, kisa = ''; const yedek = {};
+    const d0 = x0.getImageData(0, 0, im.width, im.height).data, K = kutu(d0, im.width, im.height, Math.round(e.cx), Math.round(e.cy), s); let q = null, kisa = ''; const yedek = {};
     if (K) {
       const kb = K.h ? Math.round(K.w / (63 * s)) * Math.round(K.h / (63 * s)) : 0, hh = Math.round(16 * s); await w.setParameters({ tessedit_pageseg_mode: '7' });
       // aynı yazıyı birkaç ayarla dener; yalnız açık gri yazı kalır, eşya resmi silinir
@@ -674,6 +674,8 @@ const oku = async e => {
       }
       await w.setParameters({ tessedit_pageseg_mode: '11' });
     }
+    // Kendiliğinden okumada çevrede envanter ızgarası yoksa bırak; raidde boşuna işlemci yemesin
+    if (!K && e.oto && ![[70, 0], [-70, 0], [0, 70], [0, -70], [140, 0], [-140, 0]].some(([a, b]) => kutu(d0, im.width, im.height, Math.round(e.cx + a * s), Math.round(e.cy + b * s), s))) return { hata: 'Envanter yok' };
     if (!q) { const r = await w.recognize(c, {}, { blocks: true, text: false }), L = (r.data.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => { const b = l.bbox, px = Math.max(b.x0 - e.cx * k, 0, e.cx * k - b.x1), py = Math.max(b.y0 - e.cy * k, 0, e.cy * k - b.y1); return { text: l.text.trim(), d: Math.hypot(px, py) / k }; }).filter(l => l.text.length > 2 && l.d < (e.oto ? 90 : 170) * s); q = esBul(L); if (q && e.oto && q.v < .9) q = null; }
     if (!q) return { hata: kisa.length > 1 ? (IN ? 'Not in the price list: ' : 'Fiyat listesinde yok: ') + kisa.slice(0, 24) : IN ? 'Could not read the item name' : 'Eşya adı okunamadı' };
     const it = MK.items[q.i], [t, p] = sellOf(it), f = fleaOf(it), n = keepMap()[it[0]] || [];
