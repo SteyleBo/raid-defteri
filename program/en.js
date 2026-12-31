@@ -18,7 +18,7 @@
   };
   for (const c of STORY) { const e = ST[c.k]; if (!e || e[2].length !== c.steps.length) continue; c.start = e[0]; c.about = e[1]; c.steps.forEach((s, i) => { s[0] = e[2][i]; }); }
   const put = (A, B) => A.forEach((a, i) => { (B[i] || []).forEach((v, j) => { if (v) a[a.length - B[i].length + j] = v; }); });
-  put(ENDINGS, [
+  if (typeof ENDINGS !== 'undefined') put(ENDINGS, [
     ['Refuse Kerman’s offer', 'If you gave the case to Prapor: 300 million ₽. If you kept it: 500 million ₽ plus Prapor’s timed jobs: 4 TerraGroup folders, 50 kills on Streets, 4 PMCs in one raid.'],
     ['Accept the offer, refuse to collect evidence', '$1 million, a hazardous cargo case, Solar Power 1. If you kept the case, also 50 military or advanced electronics, 40 repair kits and a top-tier secure container.'],
     ['Accept collecting evidence, stop after 2 pieces', 'Topographic surveys for Lightkeeper, 30 PMCs on Woods, 100 PMC dogtags and 6 cultist amulets.'],
@@ -216,6 +216,21 @@ Adım adım anlatım wiki’de = Step-by-step guide on the wiki
 yoluna göre = depends on your path
 Ana hikâye = Main story
 Yan hikâyeler = Side stories
+Nereden başlar = Where it starts
+Nereden başlar (biri yeter) = Where it starts (any one of these)
+Adımlar = Steps
+İsteğe bağlı ve hazırlık = Optional and preparation
+Deliller = Evidence
+Haritalarda toplanan TerraGroup delilleri. = TerraGroup evidence collected on the maps.
+The Ticket’taki seçimlerine göre birini takip et. Seçimler geri alınamaz. = Follow the one that matches your choices in The Ticket. Choices cannot be undone.
+Haritada not, broşür ya da yer bulunca açılır. Savior sonu için gereken büyük deliller buradan çıkar. = They open when you find a note, a leaflet or a place on the map. The major evidence for the Savior ending comes from here.
+Adımlar özetlenmiştir. Kaynak: = Steps are summarized. Source:
+. Sezonda küçük farklar olabilir. = . There may be small differences in the season.
+yazarları, = authors,
+Hikâye ve deliller = Story and evidence
+başlangıç = start
+büyük delil = major evidence
+küçük delil = minor evidence
 Dört son = Four endings
 Sıra: Tour, Falling Skies, The Ticket. Üçü de her son için zorunlu. = Order: Tour, Falling Skies, The Ticket. All three are required for every ending.
 Savior sonu için gereken büyük deliller buradan çıkar. = The major evidence needed for the Savior ending comes from here.
