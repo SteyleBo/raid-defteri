@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.5.2', '2026-12-31', ['Fiyat okuma oyunun fare yanında gösterdiği tam adı kullanıyor; yandaki eşyayla karışmıyor, daha sık ve doğru çıkıyor'], ['Price reading now uses the full name the game shows next to the mouse, so it no longer mixes up neighbouring items and works more often']],
   ['1.5.1', '2026-12-31', ['Program raid sırasında açılsa da doğru haritayı buluyor (1.5.0 kurulumu gerekir)', 'Raid bitince oyun üstü pencere kendiliğinden kapanıyor (1.5.0 kurulumu gerekir)', 'Kendiliğinden fiyat okuma raidde yürürken işlemciyi yormuyor'], ['The program finds the right map even when it is started during a raid (needs the 1.5.0 installer)', 'The window over the game closes by itself when the raid ends (needs the 1.5.0 installer)', 'Automatic price reading no longer uses the processor while you walk around in a raid']],
   ['1.4.2', '2026-12-31', ['Üstte Edition seçimi: stash seviyen seçtiğin sürüme göre hazır işaretlenir, o seviyelerin malzemeleri listeden düşer'], ['Edition choice at the top: your stash level is set for the edition you pick and its materials leave the list']],
   ['1.4.1', '2026-12-31', ['Envanterde fareyi eşyanın üstünde tutunca fiyatı tuşa basmadan çıkıyor (1.4.0 kurulumu gerekir)', 'İlk fiyat okuması hızlandı'], ['Hold the mouse on an item in the inventory and its price appears without a key (needs the 1.4.0 installer)', 'The first price reading is faster']],

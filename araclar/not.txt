@@ -1,1 +1,1 @@
-Kendiliğinden fiyat okuma raidde işlemciyi yormuyor; 1.5.0 kurulumuyla doğru harita ve raid sonu
+Fiyat okuma oyunun gösterdiği tam adı kullanıyor

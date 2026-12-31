@@ -643,6 +643,19 @@ const kutu = (D2, W, H, cx, cy, s) => {
   const R = git(cx, 1, true, m), L = git(cx, -1, true, m), T = git(cy, -1, false, m), B = git(cy, 1, false, m); if (R == null || L == null || T == null || R - L < 40 * s) return null;
   return { x: L + 1, y: T + 1, w: R - L - 1, h: B == null ? 0 : B - T - 1 };
 };
+// Oyunun fare yanında açtığı siyah ad kutusu: tam eşya adı burada yazar
+const ipucu = (D2, W, H, cx, cy, s) => {
+  const R = Math.round(48 * s), T = new Uint8Array(W * H), sy = (x, y) => { const i = (y * W + x) * 4; return D2[i] < 3 && D2[i + 1] < 3 && D2[i + 2] < 3; }; let best = null;
+  for (let y0 = Math.max(0, cy - R); y0 < Math.min(H, cy + R); y0 += 3) for (let x0 = Math.max(0, cx - R); x0 < Math.min(W, cx + R); x0 += 3) {
+    if (T[y0 * W + x0] || !sy(x0, y0)) continue; const Q = [y0 * W + x0]; T[Q[0]] = 1; let n = 0, a = x0, b = x0, c = y0, d = y0;
+    while (Q.length) { const i = Q.pop(), x = i % W, y = (i - x) / W; n++; if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > d) d = y; for (const [p, q] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (p >= 0 && q >= 0 && p < W && q < H && !T[q * W + p] && sy(p, q)) { T[q * W + p] = 1; Q.push(q * W + p); } }
+    const w = b - a + 1, h = d - c + 1; if (w < 34 * s || h < 18 * s || h > 130 * s || n < w * h * .55) continue;
+    // kutunun ilk ve son satırı baştan sona siyah olmalı
+    let k = 0; for (let x = a; x <= b; x++) k += sy(x, c + 1) + sy(x, d - 1); if (k < w * 1.9) continue; if (!best || n > best.n) best = { x: a, y: c, w, h, n };
+  }
+  return best;
+};
+const tamBul = t => { const s = sade(t); if (s.length < 3) return null; const g = ikili(s); let best = null; for (const [i, n, h] of adlar()) { if (Math.abs(n.length - s.length) > Math.max(2, n.length * .25)) continue; const v = n === s ? 1 : benzer(g, h, s.length, n.length); if (v >= (n.length < 9 ? .84 : .8) && (!best || v > best.v)) best = { i, v }; } return best; };
 const karis = s => s.replace(/6/g, 'e').replace(/0/g, 'o').replace(/5/g, 's').replace(/[1l]/g, 'i').replace(/8/g, 'b').replace(/2/g, 'z');
 const kisaBul = (txt, slot) => {
   const s = sade(txt); if (s.length < 2) return null; const C = []; (KN ??= MK.items.map(x => sade(x[3] || ''))).forEach((n, i) => { if (!n) return; const x = MK.items[i]; const v = n === s ? 1 : n.length > 2 && karis(n) === karis(s) ? .97 : n.length > 5 && s.length > 4 && (n.startsWith(s) || s.startsWith(n)) ? .93 : n.length > 3 && Math.abs(n.length - s.length) < 3 ? benzer(ikili(s), ikili(n), s.length, n.length) : 0; if (v >= .74) C.push([v + (slot && x[4] === slot ? .05 : 0), i]); });
@@ -662,15 +675,25 @@ const oku = async e => {
     const w = await isci(), im = await createImageBitmap(await (await fetch(e.url)).blob()); const k = Math.max(1, Math.min(3, 2 / (e.sf || 1))), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
     const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1) invert(1) contrast(1.6)'; x.drawImage(im, 0, 0, c.width, c.height);
     const s = Math.max(.6, Math.min(3, screen.height * (e.sf || 1) / 1080)), c0 = document.createElement('canvas'); c0.width = im.width; c0.height = im.height; const x0 = c0.getContext('2d', { willReadFrequently: true }); x0.drawImage(im, 0, 0);
-    const d0 = x0.getImageData(0, 0, im.width, im.height).data, K = kutu(d0, im.width, im.height, Math.round(e.cx), Math.round(e.cy), s); let q = null, kisa = ''; const yedek = {};
-    if (K) {
+    const d0 = x0.getImageData(0, 0, im.width, im.height).data, K = kutu(d0, im.width, im.height, Math.round(e.cx), Math.round(e.cy), s); let q = null, kisa = ''; const yedek = {}, ip = ipucu(d0, im.width, im.height, Math.round(e.cx), Math.round(e.cy), s);
+    if (ip) {
+      await w.setParameters({ tessedit_pageseg_mode: '6' });
+      for (const zz of [3, 4]) {
+        const z = zz / s, c2 = document.createElement('canvas'); c2.width = ip.w * z + 20; c2.height = ip.h * z + 20; const x2 = c2.getContext('2d'); x2.fillStyle = '#fff'; x2.fillRect(0, 0, c2.width, c2.height); x2.imageSmoothingQuality = 'high'; x2.filter = 'grayscale(1) invert(1) contrast(1.7)'; x2.drawImage(im, ip.x, ip.y, ip.w, ip.h, 10, 10, ip.w * z, ip.h * z);
+        const t = (await w.recognize(c2)).data.text.trim(); if (t) OY.okunan = kisa = t.replace(/\s+/g, ' '); q = tamBul(t) || t.split('\n').map(tamBul).find(Boolean) || null; if (q) break;
+      }
+      await w.setParameters({ tessedit_pageseg_mode: '11' });
+      // ad kutusu açıkken tahmin yürütme
+      if (!q && e.oto && kisa.length > 2) return { hata: 'Listede yok: ' + kisa.slice(0, 24) };
+    }
+    if (K && !q) {
       const kb = K.h ? Math.round(K.w / (63 * s)) * Math.round(K.h / (63 * s)) : 0, hh = Math.round(16 * s); await w.setParameters({ tessedit_pageseg_mode: '7' });
       // aynı yazıyı birkaç ayarla dener; yalnız açık gri yazı kalır, eşya resmi silinir
       for (const [zz, esik, kat] of [[4, 85, 3.2], [5, 60, 2.2], [3, 110, 4], [6, 95, 2.6]]) {
         const z = zz / s, c1 = document.createElement('canvas'); c1.width = K.w * z + 40; c1.height = hh * z + 40; const x1 = c1.getContext('2d', { willReadFrequently: true }); x1.fillStyle = '#fff'; x1.fillRect(0, 0, c1.width, c1.height); x1.imageSmoothingQuality = 'high'; x1.drawImage(im, K.x, K.y, K.w, hh, 20, 20, K.w * z, hh * z);
         const I = x1.getImageData(20, 20, Math.floor(K.w * z), Math.floor(hh * z)), P = I.data; for (let i = 0; i < P.length; i += 4) { const a = Math.min(P[i], P[i + 1], P[i + 2]), b = Math.max(P[i], P[i + 1], P[i + 2]); P[i] = P[i + 1] = P[i + 2] = b - a > 45 ? 255 : Math.max(0, Math.min(255, 255 - (a - esik) * kat)); } x1.putImageData(I, 20, 20);
         const t = (await w.recognize(c1)).data.text.trim(), kw = t.replace(/[|\][{}~_=]/g, ' ').split(/\s+/).filter(Boolean); if (t.length > 1) kisa ||= t; OY.okunan = kisa;
-        for (let i = 0; i < kw.length && !q; i++) { const x = kw.slice(i).join(' '), y = kisaBul(x, kb); if (y && (!i || (y.v >= .97 && sade(x).length > 2)) && (sade(x).length > 2 || (yedek[y.i] = (yedek[y.i] || 0) + 1) > 1)) q = y; } if (q) break;
+        for (let i = 0; i < kw.length && !q; i++) { const x = kw.slice(i).join(' '), y = kisaBul(x, kb); if (y && (!i || (y.v >= .97 && sade(x).length > 2)) && (sade(x).length > 2 || (yedek[y.i] = (yedek[y.i] || 0) + 1) > 1) && !(e.oto && kb && MK.items[y.i][4] < 3 && MK.items[y.i][4] !== kb)) q = y; } if (q) break;
       }
       await w.setParameters({ tessedit_pageseg_mode: '11' });
     }
