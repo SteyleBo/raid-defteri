@@ -329,7 +329,7 @@ def main():
   prog='--zorla' in sys.argv or oku('surum.json').get('program')!=ozet()
   if not prog and once==[json.dumps(x,sort_keys=True) for x in (D,M,K)]: print('Değişiklik yok.'); return
   t=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'); D['t']=t
-  v=[int(x) for x in oku('surum.json')['surum'].split('.')]; v=f'{v[0]}.{v[1]}.{v[2]+1}'
+  v=[int(x) for x in oku('surum.json')['surum'].split('.')]; T=yol('araclar/taban.txt'); v=max(v,[int(x) for x in open(T).read().split('.')]) if os.path.exists(T) else v; v=f'{v[0]}.{v[1]}.{v[2]+1}'
   if L and not ilk: G=[dict(t=t,v=v,l=L[:120])]+G[:29]
   yaz('veri/data.json',D); yaz('veri/market.json',M); yaz('veri/loot.json',K); yaz('veri/degisim.json',G)
   if '--paketsiz' not in sys.argv: paket(v,L,prog)

@@ -569,10 +569,10 @@ function vOyun() {
   ${sw('acik', 'Kayıtları izle', 'Aldığın görev Görevlerim’e eklenir, biten görev işaretlenir, raide girince o harita açılır.')}
   <div class="row" style="margin:12px 0"><button class="btn p" data-a="ogec"${s.dir ? '' : ' disabled'}>Geçmiş görevlerimi aktar</button></div><p class="mut">Eski kayıtlardan biten ve elindeki görevleri bulur. Hideout ve seviye kayıtlarda yazmaz, onları elle gir.</p>${OY.msg ? `<p class="ok" role="status" style="margin-top:8px">${esc(OY.msg)}</p>` : ''}</section>
   <section><h2>Oyunun üstünde</h2>${s.ust && s.fiyat ? '' : `<div class="band now" style="margin:10px 0"><p style="font-size:17px">${s.ust || s.fiyat ? 'Kısayolların bir kısmı kapalı.' : 'Kısayollar şu an kapalı, o yüzden oyunda çalışmaz.'}</p><button class="btn p" data-a="ohep">Hepsini aç</button></div>`}<p class="mut" style="margin:6px 0 10px">Oyun ayarlarında ekran modu Kenarlıksız olmalı. Battlestate’in böyle pencerelere resmî bir izni yok; kullanmak sana kalmış.</p>
-  ${sw('ust', 'Şeffaf harita ve görev penceresi', 'Haritanı ve elindeki görevleri oyunun üstünde gösterir. Faren ve klavyen oyunda kalır.')}
+  ${sw('ust', 'Şeffaf görev penceresi', 'Raiddeki haritanın görevlerini oyunun üstünde gösterir. Faren ve klavyen oyunda kalır.')}
   ${sw('oto', 'Raid başlayınca kendiliğinden aç', 'Raid bitince kapanır. Kayıtları izle açık olmalı.')}
   ${sw('fiyat', 'Ekrandan fiyat okuma', 'Fareyi envanterdeki eşyanın üstüne getir ve kısayola bas. Yalnız o anda ekranın küçük bir parçası okunur; görüntü bilgisayarından çıkmaz.')}
-  <div style="margin:14px 0 6px"><b>Pencere boyu</b><div class="bar" style="margin:6px 0">${seg('ous', [['k', 'Küçük'], ['o', 'Orta'], ['b', 'Büyük']], ui.us || 'k')}</div><b>İçinde</b><div class="bar" style="margin:6px 0">${seg('oug', [['hepsi', 'Harita ve görevler'], ['harita', 'Yalnız harita'], ['gorev', 'Yalnız görevler']], ui.ug || 'hepsi')}</div></div><label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
+  <div style="margin:14px 0 6px"><b>Pencere boyu</b><div class="bar" style="margin:6px 0">${seg('ous', [['k', 'Küçük'], ['o', 'Orta'], ['b', 'Büyük']], ui.us || 'k')}</div><b>İçinde</b><div class="bar" style="margin:6px 0">${seg('oug', [['gorev', 'Yalnız görevler'], ['hepsi', 'Harita ve görevler'], ['harita', 'Yalnız harita']], ui.ug || 'gorev')}</div><p class="mut">Fareyi pencerede bir görevin üstüne getirince ne istediği, elinde kaç olduğu ve ne eksik olduğu açılır. Elindekiler Malzemeler sekmesinde girdiğin sayılardır; program çantanı göremez.</p></div><label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
   <h3 style="margin-top:16px">Kısayollar</h3>${KIS.map(([k, n]) => { const on = k === 'fiyat' ? s.fiyat : s.ust, bad = on && s.kot && s.kot.includes(k); return `<div style="margin:12px 0"><b>${n}</b><div class="row" style="margin-top:6px"><select data-a="osel" data-k="${k}" aria-label="${n}">${[...new Set([s.kis[k], ...ADAY[k]])].map(x => opt(x, x, s.kis[k])).join('')}</select><button class="btn" data-a="okis" data-k="${k}">${OY.cap === k ? 'Tuşlara bas…' : 'Kendin belirle'}</button><span class="${bad ? 'hot' : on ? 'ok' : 'mut'}">${bad ? 'Bu tuşu başka program kullanıyor' : on ? 'Hazır' : 'kapalı'}</span></div>${OY.cap === k ? `<p class="mut" style="margin-top:4px">${OY.capMsg || 'Alt, Ctrl ya da Shift ile birlikte bir tuşa bas. F1-F12 tek başına da olur. Vazgeçmek için Esc.'}</p>` : ''}</div>`; }).join('')}
   ${OY.son ? `<h3 style="margin-top:16px">Son fiyat okuması</h3><p class="mut">Okunan: ${esc(OY.son.txt || '-')} → ${esc(OY.son.ad)}</p><img src="${OY.son.url}" alt="Okunan ekran parçası" style="max-width:100%;border-radius:4px">` : ''}
   <h3 style="margin-top:16px">Haritada yerin</h3><p>Oyunda ekran görüntüsü alınca (Print Screen) yerin haritada görünür. Kayıtları izle açık olmalı.</p></section></div>`;
@@ -614,7 +614,7 @@ const olay = e => {
   if (!D) { setTimeout(() => olay(e), 500); return; }
   if (e.k === 'harita' && MAPS[e.v]) haritaAc(e.v, e.m);
   if (e.k === 'yer') { OY.me = e.v; if (UST || tab === 'raid') { const m = MAPS[ui.map], q = hasPos(m) && loc(m, e.v.x, e.v.z); if (q && !ui.d3) { const b = $('.mapbox').getBoundingClientRect(); M.s = Math.max(M.s, M.min * 3); M.x = b.width / 2 - q[0] * M.w * M.s; M.y = b.height / 2 - q[1] * M.h * M.s; } draw(); } }
-  if (UST) { if (e.k === 'tut') document.documentElement.classList.toggle('tut', !!e.v); return; }
+  if (UST) { if (e.k === 'fare' && OY.fare) OY.fare(e.v); if (e.k === 'tut') document.documentElement.classList.toggle('tut', !!e.v); return; }
   if (e.k === 'gorev' && e.m) { const r = gorevIsle(e.m, e.v, e.s); if (r && r.n) { save(); upd(); toast(`${r.t.n}: ${{ aldi: 'Görevlerim’e eklendi', bitirdi: 'bitti', kaybetti: 'kaybedildi' }[e.s]}`); } }
   if (e.k === 'mod' && e.v && S.mode !== e.v) { S.mode = e.v; ui.sel = null; save(); render(); }
   if (e.k === 'oku') Promise.race([oku(e), new Promise(k => setTimeout(() => k({ hata: IN ? 'Reading took too long' : 'Okuma çok uzun sürdü' }), 15000))]).then(r => { OY.son = { url: e.url, txt: OY.okunan, ad: r.ad || r.hata }; OY.api.sonuc(r); if (tab === 'oyun' && !OY.cap) vOyun(); });
@@ -674,18 +674,27 @@ const oku = async e => {
 };
 
 /* ---------- oyun üstü pencere ---------- */
-const UB = { k: [260, 160, 3], o: [340, 230, 5], b: [440, 340, 12] };
+const UB = { k: [260, 160, 12], o: [320, 220, 14], b: [420, 330, 16] };
 const ustBoy = () => {
-  const [w, h, n0] = UB[ui.us] || UB.k, g = ui.ug || 'hepsi', n = g === 'gorev' ? Math.min(12, n0 * 2) : n0, e = document.documentElement, H = (g === 'gorev' ? 0 : h) + (g === 'harita' ? 0 : n * (ui.us === 'k' || !ui.us ? 26 : 58) + 12);
-  e.dataset.boy = ui.us || 'k'; e.dataset.ic = g; e.style.setProperty('--uw', w + 'px'); e.style.setProperty('--uh', h + 'px');
-  const W2 = Math.max(280, w), H2 = Math.max(300, H); if (Math.abs(outerWidth - W2) > 2 || Math.abs(outerHeight - H2) > 2) { const x = screenX + outerWidth - W2; try { resizeTo(W2, H2); moveTo(x, screenY); } catch (x2) {} }
+  const [w, h] = UB[ui.us] || UB.k, g = ui.ug || 'gorev', e = document.documentElement; e.dataset.boy = ui.us || 'k'; e.dataset.ic = g; e.style.setProperty('--uw', w + 'px'); e.style.setProperty('--uh', h + 'px');
+  const W2 = Math.max(280, w), H2 = Math.min(screen.availHeight - 80, g === 'harita' ? Math.max(300, h) : 640); if (Math.abs(outerWidth - W2) > 2 || Math.abs(outerHeight - H2) > 2) { const x = screenX + outerWidth - W2; try { resizeTo(W2, H2); moveTo(x, screenY); } catch (x2) {} }
 };
+// Görevin istedikleri: ne yapılacak, elinde kaç var, kaç eksik
+const istek = (t, kk) => {
+  const st = me(), ver = new Set(t.o.filter(o => o.y === 'giveItem' && o.i).map(o => o.i.join('|'))), A1 = t.o.filter(o => !st.obj[o.id] && !(o.y === 'findItem' && o.i && ver.has(o.i.join('|')))), here = A1.filter(o => !(o.m || []).length || o.m.includes(kk)), n = A1.length - here.length;
+  const say = (k, c, ne) => { const h = Math.min(st.have[k] || 0, c), ek = c - h; return `<div class="es ${ek ? 'yok' : 'var'}">${icon(k)}<span>${esc(iname(k))}<small>${ne}: ${ek ? `${nf(ek)} eksik (${nf(h)}/${nf(c)})` : `tamam (${nf(c)})`}</small></span></div>`; };
+  return here.map(o => `<div class="is"><span>${esc(od(o))}${o.c > 1 && !o.i ? ` <b>×${nf(o.c)}</b>` : ''}${o.f ? ' <em>FIR</em>' : ''}${o.op ? ' <em>isteğe bağlı</em>' : ''}</span>${o.i && !MONEY[o.i[0]] ? say(o.i.join('|'), o.c || 1, ['plantItem', 'mark', 'useItem'].includes(o.y) ? 'Yanında olsun' : 'Teslim') : ''}</div>`).join('') + (t.keys || []).map(k => say(k.join('|'), 1, 'Anahtar')).join('') + (n ? `<p class="dh">+${n} iş başka haritada</p>` : '');
+};
+let UH = null;
+const ustUst = id => { if (UH === id) return; UH = id; document.querySelectorAll('.plan [data-g]').forEach(e => { const on = e.dataset.g === id; e.classList.toggle('on', on); e.querySelector('.det').innerHTML = on ? istek(tById(id), ui.map === 'night-factory' ? 'factory' : ui.map) : ''; }); };
 const ustCiz = full => {
   ui.on = { q: 1, pmc: 1, tr: 0, boss: 0, scav: 0, key: 0, sp: 0, un: 0, pw: 0 }; ui.lt = {}; ui.lg = {}; ui.sel = null; ustBoy();
   if (full || !$('.raid')) vRaid(); else refreshRaid();
-  const st = me(), kk = ui.map === 'night-factory' ? 'factory' : ui.map, NO = gNo(), L = mapTasks(ui.map).filter(t => st.pin[t.id]), n = Math.min(12, (UB[ui.us] || UB.k)[2] * (ui.ug === 'gorev' ? 2 : 1)), kisa = !ui.us || ui.us === 'k';
-  $('.plan').innerHTML = L.length ? L.slice(0, n).map(t => { const o = t.o.find(o => !st.obj[o.id] && !o.op && (!(o.m || []).length || o.m.includes(kk))) || nextObj(t); return `<p><i class="no">${NO[t.id]}</i><span><b>${esc(t.n)}</b>${o && !kisa ? `<br>${esc(od(o))}${o.c > 1 ? ` ×${nf(o.c)}` : ''}` : ''}</span></p>`; }).join('') + (L.length > n ? `<p class="dh">+${L.length - n}</p>` : '') : '<p>Bu haritada görevin yok.</p>';
+  const NO = gNo(), st = me(), L = mapTasks(ui.map).filter(t => st.pin[t.id]), n = (UB[ui.us] || UB.k)[2], u = UH; UH = null;
+  $('.plan').innerHTML = `<h4>${esc(MN[ui.map])} <span>${L.length} görev</span></h4>` + (L.length ? L.slice(0, n).map(t => `<div data-g="${t.id}"><p><i class="no">${NO[t.id]}</i><b>${esc(t.n)}</b></p><div class="det"></div></div>`).join('') + (L.length > n ? `<p class="dh">+${L.length - n}</p>` : '') : '<p>Bu haritada görevin yok.</p>');
+  if (u) ustUst(u);
 };
+if (UST) { const bak = (x, y) => { const e = document.elementFromPoint(x, y), g = e && e.closest('[data-g]'); ustUst(g ? g.dataset.g : null); }; OY.fare = v => v ? bak(v.x, v.y) : ustUst(null); addEventListener('mousemove', e => bak(e.clientX, e.clientY)); document.documentElement.addEventListener('mouseleave', () => ustUst(null)); }
 if (UST) addEventListener('storage', e => { if (e.key !== KEY + '-ui' || !e.newValue || !D) return; try { const x = JSON.parse(e.newValue); if (x.us !== ui.us || x.ug !== ui.ug || x.vw !== ui.vw) { ui.us = x.us; ui.ug = x.ug; if (x.vw !== '3d') ui.vw = x.vw; ustCiz(true); } } catch (y) {} });
 if (UST) { document.documentElement.classList.add('ust'); document.documentElement.dataset.theme = 'dark'; }
 if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(async x => { OY.st = x; if (x.kot && x.kot.length) await bosTus(); if (D && tab === 'oyun') vOyun(); }); }

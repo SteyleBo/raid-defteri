@@ -1,1 +1,1 @@
-Oyun üstü pencere küçüldü, boyu ayarlanabiliyor
+Oyun üstü pencerede yalnız görevler: üstüne gelince ne istediği ve ne eksik olduğu açılır
