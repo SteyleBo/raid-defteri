@@ -495,7 +495,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (D &
   if (IN) D.hideout.forEach(h => { h.n = h.en || h.n; });
   if (D.t) $('#veridt').textContent = new Date(D.t + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
   for (const m of 'srp') { const list = D.tasks.filter(t => t.md.includes(m)); TM[m] = { list, by: Object.fromEntries(list.map(t => [t.id, t])) }; }
-  if (RA) RA.hazir();
+  if (RA) { RA.hazir(); setInterval(() => RA.hazir(), 4000); for (const e of ['hashchange', 'click', 'focus']) addEventListener(e, () => setTimeout(() => RA.hazir(), 300)); }
   fetch('loot.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { LT = j; if (tab === 'raid') { M.lo = null; lootUi(); draw(); } }).catch(() => {});
   fetch('degisim.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { CHG = j; if (tab === 'takim' && !typing()) chgUi(); }).catch(() => {});
   fetch('guide.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { GD = j; if (tab === 'gorev') { if (!typing()) upd(); else taskList(); } if (tab === 'raid' && ui.sel) refreshRaid(); }).catch(() => {});
