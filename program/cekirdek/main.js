@@ -16,9 +16,10 @@ const stateFile = () => path.join(app.getPath('userData'), 'pencere.json');
 // Yeni sürüme geçer: Windows tarafı da değiştiyse program kapanıp açılır, değilse sayfa yenilenir
 const gec = () => { if (!win) return; if (boot.degisti()) { boot.yeniden(); return; } up.use(); win.webContents.reloadIgnoringCache(); };
 const sor = async s => { if (!win) return; const a = await dialog.showMessageBox(win, { type: 'info', title: 'Raid Defteri', message: `Yeni sürüm indi: ${s.surum}`, detail: boot.degisti() ? 'Şimdi geçersen program kapanıp kendisi açılır. İlerlemen silinmez.' : 'Şimdi geçmek bir saniye sürer. İlerlemen silinmez.', buttons: ['Şimdi geç', 'Sonraki açılışta'], cancelId: 1 }); if (a.response === 0) gec(); };
+const simge = () => { const f = up.file('/logo.png'); return f && fss.existsSync(f) ? f : boot.icon; };
 const create = () => {
   let s = {}; try { s = JSON.parse(fss.readFileSync(stateFile(), 'utf8')); } catch (e) {}
-  win = new BrowserWindow({ width: Math.max(800, s.width || 1360), height: Math.max(560, s.height || 860), minWidth: 420, minHeight: 560, title: 'Raid Defteri', icon: boot.icon, backgroundColor: '#1c69ab', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') } });
+  win = new BrowserWindow({ width: Math.max(800, s.width || 1360), height: Math.max(560, s.height || 860), minWidth: 420, minHeight: 560, title: 'Raid Defteri', icon: simge(), backgroundColor: '#1c69ab', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') } });
   if (s.max) win.maximize();
   win.once('ready-to-show', () => win.show());
   win.on('close', () => { try { const b = win.getNormalBounds(); fss.writeFileSync(stateFile(), JSON.stringify({ width: b.width, height: b.height, max: win.isMaximized() })); } catch (e) {} });

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Raid Defteri</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHBhdGggZmlsbD0iIzE3MWExOCIgZD0iTTAgMGg2NHY2NEgweiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E5YTk5YyIgc3Ryb2tlLXdpZHRoPSIzIiBkPSJNMS41IDEuNWg2MXY2MWgtNjF6Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTQuMiAtNC4yKSBzY2FsZSgxLjEzKSI+PHBhdGggZmlsbD0iIzhkOGQ4MCIgZD0iTTEzIDExaDZ2NDNoLTZ6Ii8+PHBhdGggZmlsbD0iI2RlZGJjYiIgZD0iTTE5IDExaDIxbDEyIDEzdjMwSDE5eiIvPjxwYXRoIGZpbGw9IiNhOWE3OTciIGQ9Ik00MCAxMXYxM2gxMnoiLz48cGF0aCBmaWxsPSIjMTcxYTE4IiBkPSJNOSAxN2g3djRIOXpNOSAyNmg3djRIOXpNOSAzNWg3djRIOXpNOSA0NGg3djRIOXoiLz48cGF0aCBmaWxsPSIjYzg0NzJlIiBkPSJNMzUgMjNhMTAgMTAgMCAwIDAtMTAgMTBjMCA3IDEwIDE3IDEwIDE3czEwLTEwIDEwLTE3YTEwIDEwIDAgMCAwLTEwLTEweiIvPjxjaXJjbGUgY3g9IjM1IiBjeT0iMzMiIHI9IjQiIGZpbGw9IiNkZWRiY2IiLz48L2c+PC9zdmc+Cg=="><title>Raid Defteri</title>
 <meta name="claude:search" content="Escape from Tarkov oyuncuları için Türkçe takip uygulaması. Hideout malzemelerini, görevleri, ana hikâye bölümlerini ve 2D ve 3D haritaları tek yerde toplar; Sezon 2 UNTAR Control, PvP ve PvE ilerlemesini ayrı tutar. Pazar bölümünde eşya değeri, üretim kârı, takaslar ve mermi tablosu var. Takım koduyla arkadaşların eksikleri de görünür. Mavi beyaz, UN temalı bir araç; quest tracker, raid planner.">
 <link rel="stylesheet" href="lib/fonts.css">
 <style>
@@ -35,7 +35,8 @@ nav button[aria-current=page]{background:var(--bg);color:var(--ink);border-botto
 nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
 main{padding-block:20px 48px;min-height:70vh}
 </style>
-<header><div class="w top"><h1>Raid Defteri</h1>
+<header><div class="w top"><h1 class="mrk"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#171a18" d="M0 0h64v64H0z"/><path fill="none" stroke="#a9a99c" stroke-width="3" d="M1.5 1.5h61v61h-61z"/><g transform="translate(-4.2 -4.2) scale(1.13)"><path fill="#8d8d80" d="M13 11h6v43h-6z"/><path fill="#dedbcb" d="M19 11h21l12 13v30H19z"/><path fill="#a9a797" d="M40 11v13h12z"/><path fill="#171a18" d="M9 17h7v4H9zM9 26h7v4H9zM9 35h7v4H9zM9 44h7v4H9z"/><path fill="#c8472e" d="M35 23a10 10 0 0 0-10 10c0 7 10 17 10 17s10-10 10-17a10 10 0 0 0-10-10z"/><circle cx="35" cy="33" r="4" fill="#dedbcb"/></g></svg>
+Raid Defteri</h1>
 <label>Mod <select id="mode"><option value="s">Sezon 2</option><option value="r">PvP</option><option value="p">PvE</option></select></label>
 <label>Edition <select id="ed"><option value="">Seçilmedi</option><option value="std">Standard</option><option value="lb">Left Behind</option><option value="pfe">Prepare for Escape</option><option value="eod">Edge of Darkness</option><option value="uh">The Unheard</option></select></label>
 <label>Seviyem <input id="lv" type="number" min="1" max="79" style="width:76px"></label>
@@ -139,6 +140,8 @@ input[type=checkbox]{accent-color:#c9c6b6}
 .pen{background:linear-gradient(90deg,#7a3a26 var(--p),#1d201e 0)}
 /* oyun üstü pencere */
 html.ust,html.ust body{background:transparent!important}html.ust .plan{padding:5px 7px;background:#111312d9;border:1px solid #575d58;border-radius:0;color:#e6e3d4}html.ust .plan h4,html.ust .dh,html.ust .ld span{color:#a5a69b!important}html.ust .plan .on{background:#d6d3c3!important;color:#141614;border-radius:0}html.ust .det{background:#262a28e6!important;border:1px solid #575d58;border-radius:0}html.ust .is em,html.ust .ld em,html.ust .plan h4 u{background:#d6a93b!important;color:#141614!important;border-radius:0!important}html.ust .lg2 button{background:#1d2321;border-color:#60675f}html.ust .lg2 .fir{border-color:#d6a93b}html.ust .plan .no{background:#d6a93b;border-radius:0}html.ust main,html.ust .w{background:none!important}html.ust .plan .lg2 .on{background:#1d2321!important;color:#fff}
+.mrk{display:flex;align-items:center;gap:12px}.mrk svg{width:42px;height:42px;flex:none}
+@media(min-width:1001px){.top{gap:8px 16px}.stat{gap:16px}h1{font-size:26px}#lv{width:64px!important}.top label{gap:6px}.top select{padding-inline:8px 4px}}
 </style>
 <main class="w" id="main"><p id="load">Oyun verisi yükleniyor…</p></main>
 <div id="toast" role="status" hidden></div>
