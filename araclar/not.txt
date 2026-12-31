@@ -1,1 +1,1 @@
-Oyun üstü pencerede yalnız görevler: üstüne gelince ne istediği ve ne eksik olduğu açılır
+Envanterde fareyi eşyanın üstünde tutunca fiyatı kendiliğinden çıkar (1.4.0 kurulumuyla)

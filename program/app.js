@@ -572,6 +572,7 @@ function vOyun() {
   ${sw('ust', 'Şeffaf görev penceresi', 'Raiddeki haritanın görevlerini oyunun üstünde gösterir. Faren ve klavyen oyunda kalır.')}
   ${sw('oto', 'Raid başlayınca kendiliğinden aç', 'Raid bitince kapanır. Kayıtları izle açık olmalı.')}
   ${sw('fiyat', 'Ekrandan fiyat okuma', 'Fareyi envanterdeki eşyanın üstüne getir ve kısayola bas. Yalnız o anda ekranın küçük bir parçası okunur; görüntü bilgisayarından çıkmaz.')}
+  ${s.fiyat && 'otofiyat' in s ? sw('otofiyat', 'Fiyat kendiliğinden çıksın', 'Envanterde fareyi bir eşyanın üstünde yarım saniye tut, tuşa basmadan fiyatı çıkar. Yalnız Tarkov öndeyken çalışır.') : ''}
   <div style="margin:14px 0 6px"><b>Pencere boyu</b><div class="bar" style="margin:6px 0">${seg('ous', [['k', 'Küçük'], ['o', 'Orta'], ['b', 'Büyük']], ui.us || 'k')}</div><b>İçinde</b><div class="bar" style="margin:6px 0">${seg('oug', [['gorev', 'Yalnız görevler'], ['hepsi', 'Harita ve görevler'], ['harita', 'Yalnız harita']], ui.ug || 'gorev')}</div><p class="mut">Fareyi pencerede bir görevin üstüne getirince ne istediği, elinde kaç olduğu ve ne eksik olduğu açılır. Elindekiler Malzemeler sekmesinde girdiğin sayılardır; program çantanı göremez.</p></div><label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
   <h3 style="margin-top:16px">Kısayollar</h3>${KIS.map(([k, n]) => { const on = k === 'fiyat' ? s.fiyat : s.ust, bad = on && s.kot && s.kot.includes(k); return `<div style="margin:12px 0"><b>${n}</b><div class="row" style="margin-top:6px"><select data-a="osel" data-k="${k}" aria-label="${n}">${[...new Set([s.kis[k], ...ADAY[k]])].map(x => opt(x, x, s.kis[k])).join('')}</select><button class="btn" data-a="okis" data-k="${k}">${OY.cap === k ? 'Tuşlara bas…' : 'Kendin belirle'}</button><span class="${bad ? 'hot' : on ? 'ok' : 'mut'}">${bad ? 'Bu tuşu başka program kullanıyor' : on ? 'Hazır' : 'kapalı'}</span></div>${OY.cap === k ? `<p class="mut" style="margin-top:4px">${OY.capMsg || 'Alt, Ctrl ya da Shift ile birlikte bir tuşa bas. F1-F12 tek başına da olur. Vazgeçmek için Esc.'}</p>` : ''}</div>`; }).join('')}
   ${OY.son ? `<h3 style="margin-top:16px">Son fiyat okuması</h3><p class="mut">Okunan: ${esc(OY.son.txt || '-')} → ${esc(OY.son.ad)}</p><img src="${OY.son.url}" alt="Okunan ekran parçası" style="max-width:100%;border-radius:4px">` : ''}
@@ -617,7 +618,7 @@ const olay = e => {
   if (UST) { if (e.k === 'fare' && OY.fare) OY.fare(e.v); if (e.k === 'tut') document.documentElement.classList.toggle('tut', !!e.v); return; }
   if (e.k === 'gorev' && e.m) { const r = gorevIsle(e.m, e.v, e.s); if (r && r.n) { save(); upd(); toast(`${r.t.n}: ${{ aldi: 'Görevlerim’e eklendi', bitirdi: 'bitti', kaybetti: 'kaybedildi' }[e.s]}`); } }
   if (e.k === 'mod' && e.v && S.mode !== e.v) { S.mode = e.v; ui.sel = null; save(); render(); }
-  if (e.k === 'oku') Promise.race([oku(e), new Promise(k => setTimeout(() => k({ hata: IN ? 'Reading took too long' : 'Okuma çok uzun sürdü' }), 15000))]).then(r => { OY.son = { url: e.url, txt: OY.okunan, ad: r.ad || r.hata }; OY.api.sonuc(r); if (tab === 'oyun' && !OY.cap) vOyun(); });
+  if (e.k === 'oku') Promise.race([oku(e), new Promise(k => setTimeout(() => k({ hata: IN ? 'Reading took too long' : 'Okuma çok uzun sürdü' }), 15000))]).then(r => { if (!e.oto || r.ad) OY.son = { url: e.url, txt: OY.okunan, ad: r.ad || r.hata }; OY.api.sonuc({ ...r, txt: OY.okunan }); if (tab === 'oyun' && !OY.cap) vOyun(); });
 };
 
 /* ---------- ekrandan fiyat ---------- */
@@ -644,14 +645,18 @@ const kisaBul = (txt, slot) => {
   const s = sade(txt); if (s.length < 2) return null; const C = []; (KN ??= MK.items.map(x => sade(x[3] || ''))).forEach((n, i) => { if (!n) return; const x = MK.items[i]; const v = n === s ? 1 : n.length > 2 && karis(n) === karis(s) ? .97 : n.length > 5 && s.length > 4 && (n.startsWith(s) || s.startsWith(n)) ? .93 : n.length > 3 && Math.abs(n.length - s.length) < 3 ? benzer(ikili(s), ikili(n), s.length, n.length) : 0; if (v >= .74) C.push([v + (slot && x[4] === slot ? .05 : 0), i]); });
   C.sort((a, b) => b[0] - a[0]); if (!C.length) return null; const t = C.filter(c => c[0] === C[0][0]); return { i: C[0][1], n: t.length, v: C[0][0] };
 };
+const isci = async () => {
+  if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/tess/tesseract.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const B = new URL('lib/tess/', location.href).href;
+  return WK ??= Tesseract.createWorker(['eng', 'tur'], 1, { workerPath: B + 'worker.min.js', corePath: B + 'core', langPath: B + 'dil', workerBlobURL: false, cacheMethod: 'none' }).then(async w => { await w.setParameters({ tessedit_pageseg_mode: '11' }); return w; });
+};
+// Okuyucu baştan hazır dursun, ilk fiyat beklemesin
+if (!UST && OY.api) setTimeout(async () => { try { const s = await OY.api.durum(); if (s && s.fiyat) await isci(); } catch (x) {} }, 6000);
 const oku = async e => {
   OY.okunan = '';
   try {
     if (!MK) return { hata: 'Fiyatlar henüz yüklenmedi' };
-    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/tess/tesseract.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
-    const B = new URL('lib/tess/', location.href).href;
-    WK ??= Tesseract.createWorker(['eng', 'tur'], 1, { workerPath: B + 'worker.min.js', corePath: B + 'core', langPath: B + 'dil', workerBlobURL: false, cacheMethod: 'none' }).then(async w => { await w.setParameters({ tessedit_pageseg_mode: '11' }); return w; });
-    const w = await WK, im = await createImageBitmap(await (await fetch(e.url)).blob()); const k = Math.max(1, Math.min(3, 2 / (e.sf || 1))), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+    const w = await isci(), im = await createImageBitmap(await (await fetch(e.url)).blob()); const k = Math.max(1, Math.min(3, 2 / (e.sf || 1))), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
     const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1) invert(1) contrast(1.6)'; x.drawImage(im, 0, 0, c.width, c.height);
     const s = Math.max(.6, Math.min(3, screen.height * (e.sf || 1) / 1080)), c0 = document.createElement('canvas'); c0.width = im.width; c0.height = im.height; const x0 = c0.getContext('2d', { willReadFrequently: true }); x0.drawImage(im, 0, 0);
     const K = kutu(x0.getImageData(0, 0, im.width, im.height).data, im.width, im.height, Math.round(e.cx), Math.round(e.cy), s); let q = null, kisa = ''; const yedek = {};
@@ -666,7 +671,7 @@ const oku = async e => {
       }
       await w.setParameters({ tessedit_pageseg_mode: '11' });
     }
-    if (!q) { const r = await w.recognize(c, {}, { blocks: true, text: false }), L = (r.data.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => { const b = l.bbox, px = Math.max(b.x0 - e.cx * k, 0, e.cx * k - b.x1), py = Math.max(b.y0 - e.cy * k, 0, e.cy * k - b.y1); return { text: l.text.trim(), d: Math.hypot(px, py) / k }; }).filter(l => l.text.length > 2 && l.d < 170 * s); q = esBul(L); }
+    if (!q) { const r = await w.recognize(c, {}, { blocks: true, text: false }), L = (r.data.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => { const b = l.bbox, px = Math.max(b.x0 - e.cx * k, 0, e.cx * k - b.x1), py = Math.max(b.y0 - e.cy * k, 0, e.cy * k - b.y1); return { text: l.text.trim(), d: Math.hypot(px, py) / k }; }).filter(l => l.text.length > 2 && l.d < (e.oto ? 90 : 170) * s); q = esBul(L); if (q && e.oto && q.v < .9) q = null; }
     if (!q) return { hata: kisa.length > 1 ? (IN ? 'Not in the price list: ' : 'Fiyat listesinde yok: ') + kisa.slice(0, 24) : IN ? 'Could not read the item name' : 'Eşya adı okunamadı' };
     const it = MK.items[q.i], [t, p] = sellOf(it), f = fleaOf(it), n = keepMap()[it[0]] || [];
     return { ad: mn(it) + (q.n > 1 ? (IN ? ` (or ${q.n - 1} similar)` : ` (ya da ${q.n - 1} benzeri)`) : ''), f: f ? `Flea ${nf(f)} ₽` : '', s: p ? `${IN ? 'Sell to' : 'Satış:'} ${D.traders[t]} ${nf(p)} ₽` : IN ? 'traders don’t buy' : 'tüccar almaz', slot: it[4] > 1 ? `${nf(Math.round(valOf(it) / it[4]))} ₽ / slot` : '', lazim: n.map(([a, c]) => IN ? `${a === 'Sana' ? 'You need' : a + ' needs'} ${nf(c)}` : `${a} ${nf(c)} lazım`).join(', ') };
