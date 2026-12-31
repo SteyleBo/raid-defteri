@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.7.2', '2026-12-31', ['Resmi çıkmayan anahtar ve eşyaların resimleri geldi', 'Oyun üstü pencerede anahtar yalnız gerektiği haritada yazıyor'], ['Keys and items that had no picture now show one', 'The window over the game lists a key only on the map where you need it']],
   ['1.7.1', '2026-12-31', ['Son elle kurulum: 1.7.0’dan sonra programın Windows tarafı da kendiliğinden güncelleniyor', 'Bozuk bir güncelleme gelirse program önceki sürüme kendisi dönüyor'], ['The last manual install: after 1.7.0 the Windows side of the program updates by itself too', 'If an update is broken, the program goes back to the previous version by itself']],
   ['1.6.1', '2026-12-31', ['Oyun üstü pencereyi açıp kapatmak artık oyunu arkaya atmıyor (1.6.0 kurulumu gerekir)', 'Eşya adı geç çıkarsa fiyat okuma bir kez daha deniyor (1.6.0 kurulumu gerekir)'], ['Opening and closing the window over the game no longer takes you out of the game (needs the 1.6.0 installer)', 'Price reading tries once more when the item name shows up late (needs the 1.6.0 installer)']],
   ['1.5.2', '2026-12-31', ['Fiyat okuma oyunun fare yanında gösterdiği tam adı kullanıyor; yandaki eşyayla karışmıyor, daha sık ve doğru çıkıyor'], ['Price reading now uses the full name the game shows next to the mouse, so it no longer mixes up neighbouring items and works more often']],
