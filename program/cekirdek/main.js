@@ -9,13 +9,13 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'raid', privileges: { standard: 
 let win = null, wd = 0, oy = null;
 const get = async u => { const x = await net.fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(120000) }); if (!x.ok) throw new Error(x.status); const b = Buffer.from(await x.arrayBuffer()); if (b.length > 80 * 1024 * 1024) throw new Error('büyük'); return b; };
 // Güncellenen sayfa açılmazsa bir önceki sürüme döner
-const watch = () => { clearTimeout(wd); wd = setTimeout(() => { if (win && up.rollback()) { if (boot.degisti()) { boot.yeniden(); return; } win.webContents.reloadIgnoringCache(); dialog.showMessageBox(win, { type: 'warning', title: 'Raid Defteri', message: 'Son güncelleme açılmadı, önceki sürüme dönüldü. İlerlemen duruyor.' }); } }, 25000); };
+const watch = () => { clearTimeout(wd); wd = setTimeout(() => { if (win && up.rollback()) { if (boot.degisti()) { boot.yeniden(); return; } win.webContents.reloadIgnoringCache(); dialog.showMessageBox(win, { type: 'warning', title: 'Scavbook', message: 'Son güncelleme açılmadı, önceki sürüme dönüldü. İlerlemen duruyor.' }); } }, 25000); };
 const fromUs = e => e.senderFrame && e.senderFrame.url.startsWith(ORIGIN + '/');
 const outside = url => { if (/^https:\/\//i.test(url)) shell.openExternal(url); };
 const stateFile = () => path.join(app.getPath('userData'), 'pencere.json');
 // Yeni sürüme geçer: Windows tarafı da değiştiyse program kapanıp açılır, değilse sayfa yenilenir
 const gec = () => { if (!win) return; if (boot.degisti()) { boot.yeniden(); return; } up.use(); win.webContents.reloadIgnoringCache(); };
-const sor = async s => { if (!win) return; const a = await dialog.showMessageBox(win, { type: 'info', title: 'Raid Defteri', message: `Yeni sürüm indi: ${s.surum}`, detail: boot.degisti() ? 'Şimdi geçersen program kapanıp kendisi açılır. İlerlemen silinmez.' : 'Şimdi geçmek bir saniye sürer. İlerlemen silinmez.', buttons: ['Şimdi geç', 'Sonraki açılışta'], cancelId: 1 }); if (a.response === 0) gec(); };
+const sor = async s => { if (!win) return; const a = await dialog.showMessageBox(win, { type: 'info', title: 'Scavbook', message: `Yeni sürüm indi: ${s.surum}`, detail: boot.degisti() ? 'Şimdi geçersen program kapanıp kendisi açılır. İlerlemen silinmez.' : 'Şimdi geçmek bir saniye sürer. İlerlemen silinmez.', buttons: ['Şimdi geç', 'Sonraki açılışta'], cancelId: 1 }); if (a.response === 0) gec(); };
 const simge = () => { const f = up.file('/logo.png'); return f && fss.existsSync(f) ? f : boot.icon; };
 // Windows görev çubuğu simgeyi kısayoldan alır. Logo değişince programın kendi kısayollarındaki simge de yenilenir.
 const ico = L => { const P = L.map(([n, b]) => b), h = Buffer.alloc(6 + 16 * L.length); h.writeUInt16LE(1, 2); h.writeUInt16LE(L.length, 4); let o = h.length; L.forEach(([n, b], i) => { const k = 6 + 16 * i; h[k] = h[k + 1] = n > 255 ? 0 : n; h.writeUInt16LE(1, k + 4); h.writeUInt16LE(32, k + 6); h.writeUInt32LE(b.length, k + 8); h.writeUInt32LE(o, k + 12); o += b.length; }); return Buffer.concat([h, ...P]); };
@@ -25,14 +25,16 @@ const kisayol = () => {
     const d = ico([...[16, 20, 24].map(n => [n, k.resize({ width: n, height: n, quality: 'best' }).toPNG()]), ...[32, 40, 48, 64, 128].map(n => [n, b.resize({ width: n, height: n, quality: 'best' }).toPNG()]), [256, b.resize({ width: 256, height: 256 }).toPNG()]]), f = path.join(app.getPath('userData'), 'logo-' + require('crypto').createHash('sha256').update(d).digest('hex').slice(0, 8) + '.ico');
     if (process.platform !== 'win32') { if (process.env.RD_ICO) fss.writeFileSync(process.env.RD_ICO, d); return; }
     if (!fss.existsSync(f)) fss.writeFileSync(f, d); const A = app.getPath('appData');
-    for (const y of [app.getPath('desktop'), path.join(A, 'Microsoft', 'Windows', 'Start Menu', 'Programs'), path.join(A, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) { const l = path.join(y, 'Raid Defteri.lnk'); try { if (!fss.existsSync(l)) continue; const o = shell.readShortcutLink(l); if (path.resolve(o.target).toLowerCase() !== process.execPath.toLowerCase() || o.icon === f) continue; shell.writeShortcutLink(l, 'update', { target: o.target, icon: f, iconIndex: 0, appUserModelId: 'com.raiddefteri.app' }); } catch (e) {} }
+    // yeni ad: masaüstü ve Başlat kısayolu yeniden adlandırılır (görev çubuğu sabitlemesi dosya adına bağlı, ona dokunulmaz)
+    for (const y of [app.getPath('desktop'), path.join(A, 'Microsoft', 'Windows', 'Start Menu', 'Programs')]) { const e = path.join(y, 'Raid Defteri.lnk'), n = path.join(y, 'Scavbook.lnk'); try { if (fss.existsSync(e) && !fss.existsSync(n) && path.resolve(shell.readShortcutLink(e).target).toLowerCase() === process.execPath.toLowerCase()) fss.renameSync(e, n); } catch (x) {} }
+    for (const ad of ['Scavbook.lnk', 'Raid Defteri.lnk']) for (const y of [app.getPath('desktop'), path.join(A, 'Microsoft', 'Windows', 'Start Menu', 'Programs'), path.join(A, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) { const l = path.join(y, ad); try { if (!fss.existsSync(l)) continue; const o = shell.readShortcutLink(l); if (path.resolve(o.target).toLowerCase() !== process.execPath.toLowerCase() || o.icon === f) continue; shell.writeShortcutLink(l, 'update', { target: o.target, icon: f, iconIndex: 0, appUserModelId: 'com.raiddefteri.app' }); } catch (e) {} }
     // Windows simgeleri hafızada tutar: bir kez yeniletilir ve görev çubuğundaki düğme yeniden kurulur
     const im = f + '.tamam'; if (!fss.existsSync(im)) { fss.writeFileSync(im, '1'); require('child_process').execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'ie4uinit.exe'), ['-show'], { windowsHide: true, timeout: 15000 }, () => setTimeout(() => { if (win && !win.isDestroyed()) { win.setIcon(f); win.setSkipTaskbar(true); setTimeout(() => { if (win && !win.isDestroyed()) win.setSkipTaskbar(false); }, 400); } }, 800)); }
   } catch (e) {}
 };
 const create = () => {
   let s = {}; try { s = JSON.parse(fss.readFileSync(stateFile(), 'utf8')); } catch (e) {}
-  win = new BrowserWindow({ width: Math.max(800, s.width || 1360), height: Math.max(560, s.height || 860), minWidth: 420, minHeight: 560, title: 'Raid Defteri', icon: simge(), backgroundColor: '#1c69ab', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') } });
+  win = new BrowserWindow({ width: Math.max(800, s.width || 1360), height: Math.max(560, s.height || 860), minWidth: 420, minHeight: 560, title: 'Scavbook', icon: simge(), backgroundColor: '#1c69ab', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') } });
   if (s.max) win.maximize();
   win.once('ready-to-show', () => win.show());
   win.on('close', () => { try { const b = win.getNormalBounds(); fss.writeFileSync(stateFile(), JSON.stringify({ width: b.width, height: b.height, max: win.isMaximized() })); } catch (e) {} });
@@ -61,7 +63,7 @@ else {
     ipcMain.handle('denetle', async e => { if (!fromUs(e)) return null; const s = await up.check(get); if (s.yeni) setTimeout(() => sor(s), 200); return s; });
     ipcMain.handle('dosyaSec', async e => {
       if (!fromUs(e)) return null;
-      const d = await dialog.showOpenDialog(win, { title: 'Güncelleme dosyasını seç', buttonLabel: 'Güncelle', properties: ['openFile'], filters: [{ name: 'Raid Defteri güncellemesi', extensions: ['raid'] }] });
+      const d = await dialog.showOpenDialog(win, { title: 'Güncelleme dosyasını seç', buttonLabel: 'Güncelle', properties: ['openFile'], filters: [{ name: 'Scavbook güncellemesi', extensions: ['raid'] }] });
       if (d.canceled || !d.filePaths[0]) return {};
       let b; try { if ((await fs.stat(d.filePaths[0])).size > 80 * 1024 * 1024) throw 0; b = await fs.readFile(d.filePaths[0]); } catch (x) { return { hata: 'Dosya okunamadı.' }; }
       const s = up.install(b, await up.resmi(b, get)); if (s.yeni) setTimeout(gec, 300); return s;

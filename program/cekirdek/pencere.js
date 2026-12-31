@@ -16,7 +16,7 @@ module.exports = ({ main, fromUs, origin }) => {
     if (ust && !ust.isDestroyed()) { if (gizli) return; ust.setOpacity(s.saydam / 100); if (hazirU) ust.showInactive(); return; }
     hazirU = false;
     const a = screen.getPrimaryDisplay().workArea, y = s.yer && screen.getAllDisplays().some(d => s.yer.x < d.bounds.x + d.bounds.width - 60 && s.yer.x + s.yer.width > d.bounds.x + 60 && s.yer.y >= d.bounds.y - 20 && s.yer.y < d.bounds.y + d.bounds.height - 60) ? s.yer : { width: 440, height: 560, x: a.x + a.width - 460, y: a.y + 60 };
-    ust = new BrowserWindow({ ...y, minWidth: 280, minHeight: 300, frame: false, transparent: true, resizable: true, skipTaskbar: true, focusable: false, show: false, hasShadow: false, fullscreenable: false, maximizable: false, title: 'Raid Defteri', webPreferences: web });
+    ust = new BrowserWindow({ ...y, minWidth: 280, minHeight: 300, frame: false, transparent: true, resizable: true, skipTaskbar: true, focusable: false, show: false, hasShadow: false, fullscreenable: false, maximizable: false, title: 'Scavbook', webPreferences: web });
     kilit(ust); tikli = false; ust.setIgnoreMouseEvents(true); ust.setOpacity(s.saydam / 100); tut = false;
     const kay = () => { if (ust && !ust.isDestroyed()) { s.yer = ust.getBounds(); yaz(); } }; ust.on('moved', kay); ust.on('resized', kay); ust.on('closed', () => { ust = null; goster = false; });
     ust.webContents.on('did-finish-load', () => { if (map) send(ust, map); }); ust.loadURL(origin + '/index.html?ust=1#raid'); ust.once('ready-to-show', () => { hazirU = true; if (ust && !ust.isDestroyed() && goster) ust.showInactive(); });

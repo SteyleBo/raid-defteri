@@ -1,8 +1,10 @@
-# Raid Defteri
+# Scavbook
 
 A free Windows companion app for Escape from Tarkov. The app is available in **English and Turkish**; switch the language with one click.
 
 *[Türkçe açıklama aşağıda](#türkçe)*
+
+Scavbook was called "Raid Defteri" until version 1.9.4, so the repository and file names still use the old name.
 
 ## Features
 
