@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Raid Defteri günlük veri güncellemesi. Kaynak: json.tarkov.dev (yalnız herkese açık oyun verisi).
 veri/ içindeki dosyaları yeniler, bir şey değiştiyse surum.json ile .raid paketini üretir.  --dene: yazmadan raporla."""
-import sys,os,re,json,gzip,base64,hashlib,time,urllib.request,datetime
+import sys,os,re,math,json,gzip,base64,hashlib,time,urllib.request,datetime
 from collections import Counter,OrderedDict
 KOK=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); DENE='--dene' in sys.argv
 API='https://json.tarkov.dev'; KAYNAK='https://raw.githubusercontent.com/SteyleBo/raid-defteri/main'
@@ -25,7 +25,7 @@ def al(m,e):
   return _c[k]
 MOD=[('s','pvp-season'),('r','regular'),('p','pve')]
 MM={'night-factory':'factory','ground-zero-21':'ground-zero','ground-zero-tutorial':'ground-zero','the-lab-dark':'the-lab'}
-R=lambda v:int(v+.5) if v>=0 else -int(-v+.5)
+R=lambda v:math.floor(v+.5)
 # ---- katlar
 KAT=oku('veri/katlar.json',{})
 TR={'2nd Floor':'2. kat','3rd Floor':'3. kat','4th Floor':'4. kat','5th Floor':'5. kat','Tunnels':'Tüneller','Underground':'Yeraltı','Bunkers':'Sığınak','Garage':'Otopark','Second Level':'2. kat','Technical':'Teknik kat'}
@@ -64,7 +64,7 @@ def gorev(t,m,mid,E,T,qad):
     Z=[]
     for (a,b,c),y in z.items():
       if a: f=kat(a,b,c,y); Z.append([a,b,c]+([f] if f else []))
-    i=x.get('items') or x.get('useAny') or ([x['item']] if x.get('item') else None) or ([x['markerItem']] if x.get('markerItem') else None)
+    i=x.get('items') or x.get('useAny') or ([x['markerItem']] if x.get('markerItem') else None)
     if i and len(i)>6: i=None
     ms=list(dict.fromkeys(MM.get(mid.get(q),mid.get(q)) for q in x.get('maps') or [] if mid.get(q)))
     e=dict(id=x['id'],d=cev(E.get(x['description']),T.get(x['description'])),y=x['type'],c=x.get('count'),op=1 if x.get('optional') else 0,f=1 if x.get('foundInRaid') else 0,i=i,m=ms or None,z=Z or None)
@@ -72,10 +72,10 @@ def gorev(t,m,mid,E,T,qad):
     if x.get('questItem'): e['_q']=E.get(qad.get(x['questItem'],{}).get('name')) or ''
     o.append(e)
   en=E.get(t['name']) or t['normalizedName']; tr=T.get(t['name']); mp=mid.get(t.get('map')); f=t.get('factionName')
-  e=dict(id=t['id'],n=en,tr=tr if tr and tr!=en else None,t=t['trader'],m=MM.get(mp,mp),l=t.get('minPlayerLevel') or 0,q=[[q['task'],','.join(q['status'])] for q in t['taskRequirements']],tl=[[q['trader'],q['requirementType'],q['value']] for q in t['traderRequirements'] if q['value']],k=1 if t.get('kappaRequired') else 0,lk=1 if t.get('lightkeeperRequired') else 0,f=f if f and f!='Any' else None,x=t.get('experience'),w=t.get('wikiLink'),g=1 if any(q['type']=='globalVariable' for q in t.get('otherRequirements') or []) else 0,keys=[q for k in t.get('neededKeys') or [] for q in [k['keys']]],rw=[[q['item'],q['count']] for q in t['finishRewards']['items']],rs=[[q['trader'],q['standing']] for q in t['finishRewards']['traderStanding']],o=o)
+  e=dict(id=t['id'],n=en,tr=tr if tr and tr!=en else None,t=t['trader'],m=MM.get(mp,mp),l=t.get('minPlayerLevel') or 0,q=[[q['task'],'|'.join(q['status'])] for q in t['taskRequirements']],tl=[[q['trader'],q['requirementType'],q['value']] for q in t['traderRequirements'] if q['value']],k=1 if t.get('kappaRequired') else 0,lk=1 if t.get('lightkeeperRequired') else 0,f=f if f and f!='Any' else None,x=t.get('experience'),w=t.get('wikiLink'),g=1 if any(q['type']=='globalVariable' for q in t.get('otherRequirements') or []) else 0,keys=[q for k in t.get('neededKeys') or [] for q in [k['keys']]],rw=[[q['item'],q['count']] for q in t['finishRewards']['items']],rs=[[q['trader'],q['standing']] for q in t['finishRewards']['traderStanding']],o=o)
   return {k:v for k,v in e.items() if v}
 def sade(t): # karşılaştırma için: çeviri ve elle eklenenler dışında
-  u={k:v for k,v in t.items() if k not in('md','s','tr','n','o','w')}; u['o']=[{k:v for k,v in o.items() if k not in('d','qi','_q')} for o in t['o']]; return json.dumps(u,sort_keys=True)
+  u={k:v for k,v in t.items() if k not in('md','s','tr','n','o','w')}; u['o']=[{k:(sorted(v) if k=='m' else v) for k,v in o.items() if k not in('d','qi','_q')} for o in t['o']]; return json.dumps(u,sort_keys=True)
 def gorevler(D,L):
   esk={}
   for t in D['tasks']:
