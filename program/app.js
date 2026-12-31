@@ -64,7 +64,7 @@ const lvl = (st, h) => Math.min(st.hid[h.k] || 0, h.l.length);
 const needItem = o => o.i && ['giveItem', 'plantItem', 'mark', 'useItem'].includes(o.y) && !MONEY[o.i[0]];
 // Bir oyuncunun toplayacağı her şey: anahtar -> {n, fir, src[]}
 const needs = (st, src, scope) => {
-  const N = {}, add = (k, c, f, s) => { const r = N[k] || (N[k] = { n: 0, fir: 0, src: [] }); r.n += c; if (f) r.fir += c; const p = r.src.find(x => x.t === s.t); p ? p.c += s.c : r.src.push(s); };
+  const N = {}, add = (k, c, f, s) => { const r = N[k] || (N[k] = { n: 0, fir: 0, src: [] }); r.n += c; if (f) r.fir += c; const p = r.src.find(x => x.t === s.t); p ? p.c += s.c : r.src.push(s); if (f) (p || s).f = 1; };
   if (!src || src === 'h') for (const h of D.hideout) h.l.forEach((l, i) => { const a = lvl(st, h); if (i < a || (scope === 'next' && i > a)) return; for (const [id, c, f] of l.i) if (!MONEY[id]) add(id, c, f, { h: h.k, t: `${h.n} ${i + 1}`, c }); });
   const key = (k, s) => { const r = N[k] || (N[k] = { n: 0, fir: 0, src: [] }); if (!r.key) { r.key = 1; r.n += 1; } if (!r.src.some(x => x.t === s.t)) r.src.push({ ...s, key: 1 }); };
   if (src !== 'h') for (const t of tasks()) {
@@ -117,15 +117,8 @@ const autoSteps = t => { const y = new Set(t.o.map(o => o.y)), S1 = [], fir = t.
   if (y.has('traderLevel')) S1.push('O tüccarla alışveriş yapıp görevlerini bitirerek sadakat seviyesini yükselt');
   if (y.has('skill')) S1.push('Yeteneği raidlerde kullandıkça yükselir; hedefteki seviyeye ulaş');
   return S1; };
-// Gunsmith parçasının nereden alınacağı: seçili moddaki satışlar ve takaslar
-const gunAl = id => { const k = MK ? MI[id] : null; if (k == null) return ''; const s2 = S.mode === 's', best = {}, L = [];
-  ((MK.items[k][s2 ? 13 : 14]) || []).forEach(a => { if (!best[a[0]] || a[1] < best[a[0]][1]) best[a[0]] = a; });
-  Object.values(best).forEach(a => L.push([a[1], a[0], `${nf(a[2])} ₽${a[4] === 'USD' ? (IN ? ' (in dollars)' : ' (dolarla)') : a[4] === 'EUR' ? (IN ? ' (in euros)' : ' (euroyla)') : ''}`]));
-  MK.barters.filter(b => b[3] === k && b[7].includes(s2 ? 's' : 'r')).forEach(b => L.push([b[1], b[0], (IN ? 'trade for ' : 'takas: ') + b[2].map(q => `${nf(q[1])} × ${MK.items[q[0]][1]}`).join(' + ')]));
-  const N = L.filter(x => D.traders[x[1]] !== 'Ref'); return (N.length ? N : L).sort((a, b) => a[0] - b[0]).map(x => esc(`${D.traders[x[1]]} ${IN ? 'LL' : 'sadakat '}${x[0]}, ${x[2]}`)).join('<br>'); };
-const gunHtml = t => { const g = GUNS[t.id], i = IN ? 1 : 0; return `<div class="gd"><h4>${IN ? 'Parts' : 'Gereken parçalar'}</h4><p>${esc(g.n[i])}.</p><ul class="pl">${g.p.map(([id, n]) => `<li><b>${esc(n)}</b><br><span class="mut">${gunAl(id)}</span></li>`).join('')}</ul>${g.a.map(x => `<p>${esc(x[i])}.</p>`).join('')}<p class="mut">${IN ? 'Build' : 'Kurulum'}: <a href="${esc(g.u)}">EFT NOW</a></p></div>`; };
-const guideHtml = t => { const gun = GUNS[t.id], g = gun ? null : guideOf(t), S1 = gun ? [] : !IN && g && g[0].length ? g[0] : autoSteps(t), own = !IN && g && g[0].length, W = S1.filter(s => /^(Dikkat|Hata var|Not):/.test(s)), L = S1.filter(s => !W.includes(s)), nx = afterOf(t), url = /^https:\/\//.test(t.w || '') ? t.w : '';
-  return `${gun ? gunHtml(t) : ''}${S1.length ? `<div class="gd"><h4>Ne yapman gerekiyor</h4>${W.map(s => `<p class="hot">${esc(s)}.</p>`).join('')}${L.length ? `<ol>${L.map(s => `<li>${esc(s)}.</li>`).join('')}</ol>` : ''}${g && g[1] && url ? `<p><a href="${esc(url)}#Guide">Yerin fotoğrafları (${g[1]}) wiki’de</a></p>` : ''}${IN && url && g && g[0].length ? `<p><a href="${esc(url)}#Guide">Adım adım anlatım wiki’de</a></p>` : ''}${own ? `<p class="mut">Kaynak: <a href="${esc(url)}">Escape from Tarkov Wiki</a> yazarları, <a href="https://www.fandom.com/licensing">CC BY-NC-SA</a>. Türkçe özetlendi. Sezonda küçük farklar olabilir.</p>` : ''}</div>` : ''}${nx.length ? `<p><b>Bundan sonra:</b> ${nx.slice(0, 6).map(x => `<button class="lk" data-a="gt" data-k="${x.id}">${esc(x.n)}</button>`).join(', ')}</p>` : ''}`; };
+const guideHtml = t => { const g = guideOf(t), S1 = !IN && g && g[0].length ? g[0] : autoSteps(t), own = !IN && g && g[0].length, W = S1.filter(s => /^(Dikkat|Hata var|Not):/.test(s)), L = S1.filter(s => !W.includes(s)), nx = afterOf(t), url = /^https:\/\//.test(t.w || '') ? t.w : '';
+  return `${S1.length ? `<div class="gd"><h4>Ne yapman gerekiyor</h4>${W.map(s => `<p class="hot">${esc(s)}.</p>`).join('')}${L.length ? `<ol>${L.map(s => `<li>${esc(s)}.</li>`).join('')}</ol>` : ''}${g && g[1] && url ? `<p><a href="${esc(url)}#Guide">Yerin fotoğrafları (${g[1]}) wiki’de</a></p>` : ''}${IN && url && g && g[0].length ? `<p><a href="${esc(url)}#Guide">Adım adım anlatım wiki’de</a></p>` : ''}${own ? `<p class="mut">Kaynak: <a href="${esc(url)}">Escape from Tarkov Wiki</a> yazarları, <a href="https://www.fandom.com/licensing">CC BY-NC-SA</a>. Türkçe özetlendi. Sezonda küçük farklar olabilir.</p>` : ''}</div>` : ''}${nx.length ? `<p><b>Bundan sonra:</b> ${nx.slice(0, 6).map(x => `<button class="lk" data-a="gt" data-k="${x.id}">${esc(x.n)}</button>`).join(', ')}</p>` : ''}`; };
 const taskHtml = t => {
   const st = me(), dn = !!st.done[t.id], op = ui.open[t.id], pre = (t.q || []).filter(([id, s]) => /complete/.test(s) && !st.done[id] && tById(id)).map(([id]) => tById(id));
   const who = TEAM().filter(f => f.st.pin[t.id] && !f.st.done[t.id]).map(f => f.n);
@@ -291,7 +284,7 @@ const exits = m => m.e.map(([n, f, x, z, id, it]) => {
   if (c.rr) { add('rr', 'Red Rebel ve paracord gerekir, zırh giyilmez.'); ph.push('5c0126f40db834002a125382', '5c12688486f77426843c7d32'); }
   if (d.car && !S2) T.push('Araçlı çıkış, ücretlidir.');
   if (d.coop) T.push(S2 ? 'Ortak çıkış sezonda kapalı.' : 'Bir PMC ve bir Scav birlikte çıkmalı.');
-  if (d.not) T.push(d.not); if (CIKNOT[id]) T.push(CIKNOT[id][IN ? 1 : 0]); if (c.q) T.push(`Kesin değil: ${c.q}.`);
+  if (d.not) T.push(d.not); if (c.q) T.push(`Kesin değil: ${c.q}.`);
   return { n: S2 ? n : d.r || n, f, x, z, G, T, ph, neu: S2 && d.yeni, off: S2 && d.coop, g: c.un && !d.car ? 'un' : d.car ? 'car' : c.fl ? 'flare' : d.coop ? 'coop' : d.train ? 'train' : d.boat ? 'boat' : d.heli ? 'heli' : it && it[0] !== EURO ? 'note' : 'out', un: !!c.un };
 }).filter(Boolean);
 const points = m => {
@@ -564,7 +557,7 @@ const UST = new URLSearchParams(location.search).has('ust');
 if (window.raidApp && !UST) TABS.splice(TABS.length - 1, 0, ['oyun', 'Oyun']);
 VIEW.guncel = () => vGuncel();
 function vGuncel() {
-  $('#main').innerHTML = `<div class="two"><section><div id="upd"></div><h2 style="margin-top:${window.raidApp ? 28 : 0}px">Yama notları</h2>${NOTLAR.map(([v, t, tr, en], i) => `<details class="ms"${i < 2 ? ' open' : ''}><summary><b>${v}</b> <span class="mut">${new Date(t + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}</span></summary><ul class="pl">${(IN ? en : tr).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section><section><h2>${IN ? 'News' : 'Haberler'}</h2>${HABER.slice(0, 12).map(([t, tr, en, u]) => `<p style="margin:10px 0"><span class="mut">${new Date(t + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}</span><br>${esc(IN ? en : tr)} <a href="${esc(u)}">${IN ? 'Source' : 'Kaynak'}</a></p>`).join('')}<div id="chg" style="margin-top:28px"></div></section></div>`;
+  $('#main').innerHTML = `<div class="two"><section><div id="upd"></div><h2 style="margin-top:${window.raidApp ? 28 : 0}px">Yama notları</h2>${NOTLAR.map(([v, t, tr, en], i) => `<details class="ms"${i < 2 ? ' open' : ''}><summary><b>${v}</b> <span class="mut">${new Date(t + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}</span></summary><ul class="pl">${(IN ? en : tr).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section><section><div id="chg"></div></section></div>`;
   updUi(); chgUi();
 }
 VIEW.oyun = () => vOyun();
@@ -675,6 +668,11 @@ const isci = async () => {
 };
 // Okuyucu baştan hazır dursun, ilk fiyat beklemesin
 if (!UST && OY.api) setTimeout(async () => { try { const s = await OY.api.durum(); if (s && s.fiyat) await isci(); } catch (x) {} }, 6000);
+// Eşya ne için lazım: önce elindeki görevler ve hideout'un sıradaki seviyesi
+const neIcin = id => {
+  const st = me(), N = needs(st, '', 'all'), L = Object.entries(N).filter(([k, r]) => k.split('|').includes(id) && r.n > (st.have[k] || 0)).flatMap(([, r]) => r.src), hs = s => { const h = D.hideout.find(h => h.k === s.h); return h && s.t.endsWith(' ' + (lvl(st, h) + 1)); }, sr = s => s.q ? st.pin[s.q] ? 0 : 2 : s.h ? hs(s) ? 1 : 3 : 4;
+  L.sort((a, b) => sr(a) - sr(b)); const O = L.slice(0, 4).map(s => ({ t: s.q ? (IN ? 'Task' : 'Görev') : s.h ? 'Hideout' : (IN ? 'Story' : 'Hikâye'), a: s.t + (s.key ? '' : ` ×${nf(s.c)}`), f: !!s.f, s: sr(s) < 2 })); if (L.length > 4) O.push({ t: '', a: `+${L.length - 4} ${IN ? 'more' : 'yer daha'}` }); return O;
+};
 const oku = async e => {
   OY.okunan = '';
   try {
@@ -709,7 +707,7 @@ const oku = async e => {
     if (!q) { const r = await w.recognize(c, {}, { blocks: true, text: false }), L = (r.data.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => { const b = l.bbox, px = Math.max(b.x0 - e.cx * k, 0, e.cx * k - b.x1), py = Math.max(b.y0 - e.cy * k, 0, e.cy * k - b.y1); return { text: l.text.trim(), d: Math.hypot(px, py) / k }; }).filter(l => l.text.length > 2 && l.d < (e.oto ? 90 : 170) * s); q = esBul(L); if (q && e.oto && q.v < .9) q = null; }
     if (!q) return { hata: kisa.length > 1 ? (IN ? 'Not in the price list: ' : 'Fiyat listesinde yok: ') + kisa.slice(0, 24) : IN ? 'Could not read the item name' : 'Eşya adı okunamadı' };
     const it = MK.items[q.i], [t, p] = sellOf(it), f = fleaOf(it), n = keepMap()[it[0]] || [];
-    return { ad: mn(it) + (q.n > 1 ? (IN ? ` (or ${q.n - 1} similar)` : ` (ya da ${q.n - 1} benzeri)`) : ''), f: f ? `Flea ${nf(f)} ₽` : '', s: p ? `${IN ? 'Sell to' : 'Satış:'} ${D.traders[t]} ${nf(p)} ₽` : IN ? 'traders don’t buy' : 'tüccar almaz', slot: it[4] > 1 ? `${nf(Math.round(valOf(it) / it[4]))} ₽ / slot` : '', lazim: n.map(([a, c]) => IN ? `${a === 'Sana' ? 'You need' : a + ' needs'} ${nf(c)}` : `${a} ${nf(c)} lazım`).join(', ') };
+    return { ad: mn(it) + (q.n > 1 ? (IN ? ` (or ${q.n - 1} similar)` : ` (ya da ${q.n - 1} benzeri)`) : ''), f: f ? `Flea ${nf(f)} ₽` : '', s: p ? `${IN ? 'Sell to' : 'Satış:'} ${D.traders[t]} ${nf(p)} ₽` : IN ? 'traders don’t buy' : 'tüccar almaz', slot: it[4] > 1 ? `${nf(Math.round(valOf(it) / it[4]))} ₽ / slot` : '', lazim: n.map(([a, c]) => IN ? `${a === 'Sana' ? 'You need' : a + ' needs'} ${nf(c)}` : `${a} ${nf(c)} lazım`).join(', '), det: neIcin(it[0]) };
   } catch (x) { return { hata: 'Okuma başlatılamadı' }; }
 };
 
@@ -764,6 +762,47 @@ if (UST) addEventListener('storage', e => { if (e.key !== KEY + '-ui' || !e.newV
 if (UST) { document.documentElement.classList.add('ust'); document.documentElement.dataset.theme = 'dark'; }
 if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(async x => { OY.st = x; if (x.kot && x.kot.length) await bosTus(); if (D && tab === 'oyun') vOyun(); }); }
 
+/* ---------- gunsmith ---------- */
+let GS = null, gsErr = false;
+TABS.splice(TABS.findIndex(t => t[0] === 'hikaye'), 0, ['gunsmith', 'Gunsmith']);
+VIEW.gunsmith = () => vGunsmith();
+const YUVA = { pistol_grip: 'Kabza', magazine: 'Şarjör', reciever: 'Üst gövde', stock: 'Dipçik', charge: 'Kurma kolu', barrel: 'Namlu', handguard: 'El kundağı', muzzle: 'Namlu ucu', gas_block: 'Gaz bloğu', scope: 'Dürbün', sight_front: 'Arpacık', sight_rear: 'Gez', foregrip: 'Ön kabza', tactical: 'Fener ya da lazer', mount: 'Ray', launcher: 'Alt namlu', bipod: 'Çatal ayak', nvg: 'Gece görüşü', pistol_slide: 'Sürgü', trigger: 'Tetik', hammer: 'Horoz', catch: 'Sürgü mandalı' };
+const YEN = { Kabza: 'Pistol grip', 'Şarjör': 'Magazine', 'Üst gövde': 'Receiver', 'Dipçik': 'Stock', 'Kurma kolu': 'Charging handle', Namlu: 'Barrel', 'El kundağı': 'Handguard', 'Namlu ucu': 'Muzzle', 'Gaz bloğu': 'Gas block', 'Dürbün': 'Scope', 'Arpacık': 'Front sight', Gez: 'Rear sight', 'Ön kabza': 'Foregrip', 'Fener ya da lazer': 'Light or laser', Ray: 'Mount', 'Alt namlu': 'Underbarrel', 'Çatal ayak': 'Bipod', 'Gece görüşü': 'Night vision', 'Sürgü': 'Slide', Tetik: 'Trigger', Horoz: 'Hammer', 'Sürgü mandalı': 'Catch', 'Nişangâh': 'Sight' };
+const yuvaAd = s => { const x = yuvaTr(s); return IN ? YEN[x] || x : x; };
+const yuvaTr = s => { const k = s.replace(/^mod_/, '').replace(/_?\d+$/, ''); return YUVA[k] || (/^mount|rail/.test(k) ? 'Ray' : /^tactical/.test(k) ? YUVA.tactical : /^sight/.test(k) ? 'Nişangâh' : /^stock/.test(k) ? 'Dipçik' : k.replace(/_/g, ' ')); };
+const SART = { ergonomics: 'Ergonomi', recoil: 'Geri tepme (toplam)', weight: 'Ağırlık', magazineCapacity: 'Şarjör', effectiveDistance: 'Nişan mesafesi', width: 'En', height: 'Boy', durability: 'Dayanıklılık' }, BIRIM = { weight: ' kg', effectiveDistance: ' m', width: ' kare', height: ' kare', magazineCapacity: ' mermi' }, TUR = { silencer: 'susturucu', 'comb-tact-device': 'fener ya da lazer', foregrip: 'ön kabza' };
+const gsAd = i => { const n = GS.n[i]; return n ? (IN ? n[0] : n[1] || n[0]) : '?'; };
+const gsIc = i => { const n = GS.i[i]; return n == null ? `<span class="ic" aria-hidden="true" style="background-image:none">${esc((GS.n[i] || [])[2] || '').slice(0, 5)}</span>` : `<span class="ic" aria-hidden="true" style="background-image:url(gicons.webp);background-size:2000% ${GS.r * 100}%;background-position:${n % 20 * 100 / 19}% ${Math.floor(n / 20) * 100 / Math.max(1, GS.r - 1)}%"></span>`; };
+const gsAl = i => { const x = MK && MK.items[MI[i]]; return x ? buysOf(x).slice().sort((a, b) => a[3] - b[3] || a[2] - b[2])[0] : null; };
+const gsKur = g => {
+  const st = me(), AL = st.gs || {}, der = {}, w = g.w;
+  const sart = Object.entries(g.a).sort((a, b) => (a[0] === 'durability') - (b[0] === 'durability')).map(([k, [op, v]]) => { const s = g.s && g.s[k]; return `<tr><th scope="row">${SART[k] || k}</th><td>${op === '>=' ? 'en az' : 'en çok'} ${nf(v)}${BIRIM[k] || ''}</td><td class="${k === 'durability' ? 'mut' : 'ok'}">${k === 'durability' ? 'hasarsız silah kullan' : s == null ? '' : `✓ ${nf(s)}${BIRIM[k] || ''}`}</td></tr>`; }).join('') + g.k.map(k => `<tr><th scope="row">Takılı olmalı</th><td>${TUR[k] || esc(k)}</td><td class="ok">${g.p ? '✓' : ''}</td></tr>`).join('');
+  if (!g.p) return `<section class="gk"><h3>${esc(gsAd(w))}</h3><div class="scroll"><table class="sr">${sart}</table></div><p class="hot">Bu silah için şartları sağlayan bir kurulum hesaplanamadı. Zorunlu parçalar: ${g.c.map(i => esc(gsAd(i))).join(', ') || 'yok'}.</p></section>`;
+  let top = 0, kac = 0, kalan = 0;
+  const sat = g.p.map(([i, a, s, b]) => {
+    der[i] = a ? (der[a] || 0) + 1 : 0; const q = b ? null : gsAl(i), k = g.o + i, on = !!AL[k]; if (!b) { kac++; if (!on) kalan++; if (q) top += q[2]; }
+    return `<li class="gp2${on || b ? ' var' : ''}" style="--d:${Math.min(4, der[i])}">${b ? '<span class="bos"></span>' : `<input type="checkbox" data-a="gal" data-k="${k}"${on ? ' checked' : ''} aria-label="${esc(gsAd(i))} aldım">`}${gsIc(i)}<div><small>${yuvaAd(s)}${a ? ` <span>(${esc((GS.n[a] || [])[2] || gsAd(a))} üstüne)</span>` : ''}</small><b>${esc(gsAd(i))}</b>${g.c.includes(i) ? ' <span class="tag h">görev istiyor</span>' : ''}</div><div class="kay">${b ? '<span class="mut">silahla gelir</span>' : q ? `<b>${esc(D.traders[q[0]])} ${q[1]}</b><span>${nf(q[2])} ₽${q[3] ? ', görevle açılır' : ''}</span>` : `<span class="hot">tüccarda yok</span>${MK && MI[i] != null ? `<button class="lk sm" data-a="gner" data-k="${k}">Nereden bulurum?</button>` : ''}`}</div>${ui.gn === k && MK ? `<div class="ner">${whereHtml(i)}</div>` : ''}</li>`;
+  }).join('');
+  return `<section class="gk"><div class="gb">${gsIc(w)}<div><h3>${esc(gsAd(w))}</h3><p class="mut">${g.b ? `Silah: ${g.b.map(b => `${esc(D.traders[b[0]])} ${b[1]}, ${nf(b[2])} ₽${b[3] ? ' (görevle açılır)' : ''}`).join(' ya da ')}` : 'Silahı tüccar satmıyor; takas, flea ya da raidden bul.'}</p></div></div>
+  <div class="scroll"><table class="sr">${sart}</table></div>
+  <div class="row gt"><b>${kac} parça alınacak</b>${kalan < kac ? `<span class="ok">${kac - kalan} tanesi sende</span>` : ''}<span class="mut">tüccardan yaklaşık ${nf(top)} ₽, silah hariç</span></div>
+  <ul class="gu">${sat}</ul>${(g.x || []).length ? `<p class="mut">Hazır silahtan çıkar: ${g.x.map(i => esc(gsAd(i))).join(', ')}.</p>` : ''}</section>`;
+};
+function vGunsmith() {
+  if (!GS) { $('#main').innerHTML = `<p>${gsErr ? 'Gunsmith verisi yüklenemedi. Sayfayı yenile.' : 'Yükleniyor…'}</p>`; if (!gsErr) fetch('gunsmith.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { GS = j; }).catch(() => { gsErr = true; }).finally(() => { if (tab === 'gunsmith') vGunsmith(); }); return; }
+  const st = me(), T = {}; GS.g.forEach(g => (T[g.t] ??= []).push(g));
+  const L = Object.keys(T).map(tById).filter(Boolean), sr = t => st.done[t.id] ? 2 : st.pin[t.id] ? 0 : 1, no = t => +(/Part (\d+)/.exec(t.n) || [0, 0])[1]; L.sort((a, b) => sr(a) - sr(b) || (a.l || 1) - (b.l || 1) || no(a) - no(b) || a.n.localeCompare(b.n));
+  if (!L.length) { $('#main').innerHTML = '<p>Bu modda Gunsmith görevi yok.</p>'; return; }
+  const t = L.find(t => t.id === ui.gu) || L[0], old = $('.gl'), y = old ? old.scrollTop : 0, B = ['Elindeki görevler', 'Diğerleri', 'Bitenler'];
+  $('#main').innerHTML = `<div class="gv"><div class="gl" tabindex="0" aria-label="Gunsmith görevleri">${B.map((b, n) => { const Q = L.filter(t => sr(t) === n); return Q.length ? `<h4>${b} <span class="cnt">${Q.length}</span></h4>${Q.map(q => `<button data-a="gusec" data-k="${q.id}" aria-pressed="${q === t}"><span>${esc(q.n)}</span><small>${n === 2 ? '✓' : T[q.id].map(g => esc((GS.n[g.w] || [])[2] || '')).join(', ')}</small></button>`).join('')}` : ''; }).join('')}</div>
+  <section class="gd2"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(t.n)}</h2><button class="btn" data-a="gt" data-k="${t.id}">Göreve git</button></div><p class="mut" style="margin:4px 0 14px">${esc(D.traders[t.t])}, Sv ${t.l || 1}. Şartları sağlayan en ucuz kurulum, oyunun güncel verisinden hesaplanır. Parçaları yazdığı yere tak.</p>${T[t.id].map(gsKur).join('')}</section></div>`;
+  const nl = $('.gl'); if (nl) nl.scrollTop = y;
+}
+Object.assign(A, {
+  gusec: k => { ui.gu = k; ui.gn = ''; saveUi(); vGunsmith(); if (innerWidth < 900) $('.gd2').scrollIntoView({ block: 'start' }); },
+  gal: (k, e) => { const st = me(); st.gs ??= {}; if (e.checked) st.gs[k] = 1; else delete st.gs[k]; save(); keepScroll(vGunsmith); }, gner: k => { ui.gn = ui.gn === k ? '' : k; keepScroll(vGunsmith); }
+});
+
 /* ---------- başlangıç ---------- */
 (async () => {
   try { D = await fetch('data.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { $('#load').textContent = 'Oyun verisi yüklenemedi. Sayfayı yenile.'; return; }
@@ -774,7 +813,7 @@ if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(async x => { OY.
   fetch('loot.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { LT = j; if (tab === 'raid') { M.lo = null; lootUi(); draw(); } }).catch(() => {});
   fetch('degisim.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { CHG = j; if (tab === 'guncel') chgUi(); }).catch(() => {});
   fetch('guide.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { GD = j; if (tab === 'gorev') { if (!typing()) upd(); else taskList(); } if (tab === 'raid' && ui.sel) refreshRaid(); }).catch(() => {});
-  fetch('market.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { MK = j; j.items.forEach((x, i) => { MI[x[0]] = i; }); if (tab === 'pazar') vMarket(); if (tab === 'esya' || (tab === 'gorev' && !typing())) upd(); if (UST && $('.plan')) ustCiz(); }).catch(() => { mkErr = true; if (tab === 'pazar') mList(); });
+  fetch('market.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { MK = j; j.items.forEach((x, i) => { MI[x[0]] = i; }); if (tab === 'pazar') vMarket(); if (tab === 'esya') upd(); if (UST && $('.plan')) ustCiz(); }).catch(() => { mkErr = true; if (tab === 'pazar') mList(); });
   D.hideout.forEach(h => { STN[h.id] = h; }); D.maps.forEach(m => { MAPS[m.k] = m; MN[m.k] = m.n; });
   D.tasks.forEach(t => { H2T[hash(t.id)] = t.id; t.o.forEach(o => { if (o.i) { const k = o.i.join('|'); H2I[hash(k)] = k; } }); }); D.hideout.forEach(h => h.l.forEach(l => l.i.forEach(([i]) => { H2I[hash(i)] = i; })));
   let saved; try { saved = JSON.parse(localStorage.getItem(KEY + '-ui')).tab; } catch (e) {}
