@@ -223,6 +223,13 @@ def pazar(M,L):
     en=E.get(x['name'],x['normalizedName']); tr=T.get(x['name']); I.append([i,en,tr if tr and tr!=en else '',E.get(x['shortName'],''),1,0,0,0,0,0,0,0,tur(x),[],[],-1]); ix[i]=len(I)-1; return ix[i]
   for i,x in P['s'].items():
     if (x.get('properties') or {}).get('propertiesType')=='ItemPropertiesAmmo' and i not in ix and 'ammo' in (x.get('types') or []): sira(i)
+  # ekipman, silah parçaları ve kalan her şey: yalnız satılabilenler
+  for i,x in P['s'].items():
+    t=x.get('types') or []
+    if i in ix or 'preset' in t or 'quest' in t or not E.get(x['name']): continue
+    if sat(x) or ort(P['r'].get(i)) or ort(P['p'].get(i)):
+      k=sira(i)
+      if k is not None and not I[k][12]: I[k][12]='gear'
   n=Counter(); tuc={}
   for a in list(I):
     x,r,p=(P[c].get(a[0]) for c in 'srp'); 
