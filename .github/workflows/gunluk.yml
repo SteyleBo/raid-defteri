@@ -1,5 +1,7 @@
 name: Günlük veri güncellemesi
 on:
+  schedule:
+    - cron: '47 4 * * *'
   workflow_dispatch:
   push:
     branches: [main]

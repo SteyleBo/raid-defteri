@@ -4,6 +4,9 @@ Escape from Tarkov için Türkçe takip uygulamasının güncelleme dosyaları. 
 
 - `surum.json`: en yeni sürümün adı ve doğrulama kodu
 - `*.raid`: güncelleme paketi
+- `veri/`: tarkov.dev’den her gün yenilenen oyun verisi
+- `program/`: ilk kurulumdan sonra değişen program dosyaları
+- `araclar/`: günlük güncellemeyi yapan betik
 
 Hayran yapımıdır, Battlestate Games ile ilgisi yoktur. Ticari değildir.
 

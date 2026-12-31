@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raid Defteri</title>
+<meta name="claude:search" content="Escape from Tarkov oyuncuları için Türkçe takip uygulaması. Hideout malzemelerini, görevleri, ana hikâye bölümlerini ve 2D ve 3D haritaları tek yerde toplar; Sezon 2 UNTAR Control, PvP ve PvE ilerlemesini ayrı tutar. Pazar bölümünde eşya değeri, üretim kârı, takaslar ve mermi tablosu var. Takım koduyla arkadaşların eksikleri de görünür. Mavi beyaz, UN temalı bir araç; quest tracker, raid planner.">
+<link rel="stylesheet" href="lib/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1f31);--ink:light-dark(#0e2233,#eef6fc);--mut:light-dark(#4c6072,#a5bdd0);--un:light-dark(#1c69ab,#1a5f9c);--on:#fff;--soft:light-dark(#e6f1fa,#14324b);--line:light-dark(#c9dbea,#28506f);--hot:light-dark(#c93a12,#ff7d55);--link:light-dark(#14598f,#8cc8f7);--ok:light-dark(#1d7044,#6fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}a{color:var(--link)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.15;font-weight:700}h3{font-size:17px;line-height:1.25;font-weight:600}
+.w{max-width:1240px;margin:auto;padding-inline:16px}
+.mut{color:var(--mut);font-size:14px}.hot{color:var(--hot);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--bg);border-radius:4px;font-weight:600}
+.btn.p{background:var(--un);color:var(--on);border-color:var(--un)}.btn[aria-pressed=true]{background:var(--un);color:var(--on);border-color:var(--un)}.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);max-width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--un);flex:none;margin:2px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{display:inline-block;padding:1px 7px;border-radius:3px;background:var(--soft);font-size:13px;font-weight:500}.tag.h{background:var(--hot);color:light-dark(#fff,#2a0d03)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--un);color:var(--on)}
+.top{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding-block:14px}
+h1{font:400 32px/1.05 "Saira Stencil One",Saira,sans-serif}
+.top select,.top input{background:#fff;color:#0e2233;border-color:#fff}
+.top label{display:flex;gap:8px;align-items:center;font-weight:500}
+.stat{display:flex;gap:22px;margin-left:auto}.stat b{display:block;font-size:22px;line-height:1.1}.stat span{font-size:13px}
+nav{display:flex;overflow-x:auto;scrollbar-width:none}
+nav button{flex:none;min-height:48px;padding:8px 16px;border:0;background:none;color:var(--on);font-weight:600;border-bottom:4px solid transparent}
+nav button[aria-current=page]{background:var(--bg);color:var(--ink);border-bottom-color:var(--hot)}
+nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
+main{padding-block:20px 48px;min-height:70vh}
+</style>
+<header><div class="w top"><h1>Raid Defteri</h1>
+<label>Mod <select id="mode"><option value="s">Sezon 2</option><option value="r">PvP</option><option value="p">PvE</option></select></label>
+<label>Seviyem <input id="lv" type="number" min="1" max="79" style="width:76px"></label>
+<button class="btn lang" data-a="lang" id="lang" aria-label="Language / Dil"><span data-l="tr">Türkçe</span><span data-l="en">English</span></button>
+<div class="stat" id="stat"></div></div>
+<nav class="w" id="nav" aria-label="Bölümler"></nav></header>
+<style>
+.raid{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:20px}
+.mapbox{position:relative;height:min(74vh,760px);min-height:420px;background:#2f4148;overflow:hidden;touch-action:none;cursor:grab;border-radius:4px;user-select:none}
+.mapbox.full{position:fixed;inset:0;height:100dvh;z-index:15;border-radius:0}.mapbox.dark{background:#07080a}.stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.pins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;padding:3px;border:2px solid #fff;border-radius:50%;pointer-events:auto;box-shadow:0 1px 4px #000a;color:#fff}
+.pin::after{content:"";position:absolute;inset:-6px}.pin:hover,.pin.sel{z-index:4}
+.pin svg,.dot svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pin.q{background:#c93a12;width:28px;height:28px;margin:-14px 0 0 -14px}
+.pin.ph{width:38px;height:38px;margin:-19px 0 0 -19px;padding:0;border-color:#ff6a3d;border-radius:6px;background:#1b242c}.pin.ph i{display:block;width:100%;height:100%;border-radius:3px}
+.pin em{position:absolute;left:-7px;bottom:-7px;width:18px;height:18px;padding:3px;border-radius:50%;background:#c93a12;border:1px solid #fff}
+.info .tag{background:#ffd21f;color:#0e2233}.lo{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;padding:2px;border:1px solid #ffffffb0;border-radius:4px;color:#fff;pointer-events:auto;box-shadow:0 1px 2px #0008}.lo svg{display:block;width:100%;height:100%}.lo b{position:absolute;right:-6px;top:-7px;min-width:14px;height:14px;padding:0 2px;border-radius:7px;background:#0e2233;color:#fff;font-size:10px;line-height:14px}.lo.dim{opacity:.3}.lo.sel{outline:3px solid #fff}.pin{z-index:1}.pin .en{position:absolute;left:calc(100% + 5px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13px;font-weight:700;line-height:1;pointer-events:none;color:#4ade80;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}.pin .en.scav{color:#fbbf24}.pin .en.tr{color:#d8b4fe}.pin .en.boss{color:#fca5a5}.zones .hz0{fill:#dc262630;stroke:#ef4444;stroke-dasharray:4 3}.zones .hz1{fill:#f9731625;stroke:#fb923c;stroke-dasharray:2 3}.zones .hz2{fill:#eab30830;stroke:#facc15}.cnt{opacity:.75;font-size:13px}.top .lang{padding:0;display:inline-flex;overflow:hidden;background:#fff;color:#0e2233;border-color:#fff;align-items:stretch}.lang span{padding:0 12px;display:flex;align-items:center}html[lang=tr] .lang [data-l=tr],html[lang=en] .lang [data-l=en]{background:#ffd21f;font-weight:700}.pin s{position:absolute;left:-9px;bottom:-8px;min-width:18px;height:18px;padding:0 3px;border-radius:4px;background:#ffd21f;color:#0e2233;font-size:12px;font-weight:700;line-height:18px;text-decoration:none;text-align:center}.pin.dim{opacity:.35}.pin b{position:absolute;right:-9px;top:-9px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#fff;color:#0e2233;font-size:13px;line-height:19px}
+.pin.pmc,.pin.shared{background:#1a7a47;border-radius:6px}.pin.shared{border-style:dashed}.pin.scav{background:#666c73;border-radius:6px}.pin.tr{background:#7b3fc4;border-radius:6px}.pin.boss{background:#111}.pin.un{background:#1c69ab}.pin.key{background:#94700a;width:22px;height:22px;margin:-11px 0 0 -11px;padding:2px}.pin.sp{background:#1c69ab;width:20px;height:20px;margin:-10px 0 0 -10px;padding:2px}.pin.sel{outline:4px solid #fff}
+.big{display:block;flex:none;width:64px;height:64px;border-radius:4px;background-color:#1b242c}.tb .big{width:52px;height:52px;margin-left:auto}.inf{display:flex;gap:12px}.inf+.inf{margin-top:8px;padding-top:8px;border-top:1px solid #c9dbea}
+.info .x{float:right;width:40px;height:40px;margin:-6px -8px 0 8px;border:0;background:none;font-size:26px;line-height:1}.pin i,.big{filter:brightness(1.55)}
+.pin.ex{border-radius:6px;width:28px;height:28px;margin:-14px 0 0 -14px}.pin.exun{background:#1c69ab;border-color:#fff;outline:2px solid #1c69ab}.pin.shared{background:#0d7f78;border-style:solid}.pin.pw{background:#8a5a00;border-radius:4px}
+.pin u{position:absolute;bottom:-9px;left:calc(var(--j)*17px + 14px);width:17px;height:17px;padding:3px;border-radius:50%;background:#14324b;border:1px solid #fff}
+.zones{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}.zones polygon{fill:#4aa3f02e;stroke:#a9d4fb;stroke-width:1.5;stroke-dasharray:5 4}.zones .hard{fill:#4aa3f05c;stroke:#fff;stroke-width:2;stroke-dasharray:none}
+.xl{display:flex;gap:10px;align-items:flex-start}.xl .big{width:44px;height:44px}
+.leg{gap:6px 16px;margin-bottom:6px;font-size:14px}
+.lbl{position:absolute;transform:translate(-50%,-50%);color:#fff;font-size:13px;font-weight:600;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000;white-space:nowrap}
+.mc{position:absolute;right:10px;top:10px;display:grid;gap:6px}.mc button{width:44px;height:44px;border:0;border-radius:4px;background:#fff;color:#0e2233;font-size:22px;font-weight:700}
+.info{position:absolute;left:10px;right:64px;bottom:10px;background:#fff;color:#0e2233;padding:10px 14px;border-radius:4px;max-width:460px;max-height:60%;overflow:auto;cursor:auto}
+.chips{margin-block:10px}.chips .btn{display:flex;gap:8px;align-items:center;padding:6px 10px;font-size:14px;font-weight:500}.dot{width:24px;height:24px;padding:4px;border-radius:50%;border:1px solid #fff;color:#fff;flex:none}
+.plan{display:grid;gap:18px;align-content:start}.plan ul{list-style:none;margin:8px 0 0;padding:0}.plan li{padding:9px 0;border-top:1px solid var(--line)}
+.plan li label{display:flex;gap:10px}
+.lk{border:0;background:none;padding:0;color:var(--link);font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:28px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}.bar input[type=search]{flex:1 1 220px}
+.it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.it.full{opacity:.55}
+.ic{width:48px;height:48px;background:#26333d url(icons.webp) no-repeat;background-size:960px auto;border-radius:3px;display:grid;place-items:center;color:#fff;font-size:13px}
+.st{display:flex;align-items:center;gap:4px}.st button{width:44px;height:44px;border:1px solid var(--line);background:var(--soft);border-radius:4px;font-size:20px;font-weight:700}.st b{min-width:62px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.src{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.can{border:2px solid var(--ok)}.card .mini{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.mini .ic{width:36px;height:36px;background-size:720px auto}
+.lvls{display:flex;gap:4px}.lvls i{flex:1;height:8px;background:var(--soft)}.lvls i.on{background:var(--un)}
+.t{border-top:1px solid var(--line);padding:10px 0}.t.done>.th{opacity:.6}.th{display:flex;gap:12px;align-items:flex-start}
+.th>div{flex:1}.tb{padding:10px 0 6px 34px;display:grid;gap:10px}.tb ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.tb li label{display:flex;gap:10px}
+.star{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mut)}.star[aria-pressed=true]{color:var(--hot)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.gd{background:var(--soft);padding:14px 16px;border-radius:4px;display:grid;gap:8px}.gd ol{margin:0;padding-left:22px;display:grid;gap:6px}.gd li{max-width:70ch}h4{margin:0;font-size:15px}.nx{margin:4px 0 0}.band{background:var(--soft);padding:20px;border-radius:4px}
+.perk{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.perk b.n{min-width:34px;text-align:right;margin-left:auto;font-size:18px}.perk.x{opacity:.45}
+.bal{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 12px 10px 0;border-top:1px solid var(--line);vertical-align:top}th{font-size:14px;border:0}.scroll{overflow-x:auto}.scroll .name{min-width:130px}
+.pen{display:block;min-width:84px;padding:2px 8px;background:linear-gradient(90deg,light-dark(#ffb9a3,#8c3217) var(--p),var(--soft) 0)}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,monospace;font-size:16px;word-break:break-all}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;display:flex;gap:14px;align-items:center;z-index:20;max-width:92vw}#toast[hidden]{display:none}#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:36px}
+footer{border-top:1px solid var(--line);padding-block:18px 60px;font-size:14px;color:var(--mut)}
+@media(max-width:900px){.raid,.two{grid-template-columns:minmax(0,1fr)}.mapbox{height:58vh;min-height:360px}.stat{margin-left:0}}
+@media(max-width:600px){.scroll table{font-size:14px;min-width:560px}.scroll .name{position:sticky;left:0;background:var(--bg);width:36vw}}
+@media(max-width:600px){.top{gap:8px 14px;padding-block:10px}h1{font-size:26px;width:100%}#lv{width:64px!important}.stat{gap:18px}.stat b{display:inline;font-size:16px}.stat span{margin-left:4px}.stat div:nth-child(2){display:none}.mapbox{height:52vh}.mc button{width:40px;height:40px}}
+@media(max-width:480px){.it>div:last-child:not(.st){grid-column:2;text-align:left!important}.it{grid-template-columns:44px minmax(0,1fr)}.it .st{grid-column:2}.stat{gap:16px}.tb{padding-left:0}}
+body:has(.raid) .w{max-width:1680px}
+</style>
+<main class="w" id="main"><p id="load">Oyun verisi yükleniyor…</p></main>
+<div id="toast" role="status" hidden></div>
+<footer><div class="w">Hayran yapımı, resmî olmayan bir araçtır; Battlestate Games ile bağlantısı yoktur. Oyun verisi ve ikonlar: <a href="https://tarkov.dev">tarkov.dev</a>, <span id="veridt">31 Aralık 2026</span>. Haritalar: <a href="https://github.com/the-hideout/tarkov-dev-svg-maps">Shebuka ve tarkov.dev</a>, CC BY-NC-SA 4.0, renkleri değiştirildi; “Oyun haritası” görüntüleri: <a href="https://reemr.se">re3mr</a>, CC BY-NC-SA 4.0, kırpıldı. Bu değiştirilmiş haritalar da aynı lisansla paylaşılır. Sezon bilgileri: <a href="https://www.escapefromtarkov.com/news/id/428">yama 1.4.0.0 notları</a> ve topluluk rehberleri. Çevirisi olmayan görev hedefleri İngilizcedir.</div></footer>
+<script src="story.js"></script><script src="extracts.js"></script><script src="en.js"></script><script src="map3d.js"></script><script src="app.js"></script>
+</body></html>

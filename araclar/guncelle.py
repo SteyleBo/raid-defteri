@@ -297,15 +297,20 @@ def loot(M,ix):
     o[k]={a:b for a,b in m.items() if b}
   if sum(len(m.get('c',[])) for m in o.values())<3000: raise Bozuk('loot verisi eksik')
   return dict(t=list(tip),f=F,m=o)
-def paket(v,L):
+def ozet():
+  h=hashlib.sha256()
+  for r,_,fs in sorted(os.walk(yol('program'))):
+    for f in sorted(fs): p=os.path.join(r,f); h.update(os.path.relpath(p,yol('program')).encode()); h.update(open(p,'rb').read())
+  return h.hexdigest()[:16]
+def paket(v,L,prog=False):
   F={}
   for r,_,fs in os.walk(yol('program')):
     for f in fs: p=os.path.join(r,f); F[os.path.relpath(p,yol('program')).replace(os.sep,'/')]=open(p,'rb').read()
   for f in ('data','market','loot','degisim'): F[f+'.json']=open(yol('veri',f+'.json'),'rb').read()
-  b=gzip.compress(json.dumps({'tur':'raid-defteri-guncelleme','surum':v,'en_az':'1.1.0','not':'; '.join(L[:4]) or 'Fiyatlar ve veriler yenilendi','kaynak':KAYNAK,'dosyalar':{k:base64.b64encode(x).decode() for k,x in sorted(F.items())}},ensure_ascii=False).encode(),9,mtime=0)
+  b=gzip.compress(json.dumps({'tur':'raid-defteri-guncelleme','surum':v,'en_az':'1.1.0','not':'; '.join(([open(yol('araclar/not.txt'),encoding='utf8').read().strip()] if prog and os.path.exists(yol('araclar/not.txt')) else [])+L[:4]) or 'Fiyatlar ve veriler yenilendi','kaynak':KAYNAK,'dosyalar':{k:base64.b64encode(x).decode() for k,x in sorted(F.items())}},ensure_ascii=False).encode(),9,mtime=0)
   for f in os.listdir(KOK):
     if f.endswith('.raid'): os.remove(yol(f))
-  ad=f'Raid-Defteri-{v}.raid'; open(yol(ad),'wb').write(b); yaz('surum.json',{'surum':v,'dosya':ad,'sha256':hashlib.sha256(b).hexdigest()}); print('paket',ad,len(b),len(F),'dosya')
+  ad=f'Raid-Defteri-{v}.raid'; open(yol(ad),'wb').write(b); yaz('surum.json',{'surum':v,'dosya':ad,'sha256':hashlib.sha256(b).hexdigest(),'program':ozet()}); print('paket',ad,len(b),len(F),'dosya')
 def main():
   D,M=oku('veri/data.json'),oku('veri/market.json'); G=oku('veri/degisim.json',[]); L=[]; once=[json.dumps(x,sort_keys=True) for x in (D,M,oku('veri/loot.json'))]
   D.setdefault('t',''); ilk=not os.path.exists(yol('veri/loot.json'))
@@ -314,11 +319,11 @@ def main():
   print('değişiklik',len(L)); [print('  -',a) for a in L[:40]]; print('boyut',[len(json.dumps(x,ensure_ascii=False,separators=(',',':'))) for x in (D,M,K)])
   if DENE: return
   if len(L)>400 and not ilk: print('::warning::Bir günde çok fazla değişiklik, elle bakılmalı:',len(L)); return
-  prog='--zorla' in sys.argv
+  prog='--zorla' in sys.argv or oku('surum.json').get('program')!=ozet()
   if not prog and once==[json.dumps(x,sort_keys=True) for x in (D,M,K)]: print('Değişiklik yok.'); return
   t=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'); D['t']=t
   v=[int(x) for x in oku('surum.json')['surum'].split('.')]; v=f'{v[0]}.{v[1]}.{v[2]+1}'
   if L and not ilk: G=[dict(t=t,v=v,l=L[:120])]+G[:29]
   yaz('veri/data.json',D); yaz('veri/market.json',M); yaz('veri/loot.json',K); yaz('veri/degisim.json',G)
-  if '--paketsiz' not in sys.argv: paket(v,L)
+  if '--paketsiz' not in sys.argv: paket(v,L,prog)
 main()
