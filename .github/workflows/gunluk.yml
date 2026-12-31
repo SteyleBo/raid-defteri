@@ -1,20 +1,16 @@
 name: Günlük veri güncellemesi
 on:
   workflow_dispatch:
+    inputs:
+      dene: { description: 'Yalnız dene (1)', default: '' }
   push:
-    paths: ['.github/workflows/gunluk.yml']
+    paths: ['araclar/**']
 permissions:
-  contents: write
+  contents: read
 jobs:
   guncelle:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Kaynak denemesi
-        run: |
-          mkdir -p ham
-          for m in regular pvp-season pve; do for e in tasks maps items hideout traders barters crafts tasks_tr items_tr items_en tasks_en maps_en hideout_tr; do
-            c=$(curl -sS -o ham/$m-$e.json -w '%{http_code} %{size_download}' "https://json.tarkov.dev/$m/$e" || true); echo "$m/$e $c"; done; done
-      - uses: actions/upload-artifact@v4
-        with: { name: ham, path: ham, retention-days: 1 }
+      - run: python3 araclar/guncelle.py --dene
