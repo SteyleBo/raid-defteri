@@ -2,7 +2,7 @@
 Çıktı: veri/gunsmith.json ve parça resimleri program/gicons.webp. Girdi değişmediyse hiçbir şey yapmaz."""
 import json,hashlib,io,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
-SURUM=3
+SURUM=4
 MOD_T=('ItemPropertiesWeaponMod','ItemPropertiesMagazine','ItemPropertiesBarrel','ItemPropertiesScope')
 YON=('left','right','up','down')
 pr=lambda x:x.get('properties') or {}
@@ -179,6 +179,7 @@ def calis(al,oku,yaz,yol,DENE=False):
     if i in gerek: kn.setdefault(i,{}).setdefault('u',[]).append([c['station'],c['level'],c.get('taskUnlock') or 0,ge(c['requiredItems'])])
   sl=silahlar({g['w']:[(I.get(pr(I[g['w']]).get('defaultPreset') or '') or {}).get(k) or I[g['w']].get(k) for k in ('inspectImageLink','image512pxLink')] for g in G},yol('program/silah'))
   tr_=resim([f'https://assets.tarkov.dev/{t}.webp' for t in TUC],len(TUC),yol('program/gtuccar.webp'),48)
+  resim([f'https://assets.tarkov.dev/{t}-icon.webp' for t in ('5449016a4bdc2d6f028b456f','5696686a4bdc2da3298b456a','569668774bdc2da2298b4568')],3,yol('program/gpara.webp'))
   sut=20; rs=resim([I[i].get('iconLink') for i in L],sut,yol('program/gicons.webp'))
   yaz('veri/gunsmith.json',dict(h=h,g=G,n=ad,i={i:k for k,i in enumerate(L)} if rs else {},r=rs or 0,k=kn,sl=sl,tu=TUC if tr_ else [])); print('gunsmith yazıldı',len(G),'görev',len(L),'parça'); return True
 TUC=['54cb50c76803fa8b248b4571','54cb57776803fa99248b456e','579dc571d53a0658a154fbec','58330581ace78e27b8b10cee','5935c25fb3acc3127c3d8cd9','5a7c2eca46aef81a7ca2145d','5ac3b934156ae10c4430e83c','5c0647fdd443bc2504c2d371','638f541a29ffd1183d187f57','6617beeaa9cfa777ca915b7c']
