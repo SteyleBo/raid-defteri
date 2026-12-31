@@ -1,0 +1,99 @@
+'use strict';
+// Oyun bağlantısı: ayarlar, kayıt izleme, oyun üstü pencere, kısayollar, ekrandan fiyat
+const { app, BrowserWindow, globalShortcut, screen, desktopCapturer, ipcMain, dialog } = require('electron');
+const fs = require('fs'), path = require('path'), oyun = require('./oyun');
+module.exports = ({ main, fromUs, origin }) => {
+  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F' }, yer: null };
+  let s = { ...DEF }, bul = '', stop = null, ust = null, fy = null, kot = [], tut = false, map = null, busy = false, ft = 0;
+  try { const o = JSON.parse(fs.readFileSync(file, 'utf8')); s = { ...DEF, ...o, kis: { ...DEF.kis, ...o.kis } }; } catch (e) {}
+  const yaz = () => { try { fs.writeFileSync(file, JSON.stringify(s)); } catch (e) {} }, dir = () => s.dir && oyun.exists(s.dir) ? s.dir : bul;
+  const send = (w, x) => { if (w && !w.isDestroyed()) w.webContents.send('oyun', x); };
+  const web = { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') };
+  const kilit = w => { w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', (e, u) => { if (!u.startsWith(origin + '/')) e.preventDefault(); }); w.setAlwaysOnTop(true, 'screen-saver'); };
+  let goster = false, hazirU = false;
+  const ustAc = gizli => {
+    if (!gizli) goster = true;
+    if (ust && !ust.isDestroyed()) { if (gizli) return; ust.setOpacity(s.saydam / 100); if (hazirU) ust.showInactive(); return; }
+    hazirU = false;
+    const a = screen.getPrimaryDisplay().workArea, y = s.yer && screen.getAllDisplays().some(d => s.yer.x < d.bounds.x + d.bounds.width - 60 && s.yer.x + s.yer.width > d.bounds.x + 60 && s.yer.y >= d.bounds.y - 20 && s.yer.y < d.bounds.y + d.bounds.height - 60) ? s.yer : { width: 440, height: 560, x: a.x + a.width - 460, y: a.y + 60 };
+    ust = new BrowserWindow({ ...y, minWidth: 280, minHeight: 300, frame: false, transparent: true, resizable: true, skipTaskbar: true, focusable: false, show: false, hasShadow: false, fullscreenable: false, maximizable: false, title: 'Raid Defteri', webPreferences: web });
+    kilit(ust); ust.setIgnoreMouseEvents(true); ust.setOpacity(s.saydam / 100); tut = false;
+    const kay = () => { if (ust && !ust.isDestroyed()) { s.yer = ust.getBounds(); yaz(); } }; ust.on('moved', kay); ust.on('resized', kay); ust.on('closed', () => { ust = null; goster = false; });
+    ust.webContents.on('did-finish-load', () => { if (map) send(ust, map); }); ust.loadURL(origin + '/index.html?ust=1#raid'); ust.once('ready-to-show', () => { hazirU = true; if (ust && !ust.isDestroyed() && goster) ust.showInactive(); });
+  };
+  // Fare pencerenin üstündeyse yerini sayfaya söyler. Kanca kullanmaz, fare oyunda kalır.
+  let fe = '';
+  setInterval(() => {
+    if (!ust || ust.isDestroyed() || !ust.isVisible() || tut) { fe = ''; return; }
+    const c = screen.getCursorScreenPoint(), b = ust.getBounds(), ic = c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height, n = ic ? (c.x - b.x) + ',' + (c.y - b.y) : '';
+    if (n !== fe) { fe = n; send(ust, { k: 'fare', v: ic ? { x: c.x - b.x, y: c.y - b.y } : null }); }
+  }, 100);
+  // setFocusable/focus kullanma: Windows'ta görünür pencerenin odağını bırakması oyunu arkaya atar
+  const birak = () => { if (ust && !ust.isDestroyed()) { if (tut) { ust.setIgnoreMouseEvents(true); send(ust, { k: 'tut', v: false }); } } tut = false; };
+  const ustKapat = () => { goster = false; birak(); if (ust && !ust.isDestroyed()) ust.hide(); };
+  const kisUst = () => { if (ust && !ust.isDestroyed() && ust.isVisible()) ustKapat(); else ustAc(); };
+  const kisTut = () => { if (!ust || ust.isDestroyed() || !ust.isVisible()) ustAc(); if (tut) { birak(); return; } tut = true; ust.setIgnoreMouseEvents(false); send(ust, { k: 'tut', v: true }); };
+  // Fiyat kartı
+  const kart = (v, p) => {
+    const go = () => { const d = screen.getDisplayNearestPoint(p).workArea; fy.setPosition(Math.round(Math.min(p.x + 24, d.x + d.width - 350)), Math.round(p.y > d.y + 210 ? p.y - 190 : p.y + 40)); fy.showInactive(); send(fy, { k: 'fiyat', v }); clearTimeout(ft); ft = setTimeout(() => { if (fy && !fy.isDestroyed()) fy.hide(); }, v.bekle ? 20000 : 6000); };
+    if (fy && !fy.isDestroyed()) { go(); return; }
+    fy = new BrowserWindow({ width: 345, height: 180, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: web }); kilit(fy); fy.setIgnoreMouseEvents(true); fy.on('closed', () => { fy = null; }); fy.webContents.once('did-finish-load', go); fy.loadURL(origin + '/fiyat.html');
+  };
+  let verdi = false, kp = null, ok = false, kt = 0, bt = 0, sonImg = null;
+  // Son denemeler yalnız bu bilgisayarda durur; sorun çıkınca bakmak için
+  const kf = path.join(app.getPath('userData'), 'fiyat-kayit.json'); let KY = []; try { KY = JSON.parse(fs.readFileSync(kf, 'utf8')); if (!Array.isArray(KY)) KY = []; } catch (e) {}
+  const kayit = x => { KY.push({ t: new Date().toISOString(), oto: ok, ms: Date.now() - kt, ...x }); KY = KY.slice(-40); fs.writeFile(kf, JSON.stringify(KY, null, 1), () => {}); };
+  const uzak = () => { const c = screen.getCursorScreenPoint(); return !kp || Math.hypot(c.x - kp.x, c.y - kp.y) > 24; };
+  // Oyun önde mi? Pencere listesi önden arkaya gelir.
+  const onde = async () => {
+    if (process.platform !== 'win32') return true;
+    const L = await Promise.race([desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }), new Promise((a, no) => setTimeout(() => no(new Error('sure')), 4000))]), biz = new Set(BrowserWindow.getAllWindows().map(w => w.getMediaSourceId().split(':')[1])), M = L.filter(x => !biz.has(x.id.split(':')[1]) && !/overlay|game bar|oyun çubuğu|input experience|giriş deneyimi/i.test(x.name)), i = M.findIndex(x => /^escape ?from ?tarkov$/i.test(x.name.trim()));
+    return i === 0 ? true : i;
+  };
+  let sp = null, st = 0, sd = true, arka = 0, tekrar = 0;
+  setInterval(async () => {
+    if (!s.fiyat || !s.otofiyat) return; const c = screen.getCursorScreenPoint(), now = Date.now();
+    if (!sp || Math.hypot(c.x - sp.x, c.y - sp.y) > 3) { sp = c; st = now; sd = false; tekrar = 0; if (ok && fy && !fy.isDestroyed() && fy.isVisible() && uzak()) fy.hide(); return; }
+    if (sd || busy || now - st < 350 || now < arka || BrowserWindow.getFocusedWindow()) return; sd = true;
+    if (ust && !ust.isDestroyed() && ust.isVisible()) { const b = ust.getBounds(); if (c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height) return; }
+    busy = true; let o; try { o = await onde(); } catch (e) { o = 'hata'; } busy = false;
+    if (o !== true) { arka = Date.now() + 1500; return; }
+    kisFiyat(true);
+  }, 120);
+  const kisFiyat = async oto => {
+    const w = main(); if (!w) return; if (busy) { if (!oto && ok) { ok = false; kart({ bekle: 'Okunuyor…' }, screen.getCursorScreenPoint()); } return; } busy = true; ok = !!oto; kt = Date.now(); clearTimeout(bt); bt = setTimeout(() => { busy = false; kayit({ adim: 'cevap gelmedi' }); }, 25000); kp = screen.getCursorScreenPoint();
+    try {
+      if (fy && !fy.isDestroyed()) fy.hide();
+      const d = screen.getDisplayNearestPoint(kp), k = d.scaleFactor, W = Math.round(d.size.width * k), H = Math.round(d.size.height * k), L = await Promise.race([desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: W, height: H } }), new Promise((ok, no) => setTimeout(() => no(new Error('sure')), 8000))]), src = L.find(x => x.display_id === String(d.id)) || L[0], im = src.thumbnail, z = im.getSize(), f = z.width / d.size.width;
+      if (im.isEmpty()) throw 0; const cx = (kp.x - d.bounds.x) * f, cy = (kp.y - d.bounds.y) * f, w2 = Math.round(Math.min(z.width, 1000 * f)), h2 = Math.round(Math.min(z.height, 300 * f)), x = Math.round(Math.max(0, Math.min(z.width - w2, cx - w2 / 2))), y = Math.round(Math.max(0, Math.min(z.height - h2, cy - h2 / 2)));
+      sonImg = im.crop({ x, y, width: w2, height: h2 }); send(w, { k: 'oku', oto: ok, url: sonImg.toDataURL(), cx: cx - x, cy: cy - y, sf: f }); if (!ok) kart({ bekle: 'Okunuyor…' }, kp);
+    } catch (e) { busy = false; clearTimeout(bt); kayit({ adim: 'ekran alınamadı', hata: String(e && e.message || e) }); if (!ok) kart({ hata: 'Ekran okunamadı. Oyun Kenarlıksız modda mı?' }, kp); }
+  };
+  ipcMain.on('oyun-sonuc', (e, r) => { if (!fromUs(e) || !kp) return; if (!busy) return; busy = false; clearTimeout(bt); r = r && typeof r === 'object' ? r : { hata: 'Okunamadı' };
+    kayit({ adim: 'okundu', ad: r.ad, hata: r.hata, yazi: r.txt }); if (sonImg) fs.writeFile(path.join(app.getPath('userData'), 'fiyat-son.png'), sonImg.toPNG(), () => {});
+    if (ok && r.hata && !uzak() && !tekrar && r.hata !== 'Envanter yok') { tekrar = 1; setTimeout(() => { if (tekrar === 1) sd = false; }, 500); }
+    if (ok && (r.hata || uzak())) return; kart(r, kp); });
+  const kur = ac => {
+    globalShortcut.unregisterAll(); kot = []; const R = (k, f) => { try { if (!globalShortcut.register(s.kis[k], f)) kot.push(k); } catch (e) { kot.push(k); } };
+    if (s.ust) { R('ust', kisUst); R('tut', kisTut); } if (s.fiyat) R('fiyat', () => { kisFiyat(); });
+    if (!s.ust && ust && !ust.isDestroyed()) ust.close(); if (ust && !ust.isDestroyed()) ust.setOpacity(s.saydam / 100);
+    if (stop) { stop(); stop = null; }
+    if (s.acik && dir()) stop = oyun.watch(dir(), path.join(app.getPath('documents'), 'Escape From Tarkov', 'Screenshots'), e => {
+      if (e.k === 'harita') map = e; if (e.eski && ac === false && e.k === 'basla') return; if (!e.eski || ac === undefined) send(main(), e); if (e.k === 'harita' || e.k === 'yer') send(ust, e);
+      if (s.ust && s.oto && e.k === 'basla') ustAc(); if (s.ust && s.oto && e.k === 'bitti') ustKapat();
+    });
+  };
+  const state = () => ({ ...s, dir: dir(), kot });
+  ipcMain.handle('oyun', async (e, op, o) => {
+    if (!fromUs(e)) return null;
+    if (op === 'durum' && !dir()) bul = await oyun.find();
+    if (op === 'durum' && main() && e.sender === main().webContents && !verdi) { verdi = true; if (map) setTimeout(() => send(main(), map), 800); }
+    if (op === 'ayar' && o && typeof o === 'object') { for (const k of ['acik', 'ust', 'oto', 'fiyat', 'otofiyat']) if (typeof o[k] === 'boolean') s[k] = o[k]; if (o.saydam >= 30 && o.saydam <= 100) s.saydam = o.saydam; if (o.kis) for (const k in DEF.kis) if (typeof o.kis[k] === 'string' && /^[\w+]{1,30}$/.test(o.kis[k])) s.kis[k] = o.kis[k]; yaz(); kur(o.ust === true || o.acik === true); }
+    if (op === 'sec') { const d = await dialog.showOpenDialog(main(), { title: 'Oyunun Logs klasörünü seç', properties: ['openDirectory'], defaultPath: dir() || undefined }); const p = d.filePaths && d.filePaths[0]; if (p) { s.dir = [p, path.join(p, 'build', 'Logs'), path.join(p, 'Logs')].find(x => oyun.folders(x).length) || ''; yaz(); kur(true); } }
+    if (op === 'gecmis') { if (!dir()) return { hata: 1 }; try { return await oyun.past(dir()); } catch (x) { return { hata: 1 }; } }
+    return state();
+  });
+  (async () => { if (!dir()) bul = await oyun.find(); kur(); setTimeout(() => { if (s.ust && !ust) ustAc(true); }, 4000); })();
+  app.on('will-quit', () => globalShortcut.unregisterAll());
+  return { kapat: () => { for (const w of [ust, fy]) if (w && !w.isDestroyed()) w.destroy(); if (stop) stop(); } };
+};

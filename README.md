@@ -13,7 +13,7 @@ Program imzalı olmadığı için Windows “Bilgisayarınızı korudu” diyebi
 - `surum.json`: en yeni sürümün adı ve doğrulama kodu
 - `*.raid`: güncelleme paketi
 - `veri/`: tarkov.dev’den her gün yenilenen oyun verisi
-- `program/`: ilk kurulumdan sonra değişen program dosyaları
+- `program/`: ilk kurulumdan sonra değişen program dosyaları (`cekirdek/` Windows tarafıdır)
 - `araclar/`: günlük güncellemeyi yapan betik
 
 Hayran yapımıdır, Battlestate Games ile ilgisi yoktur. Ticari değildir.

@@ -1,1 +1,1 @@
-1.6.0 kurulumuyla: oyun üstü pencere oyunu arkaya atmıyor
+1.7.0 kurulumundan sonra program tümüyle kendiliğinden güncellenir
