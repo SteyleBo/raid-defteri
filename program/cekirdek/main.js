@@ -17,6 +17,17 @@ const stateFile = () => path.join(app.getPath('userData'), 'pencere.json');
 const gec = () => { if (!win) return; if (boot.degisti()) { boot.yeniden(); return; } up.use(); win.webContents.reloadIgnoringCache(); };
 const sor = async s => { if (!win) return; const a = await dialog.showMessageBox(win, { type: 'info', title: 'Raid Defteri', message: `Yeni sürüm indi: ${s.surum}`, detail: boot.degisti() ? 'Şimdi geçersen program kapanıp kendisi açılır. İlerlemen silinmez.' : 'Şimdi geçmek bir saniye sürer. İlerlemen silinmez.', buttons: ['Şimdi geç', 'Sonraki açılışta'], cancelId: 1 }); if (a.response === 0) gec(); };
 const simge = () => { const f = up.file('/logo.png'); return f && fss.existsSync(f) ? f : boot.icon; };
+// Windows görev çubuğu simgeyi kısayoldan alır. Logo değişince programın kendi kısayollarındaki simge de yenilenir.
+const ico = L => { const P = L.map(([n, b]) => b), h = Buffer.alloc(6 + 16 * L.length); h.writeUInt16LE(1, 2); h.writeUInt16LE(L.length, 4); let o = h.length; L.forEach(([n, b], i) => { const k = 6 + 16 * i; h[k] = h[k + 1] = n > 255 ? 0 : n; h.writeUInt16LE(1, k + 4); h.writeUInt16LE(32, k + 6); h.writeUInt32LE(b.length, k + 8); h.writeUInt32LE(o, k + 12); o += b.length; }); return Buffer.concat([h, ...P]); };
+const kisayol = () => {
+  try {
+    const B = up.file('/logo.png'), K = up.file('/logo-k.png'); if (!B || !K || !fss.existsSync(B) || !fss.existsSync(K)) return; const { nativeImage } = require('electron'), b = nativeImage.createFromPath(B), k = nativeImage.createFromPath(K);
+    const d = ico([...[16, 20, 24].map(n => [n, k.resize({ width: n, height: n, quality: 'best' }).toPNG()]), ...[32, 40, 48, 64, 128].map(n => [n, b.resize({ width: n, height: n, quality: 'best' }).toPNG()]), [256, b.resize({ width: 256, height: 256 }).toPNG()]]), f = path.join(app.getPath('userData'), 'logo-' + require('crypto').createHash('sha256').update(d).digest('hex').slice(0, 8) + '.ico');
+    if (process.platform !== 'win32') { if (process.env.RD_ICO) fss.writeFileSync(process.env.RD_ICO, d); return; }
+    if (!fss.existsSync(f)) fss.writeFileSync(f, d); const A = app.getPath('appData');
+    for (const y of [app.getPath('desktop'), path.join(A, 'Microsoft', 'Windows', 'Start Menu', 'Programs'), path.join(A, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) { const l = path.join(y, 'Raid Defteri.lnk'); try { if (!fss.existsSync(l)) continue; const o = shell.readShortcutLink(l); if (path.resolve(o.target).toLowerCase() !== process.execPath.toLowerCase() || o.icon === f) continue; shell.writeShortcutLink(l, 'update', { target: o.target, icon: f, iconIndex: 0, appUserModelId: 'com.raiddefteri.app' }); } catch (e) {} }
+  } catch (e) {}
+};
 const create = () => {
   let s = {}; try { s = JSON.parse(fss.readFileSync(stateFile(), 'utf8')); } catch (e) {}
   win = new BrowserWindow({ width: Math.max(800, s.width || 1360), height: Math.max(560, s.height || 860), minWidth: 420, minHeight: 560, title: 'Raid Defteri', icon: simge(), backgroundColor: '#1c69ab', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') } });
@@ -60,7 +71,7 @@ else {
         return new Response(await fs.readFile(f), { headers: { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' } });
       } catch (e) { return new Response('', { status: 404 }); }
     });
-    create();
+    create(); setTimeout(kisayol, 3000);
     oy = require('./pencere')({ main: () => win, fromUs, origin: ORIGIN });
     const auto = async () => { if (!up.source()) return; const s = await up.check(get); if (s.yeni) sor(s); };
     setTimeout(auto, 5000); setInterval(auto, 6 * 3600 * 1000);
