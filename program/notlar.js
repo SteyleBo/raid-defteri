@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.8.4', '2027-01-01', ['Gunsmith oyundaki modlama ekranı gibi: silah ortada, parçalar etrafında', 'Parçaya tıklayınca satan tüccar ve seviyesi, açan görev, görev ödülü, takas ya da üretim yazıyor'], ['Gunsmith now looks like the modding screen in the game: the gun in the middle, parts around it', 'Click a part to see the trader and level, the task that unlocks it, task rewards, barters and crafts']],
   ['1.8.2', '2027-01-01', ['Programın logosu var artık'], ['The program has its own logo now']],
   ['1.8.1', '2027-01-01', ['Yeni görünüm: oyunun kendi menüsü gibi', 'Gunsmith sekmesi: her silah görevi için şartları tutturan en ucuz kurulum, parçaların yeri ve satan tüccar', 'Fiyat kartında eşyanın hangi görev ya da hideout için lazım olduğu ve FIR gerekip gerekmediği yazıyor'], ['New look, like the game’s own menus', 'Gunsmith tab: the cheapest build that meets each gun task, where every part goes and who sells it', 'The price card says which task or hideout level an item is for and whether it must be FIR']],
   ['1.7.6', '2027-01-01', ['Fiyat kartı artık fareyi hafif oynatınca gidip gelmiyor, eşyanın üstünde olduğun sürece duruyor', 'Oyun üstü pencerede görev ayrıntısı listenin altında sabit duruyor, liste kaymıyor'], ['The price card no longer flickers when the mouse moves a little; it stays while you are on the item', 'In the window over the game, task details stay below the list and the list no longer jumps']],

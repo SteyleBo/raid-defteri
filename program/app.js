@@ -773,21 +773,52 @@ const yuvaTr = s => { const k = s.replace(/^mod_/, '').replace(/_?\d+$/, ''); re
 const SART = { ergonomics: 'Ergonomi', recoil: 'Geri tepme (toplam)', weight: 'Ağırlık', magazineCapacity: 'Şarjör', effectiveDistance: 'Nişan mesafesi', width: 'En', height: 'Boy', durability: 'Dayanıklılık' }, BIRIM = { weight: ' kg', effectiveDistance: ' m', width: ' kare', height: ' kare', magazineCapacity: ' mermi' }, TUR = { silencer: 'susturucu', 'comb-tact-device': 'fener ya da lazer', foregrip: 'ön kabza' };
 const gsAd = i => { const n = GS.n[i]; return n ? (IN ? n[0] : n[1] || n[0]) : '?'; };
 const gsIc = i => { const n = GS.i[i]; return n == null ? `<span class="ic" aria-hidden="true" style="background-image:none">${esc((GS.n[i] || [])[2] || '').slice(0, 5)}</span>` : `<span class="ic" aria-hidden="true" style="background-image:url(gicons.webp);background-size:2000% ${GS.r * 100}%;background-position:${n % 20 * 100 / 19}% ${Math.floor(n / 20) * 100 / Math.max(1, GS.r - 1)}%"></span>`; };
-const gsAl = i => { const x = MK && MK.items[MI[i]]; return x ? buysOf(x).slice().sort((a, b) => a[3] - b[3] || a[2] - b[2])[0] : null; };
-const gsKur = g => {
-  const st = me(), AL = st.gs || {}, der = {}, w = g.w;
-  const sart = Object.entries(g.a).sort((a, b) => (a[0] === 'durability') - (b[0] === 'durability')).map(([k, [op, v]]) => { const s = g.s && g.s[k]; return `<tr><th scope="row">${SART[k] || k}</th><td>${op === '>=' ? 'en az' : 'en çok'} ${nf(v)}${BIRIM[k] || ''}</td><td class="${k === 'durability' ? 'mut' : 'ok'}">${k === 'durability' ? 'hasarsız silah kullan' : s == null ? '' : `✓ ${nf(s)}${BIRIM[k] || ''}`}</td></tr>`; }).join('') + g.k.map(k => `<tr><th scope="row">Takılı olmalı</th><td>${TUR[k] || esc(k)}</td><td class="ok">${g.p ? '✓' : ''}</td></tr>`).join('');
-  if (!g.p) return `<section class="gk"><h3>${esc(gsAd(w))}</h3><div class="scroll"><table class="sr">${sart}</table></div><p class="hot">Bu silah için şartları sağlayan bir kurulum hesaplanamadı. Zorunlu parçalar: ${g.c.map(i => esc(gsAd(i))).join(', ') || 'yok'}.</p></section>`;
-  let top = 0, kac = 0, kalan = 0;
-  const sat = g.p.map(([i, a, s, b]) => {
-    der[i] = a ? (der[a] || 0) + 1 : 0; const q = b ? null : gsAl(i), k = g.o + i, on = !!AL[k]; if (!b) { kac++; if (!on) kalan++; if (q) top += q[2]; }
-    return `<li class="gp2${on || b ? ' var' : ''}" style="--d:${Math.min(4, der[i])}">${b ? '<span class="bos"></span>' : `<input type="checkbox" data-a="gal" data-k="${k}"${on ? ' checked' : ''} aria-label="${esc(gsAd(i))} aldım">`}${gsIc(i)}<div><small>${yuvaAd(s)}${a ? ` <span>(${esc((GS.n[a] || [])[2] || gsAd(a))} üstüne)</span>` : ''}</small><b>${esc(gsAd(i))}</b>${g.c.includes(i) ? ' <span class="tag h">görev istiyor</span>' : ''}</div><div class="kay">${b ? '<span class="mut">silahla gelir</span>' : q ? `<b>${esc(D.traders[q[0]])} ${q[1]}</b><span>${nf(q[2])} ₽${q[3] ? ', görevle açılır' : ''}</span>` : `<span class="hot">tüccarda yok</span>${MK && MI[i] != null ? `<button class="lk sm" data-a="gner" data-k="${k}">Nereden bulurum?</button>` : ''}`}</div>${ui.gn === k && MK ? `<div class="ner">${whereHtml(i)}</div>` : ''}</li>`;
-  }).join('');
-  return `<section class="gk"><div class="gb">${gsIc(w)}<div><h3>${esc(gsAd(w))}</h3><p class="mut">${g.b ? `Silah: ${g.b.map(b => `${esc(D.traders[b[0]])} ${b[1]}, ${nf(b[2])} ₽${b[3] ? ' (görevle açılır)' : ''}`).join(' ya da ')}` : 'Silahı tüccar satmıyor; takas, flea ya da raidden bul.'}</p></div></div>
-  <div class="scroll"><table class="sr">${sart}</table></div>
-  <div class="row gt"><b>${kac} parça alınacak</b>${kalan < kac ? `<span class="ok">${kac - kalan} tanesi sende</span>` : ''}<span class="mut">tüccardan yaklaşık ${nf(top)} ₽, silah hariç</span></div>
-  <ul class="gu">${sat}</ul>${(g.x || []).length ? `<p class="mut">Hazır silahtan çıkar: ${g.x.map(i => esc(gsAd(i))).join(', ')}.</p>` : ''}</section>`;
+const gsAcik = id => !!me().done[id];
+// Parçanın kaynakları: tüccar, görevle açılan tüccar, görev ödülü, takas, üretim
+const gsKay = i => {
+  const k = GS.k[i] || {}, a = k.a || [], od = D.tasks.filter(t => tasks().includes(t) && (t.rw || []).some(r => r[0] === i)), t = k.t || [], u = k.u || [], ac = a.find(q => !q[3]) || a.find(q => gsAcik(q[3])) || a[0];
+  return { a, t, u, od, tur: ac ? (ac[3] && !gsAcik(ac[3]) ? 'gorev' : 'tuc') : od.length ? 'odul' : t.length ? 'takas' : u.length ? 'uretim' : 'raid', en: ac || (t.length ? t[0] : null) };
 };
+const gsYuz = (t, b = 28) => { const n = GS.tu.indexOf(t); return n < 0 ? '' : `<i class="yz" aria-hidden="true" style="width:${b}px;height:${b}px;background-size:${GS.tu.length * 100}% 100%;background-position:${n * 100 / (GS.tu.length - 1)}% 0"></i>`; };
+const gsGor = id => { const t = tById(id) || D.tasks.find(t => t.id === id); return t ? `<button class="lk" data-a="gt" data-k="${id}">${esc(t.n)}</button>${me().done[id] ? ' <span class="ok">✓</span>' : ''}` : 'bir görev'; };
+// Yuvanın silah resmindeki yeri (yüzde) ve gözün üstte mi altta mı duracağı
+const YER = { muzzle: [6, 37, 0], barrel: [14, 37, 0], gas_block: [22, 35, 0], sight_front: [20, 31, 0], handguard: [31, 37, 0], mount: [40, 33, 0], scope: [51, 30, 0], reciever: [50, 36, 0], sight_rear: [56, 31, 0], charge: [61, 35, 0], pistol_slide: [46, 34, 0], foregrip: [30, 43, 1], tactical: [24, 40, 1], bipod: [18, 42, 1], launcher: [30, 44, 1], magazine: [51, 54, 1], trigger: [59, 45, 1], hammer: [66, 38, 1], catch: [60, 39, 1], pistol_grip: [66, 50, 1], stock: [86, 41, 1] };
+const YERT = { muzzle: [20, 22, 0], barrel: [27, 23, 0], sight_front: [24, 18, 0], pistol_slide: [48, 21, 0], reciever: [48, 21, 0], sight_rear: [72, 19, 0], scope: [58, 18, 0], mount: [45, 26, 0], tactical: [32, 32, 1], trigger: [48, 38, 1], magazine: [68, 74, 1], pistol_grip: [70, 52, 1], hammer: [78, 25, 1], catch: [60, 28, 1], stock: [74, 60, 1] };
+const yuvaK = s => { const k = s.replace(/^mod_/, '').replace(/_?\d+$/, ''); return YER[k] ? k : /^sight/.test(k) ? 'sight_rear' : /^tactical/.test(k) ? 'tactical' : /^stock/.test(k) ? 'stock' : /^scope/.test(k) ? 'scope' : 'mount'; };
+const gsDet = (g, [i, a, s, b]) => {
+  const K = gsKay(i), k = g.o + i, on = !!(me().gs || {})[k], ge = L => L.map(([en, tr, c, alet]) => `${esc(IN ? en : tr || en)} ×${nf(Math.ceil(c))}${alet ? (IN ? ' (tool, kept)' : ' (alet, harcanmaz)') : ''}`).join(', '), P = [];
+  if (b) P.push(`<li><b>Silahla birlikte gelir</b><span>Hazır silahı alırsan ayrıca aramana gerek yok.</span></li>`);
+  K.a.slice(0, 3).forEach(q => P.push(`<li>${gsYuz(q[0], 40)}<div><b>${esc(D.traders[q[0]])}, ${IN ? 'loyalty' : 'sadakat'} ${q[1]}</b><span>${nf(q[2])} ₽</span>${q[3] ? `<span>${gsAcik(q[3]) ? 'Açan görev:' : '<em>Önce bu görevi bitir:</em>'} ${gsGor(q[3])}</span>` : ''}</div></li>`));
+  K.od.slice(0, 3).forEach(t => P.push(`<li>${gsYuz(t.t, 40)}<div><b>Görev ödülü</b><span>${gsGor(t.id)}</span></div></li>`));
+  K.t.slice(0, 2).forEach(q => P.push(`<li>${gsYuz(q[0], 40)}<div><b>${IN ? 'Barter' : 'Takas'}: ${esc(D.traders[q[0]])}, ${IN ? 'loyalty' : 'sadakat'} ${q[1]}</b><span>${ge(q[3])}</span>${q[2] ? `<span>${gsAcik(q[2]) ? 'Açan görev:' : '<em>Önce bu görevi bitir:</em>'} ${gsGor(q[2])}</span>` : ''}</div></li>`));
+  K.u.slice(0, 1).forEach(q => P.push(`<li><div><b>${IN ? 'Craft' : 'Üretim'}: ${esc(STN[q[0]] ? STN[q[0]].n : '')} ${q[1]}</b><span>${ge(q[3])}</span>${q[2] ? `<span>${gsAcik(q[2]) ? 'Açan görev:' : '<em>Önce bu görevi bitir:</em>'} ${gsGor(q[2])}</span>` : ''}</div></li>`));
+  const x = MK && MK.items[MI[i]]; if (x && fleaOf(x)) P.push(`<li><div><b>Flea Market</b><span>${nf(fleaOf(x))} ₽</span></div></li>`);
+  if (!P.length) P.push('<li><div><b>Satan ya da veren yok</b><span>Raidde, silahların üstünde ya da silah kutularında ara.</span></div></li>');
+  return `<div class="gdt"><div class="gdb">${gsIc(i)}<div><small>${yuvaAd(s)}${a ? ` <span>(${esc((GS.n[a] || [])[2] || gsAd(a))} üstüne)</span>` : ''}</small><h3>${esc(gsAd(i))}</h3>${g.c.includes(i) ? '<span class="tag h">görev istiyor</span>' : ''}</div>${b ? '' : `<button class="btn${on ? '' : ' p'}" data-a="gal2" data-k="${k}">${on ? 'Almadım yap' : 'Aldım'}</button>`}</div><ul class="kyn">${P.join('')}</ul></div>`;
+};
+const gsKur = g => {
+  const st = me(), AL = st.gs || {}, w = g.w, tb = g.s && g.s.width <= 2, Y = tb ? { ...YER, ...YERT } : YER;
+  const sart = Object.entries(g.a).sort((a, b) => (a[0] === 'durability') - (b[0] === 'durability')).map(([k, [op, v]]) => { const s = g.s && g.s[k]; return `<tr><th scope="row">${SART[k] || k}</th><td>${op === '>=' ? 'en az' : 'en çok'} ${nf(v)}${BIRIM[k] || ''}</td><td class="${k === 'durability' ? 'mut' : 'ok'}">${k === 'durability' ? 'hasarsız silah kullan' : s == null ? '' : `✓ ${nf(s)}${BIRIM[k] || ''}`}</td></tr>`; }).join('') + g.k.map(k => `<tr><th scope="row">Takılı olmalı</th><td>${TUR[k] || esc(k)}</td><td class="ok">${g.p ? '✓' : ''}</td></tr>`).join('');
+  const bas = `<div><h3>${esc(gsAd(w))}</h3>${g.b ? g.b.slice(0, 1).map(b => `<p class="sah">${gsYuz(b[0])}<span>Silahı satan: <b>${esc(D.traders[b[0]])} ${b[1]}</b>, ${nf(b[2])} ₽</span></p>${b[3] ? `<p>${gsAcik(b[3]) ? 'Açan görev:' : 'Önce bu görevi bitir:'} ${gsGor(b[3])}</p>` : ''}`).join('') : '<p class="mut">Silahı tüccar satmıyor; takas, flea ya da raidden bul.</p>'}`;
+  if (!g.p) return `<section class="gk">${bas}</div><div class="scroll"><table class="sr">${sart}</table></div><p class="hot">Bu silah için şartları sağlayan bir kurulum hesaplanamadı. Zorunlu parçalar: ${g.c.map(i => esc(gsAd(i))).join(', ') || 'yok'}.</p></section>`;
+  let top = 0, kac = 0, var_ = 0; const TL = {}, GR = new Set(), HU = [[], []];
+  const goz = g.p.map((p, n) => { const [i, a, s, b] = p, K = b ? null : gsKay(i), on = !!AL[g.o + i], y = Y[yuvaK(s)]; if (!b) { kac++; if (on) var_++; else if (K.en && K.tur !== 'odul') { const q = K.en; TL[q[0]] = Math.max(TL[q[0]] || 0, q[1]); if (K.tur === 'gorev') GR.add(q[3]); if (K.tur === 'tuc' || K.tur === 'gorev') top += q[2]; if (K.tur === 'takas' && q[2] && !gsAcik(q[2])) GR.add(q[2]); } } return { p, n, K, on, y, i, b, s }; });
+  if (g.b) TL[g.b[0][0]] = Math.max(TL[g.b[0][0]] || 0, g.b[0][1]);
+  goz.slice().sort((a, b) => a.y[0] - b.y[0]).forEach(z => HU[z.y[2]].push(z)); while (HU[0].length > HU[1].length + 3) { const h = HU[0].findIndex(z => yuvaK(z.s) === 'handguard' || yuvaK(z.s) === 'barrel'), z = HU[0].splice(h < 0 ? 0 : h, 1)[0]; HU[1].push(z); HU[1].sort((a, b) => a.y[0] - b.y[0]); }
+  const sec = goz.find(z => g.o + z.i === ui.gz) || goz.find(z => !z.b && !z.on) || goz[0];
+  const hucre = z => { const et = z.b ? '<small class="eg">silahla</small>' : z.on ? '<small class="eg ok2">✓ sende</small>' : z.K.en && z.K.tur !== 'odul' ? `<span class="et">${gsYuz(z.K.en[0], 22)}<b>${z.K.en[1]}</b>${z.K.tur === 'takas' ? '<em>takas</em>' : z.K.tur === 'gorev' ? '<em class="kr">görev</em>' : ''}</span>` : `<small class="eg kr">${z.K.tur === 'odul' ? 'görev ödülü' : z.K.tur === 'uretim' ? 'üretim' : 'raidde bul'}</small>`;
+    return `<button class="gz${z.b ? ' haz' : ''}${z.on ? ' var' : ''}${g.c.includes(z.i) ? ' zor' : ''}" data-a="gsz" data-k="${g.o + z.i}" data-x="${z.y[0]}" data-y="${z.y[1]}" aria-pressed="${z === sec}" title="${esc(gsAd(z.i))}"><s>${esc((GS.n[z.i] || [])[2] || '')}</s>${gsIc(z.i)}${et}</button>`; };
+  return `<section class="gk"><div class="gust">${bas}${Object.keys(TL).length ? `<p class="mut" style="margin-top:12px">Gereken tüccar seviyeleri</p><div class="tls">${Object.entries(TL).map(([t, n]) => `<span>${gsYuz(t, 34)}<b>${esc(D.traders[t])} ${n}</b></span>`).join('')}</div>` : ''}${GR.size ? `<p class="mut" style="margin-top:10px">Önce bitmesi gereken görevler</p><p>${[...GR].map(gsGor).join(', ')}</p>` : ''}</div><div class="scroll"><table class="sr">${sart}</table></div></div>
+  <div class="tzg" data-o="${g.o}"><svg aria-hidden="true"></svg><div class="hst">${HU[0].map(hucre).join('')}</div>${GS.sl[w] ? `<img src="silah/${w}.webp" width="512" height="350" alt="${esc(gsAd(w))}" onload="this.closest('.tzg')&&dispatchEvent(new Event('resize'))">` : ''}<div class="hst">${HU[1].map(hucre).join('')}</div></div>
+  <p class="row gt"><b>${kac} parça alınacak</b>${var_ ? `<span class="ok">${var_} tanesi sende</span>` : ''}<span class="mut">kalanlar tüccardan yaklaşık ${nf(top)} ₽, silah hariç</span></p>${gsDet(g, sec.p)}
+  ${(g.x || []).length ? `<p class="mut" style="margin-top:10px">Hazır silahtan çıkar: ${g.x.map(i => esc(gsAd(i))).join(', ')}.</p>` : ''}</section>`;
+};
+// Gözlerden silahın üstündeki yerlerine çizgi
+const gsCiz = () => document.querySelectorAll('.tzg').forEach(t => {
+  const s = t.querySelector('svg'), m = t.querySelector('img'), b = t.getBoundingClientRect(); if (!m) return; const r = m.getBoundingClientRect(); s.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`);
+  s.innerHTML = [...t.querySelectorAll('.gz')].map(e => { const q = e.getBoundingClientRect(), us = q.top < r.top + r.height / 2, x = q.left + q.width / 2 - b.left, y = (us ? q.bottom : q.top) - b.top, X = r.left - b.left + r.width * e.dataset.x / 100, Y = r.top - b.top + r.height * e.dataset.y / 100, k = y + (us ? 12 : -12), on = e.getAttribute('aria-pressed') === 'true'; return `<path d="M${x} ${y}V${k}L${X} ${Y}"${on ? ' class="on"' : e.classList.contains('haz') ? ' class="haz"' : ''}/><circle cx="${X}" cy="${Y}" r="${on ? 5 : 3}"${on ? ' class="on"' : ''}/>`; }).join('');
+});
+addEventListener('resize', () => { if (tab === 'gunsmith') gsCiz(); });
 function vGunsmith() {
   if (!GS) { $('#main').innerHTML = `<p>${gsErr ? 'Gunsmith verisi yüklenemedi. Sayfayı yenile.' : 'Yükleniyor…'}</p>`; if (!gsErr) fetch('gunsmith.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { GS = j; }).catch(() => { gsErr = true; }).finally(() => { if (tab === 'gunsmith') vGunsmith(); }); return; }
   const st = me(), T = {}; GS.g.forEach(g => (T[g.t] ??= []).push(g));
@@ -795,12 +826,12 @@ function vGunsmith() {
   if (!L.length) { $('#main').innerHTML = '<p>Bu modda Gunsmith görevi yok.</p>'; return; }
   const t = L.find(t => t.id === ui.gu) || L[0], old = $('.gl'), y = old ? old.scrollTop : 0, B = ['Elindeki görevler', 'Diğerleri', 'Bitenler'];
   $('#main').innerHTML = `<div class="gv"><div class="gl" tabindex="0" aria-label="Gunsmith görevleri">${B.map((b, n) => { const Q = L.filter(t => sr(t) === n); return Q.length ? `<h4>${b} <span class="cnt">${Q.length}</span></h4>${Q.map(q => `<button data-a="gusec" data-k="${q.id}" aria-pressed="${q === t}"><span>${esc(q.n)}</span><small>${n === 2 ? '✓' : T[q.id].map(g => esc((GS.n[g.w] || [])[2] || '')).join(', ')}</small></button>`).join('')}` : ''; }).join('')}</div>
-  <section class="gd2"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(t.n)}</h2><button class="btn" data-a="gt" data-k="${t.id}">Göreve git</button></div><p class="mut" style="margin:4px 0 14px">${esc(D.traders[t.t])}, Sv ${t.l || 1}. Şartları sağlayan en ucuz kurulum, oyunun güncel verisinden hesaplanır. Parçaları yazdığı yere tak.</p>${T[t.id].map(gsKur).join('')}</section></div>`;
-  const nl = $('.gl'); if (nl) nl.scrollTop = y;
+  <section class="gd2"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(t.n)}</h2><button class="btn" data-a="gt" data-k="${t.id}">Göreve git</button></div><p class="mut" style="margin:4px 0 14px">${esc(D.traders[t.t])}, Sv ${t.l || 1}. Şartları sağlayan en ucuz kurulum, oyunun güncel verisinden hesaplanır. Bir parçaya tıkla, nereden bulacağın altta yazar.</p>${T[t.id].map(gsKur).join('')}</section></div>`;
+  const nl = $('.gl'); if (nl) nl.scrollTop = y; gsCiz();
 }
 Object.assign(A, {
   gusec: k => { ui.gu = k; ui.gn = ''; saveUi(); vGunsmith(); if (innerWidth < 900) $('.gd2').scrollIntoView({ block: 'start' }); },
-  gal: (k, e) => { const st = me(); st.gs ??= {}; if (e.checked) st.gs[k] = 1; else delete st.gs[k]; save(); keepScroll(vGunsmith); }, gner: k => { ui.gn = ui.gn === k ? '' : k; keepScroll(vGunsmith); }
+  gsz: k => { ui.gz = k; keepScroll(vGunsmith); }, gal2: k => { const st = me(); st.gs ??= {}; if (st.gs[k]) delete st.gs[k]; else { st.gs[k] = 1; ui.gz = ''; } save(); keepScroll(vGunsmith); }
 });
 
 /* ---------- başlangıç ---------- */
