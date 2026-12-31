@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.9.3', '2027-01-01', ['Eşyayı hangi yer için topladığını tikleyebilirsin: “Illumination 3 ×12” gibi. O kadarı ayrılır, kalan eksik sayısı düşer', 'Hideout kartlarında da malzemenin sayısına basınca toplandı olur'], ['Tick what you collected an item for, such as “Illumination 3 ×12”. That many are set aside and the missing count goes down', 'On hideout cards, click the count of a material to mark it as collected']],
   ['1.9.2', '2027-01-01', ['Takım eşitlemesi: bir kere kur, arkadaşlarının ilerlemesi kendiliğinden gelsin; kod atmaya gerek yok', 'Görev çubuğundaki eski simge yenileniyor'], ['Team sync: set it up once and your friends’ progress arrives by itself, no more codes', 'The old taskbar icon is refreshed']],
   ['1.9.1', '2027-01-01', ['Hideout’ta para resimleri görünüyor', 'Görev çubuğu ve masaüstü simgesi yeni logoya kendiliğinden geçiyor'], ['Money pictures now show in the hideout', 'The taskbar and desktop icon switch to the new logo by themselves']],
   ['1.8.4', '2027-01-01', ['Gunsmith oyundaki modlama ekranı gibi: silah ortada, parçalar etrafında', 'Parçaya tıklayınca satan tüccar ve seviyesi, açan görev, görev ödülü, takas ya da üretim yazıyor'], ['Gunsmith now looks like the modding screen in the game: the gun in the middle, parts around it', 'Click a part to see the trader and level, the task that unlocks it, task rewards, barters and crafts']],
