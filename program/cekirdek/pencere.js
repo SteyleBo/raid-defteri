@@ -17,28 +17,31 @@ module.exports = ({ main, fromUs, origin }) => {
     hazirU = false;
     const a = screen.getPrimaryDisplay().workArea, y = s.yer && screen.getAllDisplays().some(d => s.yer.x < d.bounds.x + d.bounds.width - 60 && s.yer.x + s.yer.width > d.bounds.x + 60 && s.yer.y >= d.bounds.y - 20 && s.yer.y < d.bounds.y + d.bounds.height - 60) ? s.yer : { width: 440, height: 560, x: a.x + a.width - 460, y: a.y + 60 };
     ust = new BrowserWindow({ ...y, minWidth: 280, minHeight: 300, frame: false, transparent: true, resizable: true, skipTaskbar: true, focusable: false, show: false, hasShadow: false, fullscreenable: false, maximizable: false, title: 'Raid Defteri', webPreferences: web });
-    kilit(ust); ust.setIgnoreMouseEvents(true); ust.setOpacity(s.saydam / 100); tut = false;
+    kilit(ust); tikli = false; ust.setIgnoreMouseEvents(true); ust.setOpacity(s.saydam / 100); tut = false;
     const kay = () => { if (ust && !ust.isDestroyed()) { s.yer = ust.getBounds(); yaz(); } }; ust.on('moved', kay); ust.on('resized', kay); ust.on('closed', () => { ust = null; goster = false; });
     ust.webContents.on('did-finish-load', () => { if (map) send(ust, map); }); ust.loadURL(origin + '/index.html?ust=1#raid'); ust.once('ready-to-show', () => { hazirU = true; if (ust && !ust.isDestroyed() && goster) ust.showInactive(); });
   };
   // Fare pencerenin üstündeyse yerini sayfaya söyler. Kanca kullanmaz, fare oyunda kalır.
   let fe = '';
   setInterval(() => {
-    if (!ust || ust.isDestroyed() || !ust.isVisible() || tut) { fe = ''; return; }
+    if (!ust || ust.isDestroyed() || !ust.isVisible() || tut) { fe = ''; tikAyar(false); return; }
     const c = screen.getCursorScreenPoint(), b = ust.getBounds(), ic = c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height, n = ic ? (c.x - b.x) + ',' + (c.y - b.y) : '';
-    if (n !== fe) { fe = n; send(ust, { k: 'fare', v: ic ? { x: c.x - b.x, y: c.y - b.y } : null }); }
+    if (n !== fe) { fe = n; if (!ic) tikAyar(false); send(ust, { k: 'fare', v: ic ? { x: c.x - b.x, y: c.y - b.y } : null }); }
   }, 100);
   // setFocusable/focus kullanma: Windows'ta görünür pencerenin odağını bırakması oyunu arkaya atar
   const birak = () => { if (ust && !ust.isDestroyed()) { if (tut) { ust.setIgnoreMouseEvents(true); send(ust, { k: 'tut', v: false }); } } tut = false; };
   const ustKapat = () => { goster = false; birak(); if (ust && !ust.isDestroyed()) ust.hide(); };
   const kisUst = () => { if (ust && !ust.isDestroyed() && ust.isVisible()) ustKapat(); else ustAc(); };
-  const kisTut = () => { if (!ust || ust.isDestroyed() || !ust.isVisible()) ustAc(); if (tut) { birak(); return; } tut = true; ust.setIgnoreMouseEvents(false); send(ust, { k: 'tut', v: true }); };
+  const kisTut = () => { if (!ust || ust.isDestroyed() || !ust.isVisible()) ustAc(); if (tut) { birak(); return; } tikli = false; tut = true; ust.setIgnoreMouseEvents(false); send(ust, { k: 'tut', v: true }); };
   // Fiyat kartı
   const kart = (v, p) => {
     const go = () => { const d = screen.getDisplayNearestPoint(p).workArea; fy.setPosition(Math.round(Math.min(p.x + 24, d.x + d.width - 350)), Math.round(p.y > d.y + 210 ? p.y - 190 : p.y + 40)); fy.showInactive(); send(fy, { k: 'fiyat', v }); clearTimeout(ft); ft = setTimeout(() => { if (fy && !fy.isDestroyed()) fy.hide(); }, v.bekle ? 20000 : 6000); };
     if (fy && !fy.isDestroyed()) { go(); return; }
     fy = new BrowserWindow({ width: 345, height: 180, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: web }); kilit(fy); fy.setIgnoreMouseEvents(true); fy.on('closed', () => { fy = null; }); fy.webContents.once('did-finish-load', go); fy.loadURL(origin + '/fiyat.html');
   };
+  // Fare pencerede tıklanacak bir yerin üstündeyse tıklamayı pencere alır, çekilince yine oyun
+  let tikli = false; const tikAyar = v => { if (tikli === v || tut || !ust || ust.isDestroyed()) return; tikli = v; ust.setIgnoreMouseEvents(!v); };
+  ipcMain.on('oyun-tik', (e, v) => { if (fromUs(e) && ust && !ust.isDestroyed() && e.sender === ust.webContents) tikAyar(!!v && ust.isVisible() && !!fe); });
   let verdi = false, kp = null, ok = false, kt = 0, bt = 0, sonImg = null;
   // Son denemeler yalnız bu bilgisayarda durur; sorun çıkınca bakmak için
   const kf = path.join(app.getPath('userData'), 'fiyat-kayit.json'); let KY = []; try { KY = JSON.parse(fs.readFileSync(kf, 'utf8')); if (!Array.isArray(KY)) KY = []; } catch (e) {}
