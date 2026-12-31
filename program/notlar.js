@@ -1,0 +1,9 @@
+'use strict';
+// Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
+const NOTLAR = [
+  ['1.2.2', '2026-12-31', ['Fiyat okuma envanterdeki kısa adları da tanıyor; tam adın çıkmasını beklemen gerekmiyor', 'Kısayollar kapalıysa Oyun sekmesi bunu söylüyor ve tek tuşla açıyor', 'Güncelleme ayrı sekme oldu, yama notları eklendi'], ['Price reading also recognizes the short names in your inventory, no need to wait for the full name', 'The Game tab tells you when shortcuts are off and turns them on with one button', 'Updates have their own tab with patch notes']],
+  ['1.2.1', '2026-12-31', ['Ana görevler sadeleşti: tek bölüm ve “Şimdi yap” adımı', 'Oyun sekmesi: geçmiş görevleri aktarma, kayıtları izleme, şeffaf harita penceresi, ekrandan fiyat okuma (1.2.0 kurulumu gerekir)'], ['Simpler Story tab: one chapter with a “Do this now” step', 'Game tab: import past tasks, watch the logs, transparent map window, prices from the screen (needs the 1.2.0 installer)']],
+  ['1.1.7', '2026-12-31', ['Malzemeler’e anahtarlar ve hikâye eşyaları eklendi', 'Dört sonun adımları, 45 delil ve yan hikâyelerin başlama yerleri', 'Tüccar fiyatları “Satış” diye yazıyor'], ['Keys and story items added to Items needed', 'Steps for all four endings, 45 pieces of evidence and where side stories start', 'Trader prices are labeled “Sell to”']],
+  ['1.1.5', '2026-12-31', ['Kendiliğinden eski sürüme dönme hatası düzeltildi', 'Pazarda canlı fiyat ve en ucuz ilan'], ['Fixed the program going back to an old version by itself', 'Live prices and cheapest offer in the Market']],
+  ['1.1.2', '2026-12-31', ['2D haritada loot, Scav doğuşları, mayınlar ve çıkış adları', 'Türkçe / English düğmesi', 'Oyun verisi her gün kendiliğinden yenileniyor'], ['Loot, Scav spawns, mines and extract names on the 2D map', 'Türkçe / English button', 'Game data refreshes by itself every day']]
+];

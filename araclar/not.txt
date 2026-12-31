@@ -1,1 +1,1 @@
-Ana görevler sadeleşti; yeni kurulumla oyuna bağlanma (Oyun sekmesi)
+Kısa adlardan fiyat okuma, kısayolları açma düğmesi, Güncelleme sekmesi ve yama notları
