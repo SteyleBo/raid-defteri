@@ -87,7 +87,7 @@ let tab = 'raid';
 const ui = { q: '', tr: '', mp: '', ts: 'mine', rs: '', open: {}, iq: '', is: '', ic: 'next', im: true, lim: 60, tl: 60, hf: 'next', mk: 'val', mc: '', mq: '', ms: 'slot', mine: true, cal: 'Caliber545x39', mt: '', ml: 60, d3: 0, vw: 'game', dt: 0, map: 'customs', sel: null, ly: '', lang: 'tr', lt: { gun: 1, safe: 1, med: 1, tech: 1, cache: 1, loose: 0, snp: 1, haz: 1, gunst: 1, btr: 1 }, lg: {}, on: { q: 1, pmc: 1, boss: 1, tr: 1, scav: 0, key: 0, sp: 0 } };
 try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY + '-ui')) || {}); ui.sel = null; ui.dt = 0; if (ui.ts === 'pin') ui.ts = 'mine'; } catch (e) {}
 ui.on = { q: 1, pmc: 1, boss: 1, tr: 1, un: 1, pw: 1, scav: 0, key: 0, sp: 0, ...ui.on };
-const saveUi = () => { try { localStorage.setItem(KEY + '-ui', JSON.stringify({ ...ui, sel: null, tab })); } catch (e) {} };
+const saveUi = () => { if (typeof UST !== 'undefined' && UST) return; try { localStorage.setItem(KEY + '-ui', JSON.stringify({ ...ui, sel: null, tab })); } catch (e) {} };
 const stats = () => {
   const st = me(), tl = tasks(), d = tl.filter(t => st.done[t.id]).length, lt = D.hideout.reduce((a, h) => a + h.l.length, 0), lh = D.hideout.reduce((a, h) => a + lvl(st, h), 0);
   const days = Math.max(0, Math.ceil((1814346000000 - Date.now()) / 864e5));
@@ -96,7 +96,8 @@ const stats = () => {
 };
 const nav = () => { $('#nav').innerHTML = TABS.map(([k, n]) => `<button data-a="tab" data-k="${k}"${k === tab ? ' aria-current="page"' : ''}>${n}</button>`).join(''); };
 const go = k => { T3 = null; Map3D.stop(); document.body.style.overflow = ''; tab = TABS.some(t => t[0] === k) ? k : 'raid'; nav(); render(); saveUi(); if (location.hash.slice(1) !== tab) location.hash = tab; };
-const render = () => { stats(); ({ raid: vRaid, gorev: vTasks, hikaye: vStory, esya: vItems, hideout: vHide, pazar: vMarket, sezon: vSeason, takim: vTeam })[tab](); };
+const VIEW = {};
+const render = () => { stats(); ({ ...VIEW, raid: vRaid, gorev: vTasks, hikaye: vStory, esya: vItems, hideout: vHide, pazar: vMarket, sezon: vSeason, takim: vTeam })[tab](); };
 const opt = (v, n, c) => `<option value="${esc(v)}"${v === c ? ' selected' : ''}>${esc(n)}</option>`;
 const seg = (a, list, cur) => list.map(([k, n]) => `<button class="btn" data-a="${a}" data-k="${k}" aria-pressed="${k === cur}">${n}</button>`).join('');
 
@@ -168,11 +169,20 @@ function vHide() {
 
 /* ---------- ana görevler ---------- */
 const OPT = s => /^[?~]/.test(s);
-const stepLi = (c, s, i, st, cur) => `<li><label><input type="checkbox" data-a="story" data-k="${c.k + i}"${st.story[c.k + i] ? ' checked' : ''}><span${i === cur ? ' class="hot"' : ''}>${OPT(s[0]) ? esc(s[0].slice(1)) + ` <span class="tag">${s[0][0] === '?' ? 'yoluna göre' : 'isteğe bağlı'}</span>` : esc(s[0])}${s[1] ? ` <button class="lk" style="font-size:14px" data-a="smap" data-k="${s[1]}">${esc(MN[s[1]] || '')}</button>` : ''}</span></label></li>`;
-const chOf = st => c => { const d = c.steps.filter((_, i) => st.story[c.k + i]).length, cur = c.free ? -1 : c.steps.findIndex((s, i) => !st.story[c.k + i] && !OPT(s[0])), op = ui.open['s' + c.k] ?? (c.k === 'tour'), B = STORY2.bas[c.k], X = STORY2.ek[c.k]; return `<div class="t"><div class="th"><div><button class="lk" style="font-size:19px" data-a="sopen" data-k="${c.k}" aria-expanded="${!!op}">${esc(c.n)}</button> <span class="${d === c.steps.length ? 'ok' : 'mut'}">${d}/${c.steps.length}</span><p>${esc(c.about)}</p><p class="mut">${esc(c.start)}</p>${!op && cur >= 0 && d ? `<p class="hot">Sıradaki: ${esc(c.steps[cur][0])}</p>` : ''}</div></div>${op ? `<div class="tb">${B ? `<h4>Nereden başlar${B.length > 1 ? ' (biri yeter)' : ''}</h4><ul class="pl">${B.map(b => `<li>${esc(b[0])}${b[1] ? ` <button class="lk" style="font-size:14px" data-a="smap" data-k="${b[1]}">${esc(MN[b[1]])}</button>` : ''}</li>`).join('')}</ul><h4>Adımlar</h4>` : ''}<ul>${c.steps.map((s, i) => stepLi(c, s, i, st, cur)).join('')}</ul>${X ? `<h4>İsteğe bağlı ve hazırlık</h4><ul>${X.map((s, i) => stepLi({ k: c.k + '-x' }, s, i, st, -1)).join('')}</ul>` : ''}</div>` : ''}</div>`; };
+const mapLk = k => k ? ` <button class="lk sm" data-a="smap" data-k="${k}">${esc(MN[k] || '')}</button>` : '';
+const stepLi = (id, s, st) => `<li><label><input type="checkbox" data-a="story" data-k="${id}"${st.story[id] ? ' checked' : ''}><span>${esc(s[0].replace(/^[?~]/, ''))}${OPT(s[0]) ? ` <span class="tag">${s[0][0] === '?' ? 'yoluna göre' : 'isteğe bağlı'}</span>` : ''}${mapLk(s[1])}</span></label></li>`;
+const fold = (t, n, h) => n ? `<details class="ms"><summary><b>${t}</b> <span class="cnt">${n}</span></summary><ul class="sl">${h}</ul></details>` : '';
+const HS = () => ({ ana: ['Ana hikâye', STORY.filter(c => c.main)], yan: ['Yan hikâyeler', STORY.filter(c => !c.main)], son: ['Dört son', [...STORY2.ends, STORY2.fin]], delil: ['Deliller', [STORY2.maj, STORY2.min]] });
+const chN = (c, st) => c.steps.filter((_, i) => st.story[c.k + i]).length;
 function vStory() {
-  const st = me(), ch = chOf(st);
-  $('#main').innerHTML = `<div class="two"><section><h2>Ana hikâye</h2><p class="mut" style="margin-bottom:8px">Sıra: Tour, Falling Skies, The Ticket. Üçü de her son için zorunlu.</p>${STORY.filter(c => c.main).map(ch).join('')}<h2 style="margin-top:28px">Dört son</h2><p class="mut" style="margin-bottom:8px">The Ticket’taki seçimlerine göre birini takip et. Seçimler geri alınamaz.</p>${STORY2.ends.map(ch).join('')}${ch(STORY2.fin)}</section><section><h2>Yan hikâyeler</h2><p class="mut" style="margin-bottom:8px">Haritada not, broşür ya da yer bulunca açılır. Savior sonu için gereken büyük deliller buradan çıkar.</p>${STORY.filter(c => !c.main).map(ch).join('')}<h2 style="margin-top:28px">Deliller</h2><p class="mut" style="margin-bottom:8px">Haritalarda toplanan TerraGroup delilleri.</p>${[STORY2.maj, STORY2.min].map(c => ch({ ...c, free: 1 })).join('')}</section></div><p class="mut" style="margin-top:16px">Adımlar özetlenmiştir. Kaynak: <a href="https://escapefromtarkov.fandom.com/wiki/Story_chapters">Escape from Tarkov Wiki</a> yazarları, <a href="https://www.fandom.com/licensing">CC BY-NC-SA</a>. Sezonda küçük farklar olabilir.</p>`;
+  const st = me(), G = HS(), g = G[ui.hg] ? ui.hg : 'ana', L = G[g][1], c = L.find(x => x.k === (ui.hc || {})[g]) || L.find(x => chN(x, st) < x.steps.length) || L[0];
+  const all = c.steps.map((s, i) => ({ s, id: c.k + i, d: !!st.story[c.k + i] })), left = all.filter(x => !x.d), dn = all.filter(x => x.d), li = x => stepLi(x.id, x.s, st), X = (STORY2.ek[c.k] || []).map((s, i) => ({ s, id: c.k + '-x' + i })), B = !dn.length && STORY2.bas[c.k];
+  let body;
+  if (g === 'delil') { const M2 = {}; left.forEach(x => (M2[x.s[1] || ''] ??= []).push(x)); body = Object.entries(M2).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => fold(k ? esc(MN[k]) : 'Haritada değil', v.length, v.map(x => stepLi(x.id, [x.s[0]], st)).join(''))).join(''); }
+  else { const now = left.find(x => !OPT(x.s[0])) || left[0], rest = left.filter(x => x !== now); body = (B ? `<h3>Nereden başlar${B.length > 1 ? ' (biri yeter)' : ''}</h3><ul class="pl">${B.map(b => `<li>${esc(b[0])}${mapLk(b[1])}</li>`).join('')}</ul>` : '') + (now ? `<div class="band now"><span class="mut">Şimdi yap</span><p>${esc(now.s[0].replace(/^[?~]/, ''))}${mapLk(now.s[1])}</p><button class="btn p" data-a="hbit" data-k="${now.id}">Bitti</button></div>` : '<p class="ok" style="font-size:18px">Bu bölüm bitti.</p>') + fold('Sonraki adımlar', rest.length, rest.map(li).join('')); }
+  $('#main').innerHTML = `<div class="hk"><div class="bar">${seg('hg', Object.entries(G).map(([k, v]) => [k, v[0]]), g)}</div><div class="hl">${L.map(x => { const n = chN(x, st), f = n === x.steps.length; return `<button data-a="hc" data-k="${x.k}" aria-pressed="${x === c}"><span>${esc(x.n)}</span><i style="--p:${Math.round(n / x.steps.length * 100)}%"></i><small class="${f ? 'ok' : ''}">${f ? '✓' : `${n}/${x.steps.length}`}</small></button>`; }).join('')}</div>
+  <section><h2>${esc(c.n)}</h2><p class="mut" style="margin:4px 0 14px">${esc(c.about)}${g === 'son' ? ' ' + esc(c.start) : ''}</p>${body}${fold('İsteğe bağlı ve hazırlık', X.length, X.map(li).join(''))}${fold('Bitenler', dn.length, dn.map(li).join(''))}</section>
+  <p class="mut src2">Kaynak: <a href="https://escapefromtarkov.fandom.com/wiki/Story_chapters">Escape from Tarkov Wiki</a> yazarları, <a href="https://www.fandom.com/licensing">CC BY-NC-SA</a>.</p></div>`;
 }
 // Raid ekranı: seçili haritadaki hikâye işleri
 const mapStory = k => {
@@ -329,7 +339,8 @@ const draw = () => {
   const nm = !isPh(m) && !ui.d3;
   const raw = (x, z) => { const q = loc(m, x, z); return ui.d3 ? T3.project(...q) : [M.x + q[0] * W, M.y + q[1] * Hh]; };
   const zones = M.pts.filter(q => q.rad).map(q => { const L = []; for (let i = 0; i < 20; i++) { const s = raw(q.x + Math.cos(i * Math.PI / 10) * q.rad, q.z + Math.sin(i * Math.PI / 10) * q.rad); if (!s) return ''; L.push(s[0].toFixed(0) + ',' + s[1].toFixed(0)); } return `<polygon points="${L.join(' ')}"${q.hard ? ' class="hard"' : ''}/>`; }).join('') + (ui[LK()].haz && LT && LT.m[m.k] && !ui.d3 && (!isPh(m) || PH(m).H) ? (LT.m[m.k].h || []).filter(h => h[1].length > 2).map(h => `<polygon class="hz${h[0]}" points="${h[1].map(a => raw(a[0], a[1])).map(s => s[0].toFixed(0) + ',' + s[1].toFixed(0)).join(' ')}"/>`).join('') : '');
-  pins.innerHTML = loH + (zones && !(isPh(m) && !hasPos(m)) ? `<svg class="zones" aria-hidden="true">${zones}</svg>` : '') + (near && !isPh(m) ? (m.lb || []).map(l => { const s = at(l[1], l[2]); return s ? `<span class="lbl" style="left:${s[0]}px;top:${s[1]}px">${esc(l[0])}</span>` : ''; }).join('') : '') + G.map(({ q, i, s, m }) => { const nq = new Set(m.map(j => M.pts[j].q + M.pts[j].s)).size; return `<button class="pin ${q.c}${q.ph ? ' ph' : ''}${m.includes(M.cur) ? ' sel' : ''}${dimF(q) ? ' dim' : ''}" data-a="pt" data-k="${i}" style="left:${s[0].toFixed(1)}px;top:${s[1].toFixed(1)}px" title="${esc(q.t + (q.f ? ', ' + q.f : ''))}" aria-label="${esc((q.a ? q.a + ': ' : '') + q.t + (q.f ? ', ' + q.f : ''))}">${q.ph ? `<i style="${q.ph}"></i><em>${gl(q.g)}</em>` : gl(q.g)}${(q.bd || []).slice(0, near ? 3 : 1).map((k, j) => `<u style="--j:${j}">${gl(k === 'fl' ? 'flare' : k)}</u>`).join('')}${nq > 1 ? `<b>${nq}</b>` : ''}${flS(q.f) && !(isPh(MAPS[ui.map]) && PH(MAPS[ui.map]).fl) ? `<s>${flS(q.f)}</s>` : ''}${nm && /^(ex|tr|boss)/.test(q.c) && (near || !/scav/.test(q.c)) ? `<span class="en ${q.c.replace('ex ', '')}">${esc(q.t.replace(' (Flare)', ''))}</span>` : ''}</button>`; }).join('');
+  const yer = typeof OY !== 'undefined' && OY.me && !(isPh(m) && !hasPos(m)) ? at(OY.me.x, OY.me.z) : null;
+  pins.innerHTML = (yer ? `<span class="ben" title="Yerin" style="left:${yer[0].toFixed(0)}px;top:${yer[1].toFixed(0)}px"></span>` : '') + loH + (zones && !(isPh(m) && !hasPos(m)) ? `<svg class="zones" aria-hidden="true">${zones}</svg>` : '') + (near && !isPh(m) ? (m.lb || []).map(l => { const s = at(l[1], l[2]); return s ? `<span class="lbl" style="left:${s[0]}px;top:${s[1]}px">${esc(l[0])}</span>` : ''; }).join('') : '') + G.map(({ q, i, s, m }) => { const nq = new Set(m.map(j => M.pts[j].q + M.pts[j].s)).size; return `<button class="pin ${q.c}${q.ph ? ' ph' : ''}${m.includes(M.cur) ? ' sel' : ''}${dimF(q) ? ' dim' : ''}" data-a="pt" data-k="${i}" style="left:${s[0].toFixed(1)}px;top:${s[1].toFixed(1)}px" title="${esc(q.t + (q.f ? ', ' + q.f : ''))}" aria-label="${esc((q.a ? q.a + ': ' : '') + q.t + (q.f ? ', ' + q.f : ''))}">${q.ph ? `<i style="${q.ph}"></i><em>${gl(q.g)}</em>` : gl(q.g)}${(q.bd || []).slice(0, near ? 3 : 1).map((k, j) => `<u style="--j:${j}">${gl(k === 'fl' ? 'flare' : k)}</u>`).join('')}${nq > 1 ? `<b>${nq}</b>` : ''}${flS(q.f) && !(isPh(MAPS[ui.map]) && PH(MAPS[ui.map]).fl) ? `<s>${flS(q.f)}</s>` : ''}${nm && /^(ex|tr|boss)/.test(q.c) && (near || !/scav/.test(q.c)) ? `<span class="en ${q.c.replace('ex ', '')}">${esc(q.t.replace(' (Flare)', ''))}</span>` : ''}</button>`; }).join('');
 };
 let raf = 0; const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
 const fit = () => { if (ui.d3) { if (T3) T3.home(); return; } const b = $('.mapbox').getBoundingClientRect(); M.min = Math.min(b.width / M.w, b.height / M.h); M.s = isPh(MAPS[ui.map]) && PH(MAPS[ui.map]).H ? Math.min(Math.max(b.width / M.w, b.height / M.h), M.min * 1.7) : M.min; M.x = (b.width - M.w * M.s) / 2; M.y = (b.height - M.h * M.s) / 2; draw(); };
@@ -476,7 +487,7 @@ const A = {
   open: k => { ui.open[k] = !ui.open[k]; saveUi(); upd(); }, sopen: k => { ui.open['s' + k] = !(ui.open['s' + k] ?? (k === 'tour')); saveUi(); upd(); },
   done: (k, e) => { setDone(k, e.checked); upd(); }, obj: (k, e) => { const st = me(); e.checked ? st.obj[k] = 1 : delete st.obj[k]; const t = tasks().find(t => t.o.some(o => o.id === k)); if (!e.checked) delete st.done[t.id]; save(); if (e.checked && t.o.every(o => o.op || st.obj[o.id])) setDone(t.id, true); upd(); },
   ll: (k, e) => { me().tr[k] = +e.value; save(); upd(); },
-  pin: k => { const st = me(); st.pin[k] ? delete st.pin[k] : st.pin[k] = 1; save(); upd(); }, story: (k, e) => { const st = me(); e.checked ? st.story[k] = 1 : delete st.story[k]; save(); upd(); }, un: (k, e) => { e.checked ? S.m.s.un[k] = 1 : delete S.m.s.un[k]; save(); },
+  pin: k => { const st = me(); st.pin[k] ? delete st.pin[k] : st.pin[k] = 1; save(); upd(); }, story: (k, e) => { const st = me(), O = [...document.querySelectorAll('.hk details')].filter(d => d.open).map(d => d.querySelector('b').textContent); e.checked ? st.story[k] = 1 : delete st.story[k]; save(); upd(); document.querySelectorAll('.hk details').forEach(d => { if (O.includes(d.querySelector('b').textContent)) d.open = true; }); }, un: (k, e) => { e.checked ? S.m.s.un[k] = 1 : delete S.m.s.un[k]; save(); },
   rs: k => { ui.rs = k; ui.sel = null; saveUi(); refreshRaid(); },
   ts: k => { ui.ts = k; ui.tl = 60; saveUi(); vTasks(); }, moret: () => { ui.tl += 60; upd(); }, morei: () => { ui.lim += 60; upd(); },
   is: k => { ui.is = k; saveUi(); vItems(); }, ic: k => { ui.ic = k; saveUi(); vItems(); }, hf: k => { ui.hf = k; saveUi(); vHide(); },
@@ -496,6 +507,7 @@ const A = {
   xinf: () => { $('.info').hidden = true; M.cur = null; draw(); },
   upf: async () => { if (!RA) return; const x = await RA.dosyaSec(); if (x.hata) updUi(x.hata); }, upc: async () => { if (!RA) return; updUi('Denetleniyor…'); const x = await RA.denetle(); updUi(x.hata || (x.yeni ? 'Yeni sürüm indi. Programı kapatıp açınca gelir.' : 'En yeni sürümü kullanıyorsun.')); },
   lang: () => { ui.lang = IN ? 'tr' : 'en'; saveUi(); location.reload(); },
+  hg: k => { ui.hg = k; saveUi(); vStory(); }, hc: k => { ui.hc = { ...ui.hc, [HS()[ui.hg] ? ui.hg : 'ana']: k }; saveUi(); vStory(); }, hbit: k => { mark(); me().story[k] = 1; save(); vStory(); toast('Adım bitti', true); },
   smap: (k, e) => { if (!MAPS[k]) return; ui.map = k; ui.dt = 0; ui.sel = null; ui.ly = ''; ui.ms2 = 1; saveUi(); location.hash = 'raid'; },
   ms2: () => { ui.ms2 = ui.ms2 ? 0 : 1; saveUi(); },
   mstory: k => { me().story[k] = 1; save(); setTimeout(refreshRaid, 250); },
@@ -513,7 +525,101 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 document.addEventListener('change', e => { const t = e.target, a = t.dataset.a; if (a) return A[a](t.dataset.k, t); if (t.id === 'mode') { S.mode = t.value; ui.sel = null; save(); render(); } if (t.id === 'phf') zoomFl(t.value); if (t.id === 'dt') { ui.dt = +t.value; vRaid(); } if (t.id === 'mp') { ui.map = t.value; ui.dt = 0; ui.sel = null; ui.ly = ''; saveUi(); vRaid(); } if (t.id === 'ly') { ui.ly = t.value; layers(MAPS[ui.map]); } if (t.id === 'ftr') { ui.tr = t.value; saveUi(); taskList(); } if (t.id === 'fmp') { ui.mp = t.value; saveUi(); taskList(); } if (['mc', 'mt', 'cal'].includes(t.id)) { ui[t.id] = t.value; ui.ml = 60; saveUi(); mList(); } if (t.id === 'mine') { ui.mine = t.checked; saveUi(); mList(); } if (t.id === 'im') { ui.im = t.checked; saveUi(); itemList(); } if (t.id === 'lv') t.value = me().lv; });
 document.addEventListener('input', e => { const t = e.target; if (t.id === 'q') { ui.q = t.value; ui.tl = 60; saveUi(); taskList(); } if (t.id === 'mq') { ui.mq = t.value; ui.ml = 60; saveUi(); mList(); } if (t.id === 'iq') { ui.iq = t.value; ui.lim = 60; saveUi(); itemList(); } if (t.id === 'nm') { S.name = t.value; save(); } if (t.id === 'lv' && t.value) { me().lv = Math.max(1, Math.min(79, +t.value | 0)); save(); upd(); } });
 document.addEventListener('focusout', e => { if (e.target.id === 'nm' || e.target.id === 'code') setTimeout(() => { if (tab === 'takim' && !typing() && $('#code') && !$('#code').value) vTeam(); }, 300); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if (D && h && h !== tab) go(h); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (typeof UST !== 'undefined' && UST) return; if (D && h && h !== tab) go(h); });
+
+/* ---------- oyun ---------- */
+// Oyun bağlantısı (yalnız Windows programında): kayıtlardan görev işaretleme, oyun üstü pencere, ekrandan fiyat okuma
+const OY = { api: window.raidApp && window.raidApp.oyun || null, st: null, msg: '', me: null, last: '' };
+const UST = new URLSearchParams(location.search).has('ust');
+if (window.raidApp && !UST) TABS.push(['oyun', 'Oyun']);
+VIEW.oyun = () => vOyun();
+const KIS = [['ust', 'Pencereyi aç / kapat'], ['tut', 'Pencereyi fareyle kullan'], ['fiyat', 'Farenin altındaki eşyanın fiyatı']];
+function vOyun() {
+  if (!OY.api) { $('#main').innerHTML = `<div class="band" style="max-width:720px"><h2>Oyuna bağlan</h2><p style="margin-top:8px">Bunun için programın yeni kurulum dosyası gerekiyor (1.2.0 ya da sonrası). Üstüne kur; ilerlemen silinmez.</p></div>`; return; }
+  const s = OY.st; if (!s) { $('#main').innerHTML = '<p>Yükleniyor…</p>'; OY.api.durum().then(x => { OY.st = x; if (tab === 'oyun') vOyun(); }); return; }
+  const sw = (k, t, d) => `<label class="perk"><input type="checkbox" data-a="oay" data-k="${k}"${s[k] ? ' checked' : ''}><span><b>${t}</b><br><span class="mut">${d}</span></span></label>`;
+  $('#main').innerHTML = `<div class="two"><section><h2>Oyuna bağlan</h2><p class="mut" style="margin:6px 0 10px">Program yalnız oyunun yazdığı kayıt dosyalarını okur. Oyunun belleğine ve dosyalarına dokunmaz.</p>
+  <p>${s.dir ? `Oyun bulundu: <span class="mut">${esc(s.dir)}</span>` : '<span class="hot">Oyunun Logs klasörü bulunamadı. Elle seç.</span>'} <button class="lk" data-a="osec">Klasör seç</button></p>
+  ${sw('acik', 'Kayıtları izle', 'Aldığın görev Görevlerim’e eklenir, biten görev işaretlenir, raide girince o harita açılır.')}
+  <div class="row" style="margin:12px 0"><button class="btn p" data-a="ogec"${s.dir ? '' : ' disabled'}>Geçmiş görevlerimi aktar</button></div><p class="mut">Eski kayıtlardan biten ve elindeki görevleri bulur. Hideout ve seviye kayıtlarda yazmaz, onları elle gir.</p>${OY.msg ? `<p class="ok" role="status" style="margin-top:8px">${esc(OY.msg)}</p>` : ''}</section>
+  <section><h2>Oyunun üstünde</h2><p class="mut" style="margin:6px 0 10px">Oyun ayarlarında ekran modu Kenarlıksız olmalı. Battlestate’in böyle pencerelere resmî bir izni yok; kullanmak sana kalmış.</p>
+  ${sw('ust', 'Şeffaf harita ve görev penceresi', 'Haritanı ve elindeki görevleri oyunun üstünde gösterir. Faren ve klavyen oyunda kalır.')}
+  ${sw('oto', 'Raid başlayınca kendiliğinden aç', 'Raid bitince kapanır. Kayıtları izle açık olmalı.')}
+  ${sw('fiyat', 'Ekrandan fiyat okuma', 'Fareyi eşyanın üstünde tut, adı görününce kısayola bas. Yalnız o anda ekranın küçük bir parçası okunur; görüntü bilgisayarından çıkmaz.')}
+  <label class="row" style="margin:12px 0">Saydamlık <input type="range" min="30" max="100" step="5" value="${s.saydam}" data-a="osay" aria-label="Saydamlık"> <b>%${s.saydam}</b></label>
+  <h3 style="margin-top:16px">Kısayollar</h3>${KIS.map(([k, n]) => `<div class="row" style="margin:8px 0"><button class="btn" data-a="okis" data-k="${k}">${OY.cap === k ? 'Tuşlara bas…' : esc(s.kis[k])}</button><span>${n}</span>${s.kot && s.kot.includes(k) ? '<span class="hot">Bu kısayol başka programda kullanılıyor, değiştir.</span>' : ''}</div>`).join('')}
+  <h3 style="margin-top:16px">Haritada yerin</h3><p>Oyunda ekran görüntüsü alınca (Print Screen) yerin haritada görünür. Kayıtları izle açık olmalı.</p></section></div>`;
+}
+const oset = async o => { OY.st = await OY.api.ayar(o); if (tab === 'oyun') vOyun(); };
+// Bir görevin önündekileri de bitmiş sayar
+const gorevIsle = (mode, id, s) => {
+  const st = S.m[mode], by = TM[mode].by, rec = x => { const t = by[x]; if (!t || st.done[x]) return 0; st.done[x] = 1; delete st.pin[x]; return 1 + (t.q || []).reduce((a, [p, q]) => a + (/complete/.test(q) && !/failed/.test(q) ? rec(p) : 0), 0); };
+  const t = by[id]; if (!t) return null;
+  if (s === 'bitirdi') { const n = rec(id); return { t, n }; }
+  if (s === 'aldi') { const n = (t.q || []).reduce((a, [p, q]) => a + (/complete/.test(q) && !/failed/.test(q) ? rec(p) : 0), 0), y = !st.done[id] && !st.pin[id]; if (!st.done[id]) st.pin[id] = 1; return { t, n: n + (y ? 1 : 0) }; }
+  if (s === 'kaybetti') { const y = !!st.pin[id]; delete st.pin[id]; return { t, n: y ? 1 : 0 }; }
+};
+Object.assign(A, {
+  oay: async (k, e) => { await oset({ [k]: e.checked }); }, osay: async (k, e) => { await oset({ saydam: +e.value }); }, osec: async () => { OY.st = await OY.api.sec(); vOyun(); },
+  okis: k => { OY.cap = OY.cap === k ? null : k; vOyun(); },
+  ogec: async () => {
+    OY.msg = 'Kayıtlar okunuyor…'; vOyun(); const r = await OY.api.gecmis(); if (!r || r.hata) { OY.msg = 'Kayıtlar okunamadı.'; vOyun(); return; }
+    mark(); const P = []; for (const m of ['s', 'r', 'p']) { let b = 0, a = 0; for (const [id, s] of Object.entries(r.G[m])) { const x = gorevIsle(m, id, s); if (x && s === 'bitirdi') b++; if (x && s === 'aldi') a++; } if (b || a) P.push(`${MODE[m]}: ${b} biten, ${a} elindeki görev`); }
+    save(); stats(); OY.msg = P.length ? P.join('. ') + '. Aktarıldı.' : 'Kayıtlarda görev bulunamadı.'; vOyun(); toast('Görevler aktarıldı', true);
+  }
+});
+addEventListener('keydown', e => {
+  if (!OY.cap) return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { OY.cap = null; vOyun(); return; }
+  if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
+  const c = /^Key([A-Z])$/.exec(e.code) || /^Digit(\d)$/.exec(e.code), k = c ? c[1] : /^F\d+$/.test(e.key) ? e.key : { Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown' }[e.key]; if (!k) return;
+  const M = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean); if (!M.length && c) return;
+  const q = OY.cap; OY.cap = null; oset({ kis: { ...OY.st.kis, [q]: [...M, k].join('+') } });
+}, true);
+// Diğer pencere kaydedince burası da yenilenir
+addEventListener('storage', e => { if (e.key !== KEY || !e.newValue || !D) return; try { adopt(JSON.parse(e.newValue)); } catch (x) { return; } if (!typing()) UST ? ustCiz() : upd(); });
+
+/* ---------- oyundan gelenler ---------- */
+const haritaAc = (k, m) => { let r = false; if (m && S.mode !== m) { S.mode = m; r = true; } if (ui.map !== k) { ui.map = k; ui.dt = 0; ui.sel = null; ui.ly = ''; r = true; OY.me = null; } if (UST) { ustCiz(true); return; } if (r) { saveUi(); if (m) save(); } if (tab !== 'raid') go('raid'); else if (r) vRaid(); stats(); };
+const olay = e => {
+  if (!D) { setTimeout(() => olay(e), 500); return; }
+  if (e.k === 'harita' && MAPS[e.v]) haritaAc(e.v, e.m);
+  if (e.k === 'yer') { OY.me = e.v; if (UST || tab === 'raid') { const m = MAPS[ui.map], q = hasPos(m) && loc(m, e.v.x, e.v.z); if (q && !ui.d3) { const b = $('.mapbox').getBoundingClientRect(); M.s = Math.max(M.s, M.min * 3); M.x = b.width / 2 - q[0] * M.w * M.s; M.y = b.height / 2 - q[1] * M.h * M.s; } draw(); } }
+  if (UST) { if (e.k === 'tut') document.documentElement.classList.toggle('tut', !!e.v); return; }
+  if (e.k === 'gorev' && e.m) { const r = gorevIsle(e.m, e.v, e.s); if (r && r.n) { save(); upd(); toast(`${r.t.n}: ${{ aldi: 'Görevlerim’e eklendi', bitirdi: 'bitti', kaybetti: 'kaybedildi' }[e.s]}`); } }
+  if (e.k === 'mod' && e.v && S.mode !== e.v) { S.mode = e.v; ui.sel = null; save(); render(); }
+  if (e.k === 'oku') oku(e).then(r => OY.api.sonuc(r));
+};
+
+/* ---------- ekrandan fiyat ---------- */
+let WK = null, NM = null;
+const sade = s => s.toLowerCase().replace(/ı/g, 'i').normalize('NFD').replace(/[^a-z0-9]+/g, '');
+const ikili = s => { const g = {}; for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); g[k] = (g[k] || 0) + 1; } return g; };
+const benzer = (a, b, la, lb) => { let n = 0; for (const k in a) if (b[k]) n += Math.min(a[k], b[k]); return 2 * n / (la + lb - 2); };
+const adlar = () => NM ??= MK.items.flatMap((x, i) => [...new Set([sade(x[1]), sade(x[2] || ''), ''])].filter(s => s.length > 3).map(s => [i, s, ikili(s)]));
+const esBul = lines => {
+  const T = []; lines.forEach((l, i) => { T.push([l.text, l.d]); const n = lines[i + 1]; if (n) T.push([l.text + ' ' + n.text, Math.min(l.d, n.d)]); }); let best = null;
+  for (const [txt, d] of T) { const W = txt.split(/\s+/).filter(Boolean), tam = sade(txt).length; for (let a = 0; a < Math.min(3, W.length); a++) for (let b = W.length; b > Math.max(a, W.length - 3); b--) { const s = sade(W.slice(a, b).join('')); if (s.length < 4) continue; const g = ikili(s); for (const [i, n, h] of adlar()) { if (Math.abs(n.length - s.length) > Math.max(2, n.length * .3)) continue; const v = n === s ? 1 : benzer(g, h, s.length, n.length); if (v < (n.length < 9 ? .88 : .78) || s.length < tam * .6) continue; const p = v + Math.min(n.length, 24) * .006 - Math.min(d, 600) * .0002; if (!best || p > best.p) best = { p, i, v }; } } }
+  return best;
+};
+const oku = async e => {
+  try {
+    if (!MK) return { hata: 'Fiyatlar henüz yüklenmedi' };
+    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/tess/tesseract.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const B = new URL('lib/tess/', location.href).href;
+    WK ??= Tesseract.createWorker(['eng', 'tur'], 1, { workerPath: B + 'worker.min.js', corePath: B + 'core', langPath: B + 'dil', workerBlobURL: false, cacheMethod: 'none' }).then(async w => { await w.setParameters({ tessedit_pageseg_mode: '11' }); return w; });
+    const w = await WK, im = new Image(); im.src = e.url; await im.decode(); const k = Math.max(1, Math.min(3, 2 / (e.sf || 1))), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1) invert(1) contrast(1.6)'; x.drawImage(im, 0, 0, c.width, c.height);
+    const r = await w.recognize(c, {}, { blocks: true, text: false }), L = (r.data.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => { const b = l.bbox, px = Math.max(b.x0 - e.cx * k, 0, e.cx * k - b.x1), py = Math.max(b.y0 - e.cy * k, 0, e.cy * k - b.y1); return { text: l.text.trim(), d: Math.hypot(px, py) / k }; }).filter(l => l.text.length > 2);
+    const q = esBul(L); if (!q) return { hata: 'Eşya adı okunamadı' };
+    const it = MK.items[q.i], [t, p] = sellOf(it), f = fleaOf(it), n = keepMap()[it[0]] || [];
+    return { ad: mn(it), f: f ? `Flea ${nf(f)} ₽` : '', s: p ? `${IN ? 'Sell to' : 'Satış:'} ${D.traders[t]} ${nf(p)} ₽` : IN ? 'traders don’t buy' : 'tüccar almaz', slot: it[4] > 1 ? `${nf(Math.round(valOf(it) / it[4]))} ₽ / slot` : '', lazim: n.map(([a, c]) => IN ? `${a === 'Sana' ? 'You need' : a + ' needs'} ${nf(c)}` : `${a} ${nf(c)} lazım`).join(', ') };
+  } catch (x) { return { hata: 'Okuma başlatılamadı' }; }
+};
+
+/* ---------- oyun üstü pencere ---------- */
+const ustCiz = full => { if (full || !$('.raid')) vRaid(); else refreshRaid(); const L = mapTasks(ui.map).filter(t => me().pin[t.id]), kk = ui.map === 'night-factory' ? 'factory' : ui.map; $('.plan').innerHTML = `<h3>${esc(MN[ui.map])}</h3>${L.length ? L.slice(0, 12).map(t => { const o = t.o.filter(o => !me().obj[o.id] && !o.op && (!(o.m || []).length || o.m.includes(kk)))[0] || nextObj(t); return `<p><b>${esc(t.n)}</b>${o ? `<br>${esc(od(o))}${o.c > 1 ? ` ×${nf(o.c)}` : ''}` : ''}</p>`; }).join('') : '<p>Bu haritada görevin yok.</p>'}`; };
+if (UST) { document.documentElement.classList.add('ust'); document.documentElement.dataset.theme = 'dark'; }
+if (OY.api) { OY.api.dinle(olay); if (!UST) OY.api.durum().then(x => { OY.st = x; if (D && tab === 'oyun') vOyun(); }); }
 
 /* ---------- başlangıç ---------- */
 (async () => {
@@ -529,7 +635,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (D &
   D.hideout.forEach(h => { STN[h.id] = h; }); D.maps.forEach(m => { MAPS[m.k] = m; MN[m.k] = m.n; });
   D.tasks.forEach(t => { H2T[hash(t.id)] = t.id; t.o.forEach(o => { if (o.i) { const k = o.i.join('|'); H2I[hash(k)] = k; } }); }); D.hideout.forEach(h => h.l.forEach(l => l.i.forEach(([i]) => { H2I[hash(i)] = i; })));
   let saved; try { saved = JSON.parse(localStorage.getItem(KEY + '-ui')).tab; } catch (e) {}
-  go(location.hash.slice(1) || saved || 'raid');
+  if (typeof UST !== 'undefined' && UST) { ui.vw = ui.vw === '3d' ? 'game' : ui.vw; tab = 'raid'; ustCiz(true); } else go(location.hash.slice(1) || saved || 'raid');
   const use = async n => { try { return window.claude && window.claude.use ? await window.claude.use(n) : null; } catch (e) { return null; } };
   use('desktop').then(d => { desk = d; if (tab === 'takim') installUi(); });
   try {

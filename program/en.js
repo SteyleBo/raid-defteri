@@ -216,6 +216,13 @@ Adım adım anlatım wiki’de = Step-by-step guide on the wiki
 yoluna göre = depends on your path
 Ana hikâye = Main story
 Yan hikâyeler = Side stories
+Şimdi yap = Do this now
+Bitti = Done
+Adım bitti = Step done
+Bu bölüm bitti. = This chapter is done.
+Sonraki adımlar = Next steps
+Haritada değil = Not on a map
+Kaynak: = Source:
 Nereden başlar = Where it starts
 Nereden başlar (biri yeter) = Where it starts (any one of these)
 Adımlar = Steps
@@ -317,6 +324,40 @@ Oyundaki adın = Your in-game name
 Anahtarlar = Keys
 Hikâye = Story
 Kod ekle = Add a code
+Oyun = Game
+Oyuna bağlan = Connect to the game
+Bunun için programın yeni kurulum dosyası gerekiyor (1.2.0 ya da sonrası). Üstüne kur; ilerlemen silinmez. = This needs the new installer (1.2.0 or later). Install it over the old one; your progress is kept.
+Yükleniyor… = Loading…
+Program yalnız oyunun yazdığı kayıt dosyalarını okur. Oyunun belleğine ve dosyalarına dokunmaz. = The program only reads the log files the game writes. It does not touch the game’s memory or files.
+Oyun bulundu: = Game found:
+Oyunun Logs klasörü bulunamadı. Elle seç. = The game’s Logs folder was not found. Choose it yourself.
+Klasör seç = Choose folder
+Kayıtları izle = Watch the logs
+Aldığın görev Görevlerim’e eklenir, biten görev işaretlenir, raide girince o harita açılır. = Tasks you accept go to My tasks, finished tasks are ticked, and the right map opens when you enter a raid.
+Geçmiş görevlerimi aktar = Import my past tasks
+Eski kayıtlardan biten ve elindeki görevleri bulur. Hideout ve seviye kayıtlarda yazmaz, onları elle gir. = Finds finished and active tasks in old logs. Hideout and level are not in the logs; enter those yourself.
+Kayıtlar okunuyor… = Reading the logs…
+Kayıtlar okunamadı. = The logs could not be read.
+Kayıtlarda görev bulunamadı. = No tasks found in the logs.
+Görevler aktarıldı = Tasks imported
+Oyunun üstünde = Over the game
+Oyun ayarlarında ekran modu Kenarlıksız olmalı. Battlestate’in böyle pencerelere resmî bir izni yok; kullanmak sana kalmış. = The game must run in Borderless mode. Battlestate has no official approval for overlays like this; using it is up to you.
+Şeffaf harita ve görev penceresi = Transparent map and task window
+Haritanı ve elindeki görevleri oyunun üstünde gösterir. Faren ve klavyen oyunda kalır. = Shows your map and active tasks over the game. Mouse and keyboard stay with the game.
+Raid başlayınca kendiliğinden aç = Open by itself when a raid starts
+Raid bitince kapanır. Kayıtları izle açık olmalı. = Closes when the raid ends. Watch the logs must be on.
+Ekrandan fiyat okuma = Read prices from the screen
+Fareyi eşyanın üstünde tut, adı görününce kısayola bas. Yalnız o anda ekranın küçük bir parçası okunur; görüntü bilgisayarından çıkmaz. = Hold the mouse over an item and press the shortcut when its name shows. Only a small part of the screen is read at that moment, and the image never leaves your computer.
+Saydamlık = Opacity
+Kısayollar = Shortcuts
+Tuşlara bas… = Press keys…
+Pencereyi aç / kapat = Open / close the window
+Pencereyi fareyle kullan = Use the window with the mouse
+Farenin altındaki eşyanın fiyatı = Price of the item under the mouse
+Bu kısayol başka programda kullanılıyor, değiştir. = Another program uses this shortcut; change it.
+Haritada yerin = Your position on the map
+Oyunda ekran görüntüsü alınca (Print Screen) yerin haritada görünür. Kayıtları izle açık olmalı. = Take a screenshot in game (Print Screen) and your position shows on the map. Watch the logs must be on.
+Yerin = You
 Kod = Code
 Ekle = Add
 Çıkar = Remove
@@ -458,7 +499,7 @@ Otopark = Parking
     [/ \(görevle\)/, ' (task)'], [/, görevle açılır/, ', unlocked by a task'], [/^Takas, /, 'Barter, '], [/^Üretim, /, 'Craft, '], [/ \(alet, harcanmaz\)/g, ' (tool, not used up)'], [/ değerinde/, ''], [/^Ödül:/, 'Reward:'], [/^Süre: /, 'Time: '], [/anında$/, 'instant'], [/(\d+) saat\b/, '$1 h'], [/(\d+) dk\b/, '$1 min'], [/^(\d+) gün$/, '$1 days'],
     [/^(\d+) kalibre$/, '$1 gauge'], [/^Bakiye /, 'Balance '], [/^(-?\d+) puanlık olumsuz özellik daha seç\.$/, 'Choose $1 more points of negative perks.'], [/ \(seçtiğin bir özellikle çakışıyor\)/, ' (conflicts with a perk you chose)'],
     [/^(.+) kodumu kopyala$/, 'Copy my $1 code'], [/^(.+) ilerlemesini sıfırla$/, 'Reset $1 progress'], [/^(.+) ilerlemesi sıfırlandı$/, '$1 progress reset'], [/^(.+) (\d+)\. seviye oldu$/, '$1 is now level $2'], [/^(.+) takıma eklendi$/, '$1 added to the team'], [/^(.+) çıkarıldı$/, '$1 removed'], [/^Görev ve önündeki (\d+) görev bitti sayıldı$/, 'Task and the $1 before it marked as finished'],
-    [/^Canlı fiyat, saat /, 'Live prices, as of '], [/^Flea Market: ortalama /, 'Flea Market: average '], [/, Sv (\d+)$/, ', Lv $1'], [/ \((euro|dolar) ile\)/, (m, a) => ` (in ${a === 'euro' ? 'euros' : 'dollars'})`], [/^Satış: /, 'Sell to '], [/^en ucuz ilan /, 'cheapest offer '], [/^Sürüm /, 'Version '], [/^Bu sürümde: /, 'In this version: '], [/^Oyun verisi tarihi: (.+)\. Her gün kendiliğinden denetlenir\.$/, 'Game data from $1. Checked automatically every day.'],
+    [/^Canlı fiyat, saat /, 'Live prices, as of '], [/^Flea Market: ortalama /, 'Flea Market: average '], [/, Sv (\d+)$/, ', Lv $1'], [/ \((euro|dolar) ile\)/, (m, a) => ` (in ${a === 'euro' ? 'euros' : 'dollars'})`], [/^(.+): Görevlerim’e eklendi$/, '$1: added to My tasks'], [/^(.+): bitti$/, '$1: finished'], [/^(.+): kaybedildi$/, '$1: failed'], [/(\d+) biten, (\d+) elindeki görev/g, '$1 finished, $2 active tasks'], [/ Aktarıldı\.$/, ' Imported.'], [/^Satış: /, 'Sell to '], [/^en ucuz ilan /, 'cheapest offer '], [/^Sürüm /, 'Version '], [/^Bu sürümde: /, 'In this version: '], [/^Oyun verisi tarihi: (.+)\. Her gün kendiliğinden denetlenir\.$/, 'Game data from $1. Checked automatically every day.'],
     [/Yeni görev: /g, 'New task: '], [/Sezondan kalkan görev: /g, 'Task removed from the season: '], [/Yeni hideout bölgesi: /g, 'New hideout station: '], [/Hideout malzemesi değişti: /g, 'Hideout materials changed: '], [/ çıkma ihtimali %(\d+) → %(\d+)/g, ' spawn chance $1% → $2%'], [/ artık çıkabiliyor, %(\d+)/g, ' can now spawn, $1%'], [/Yeni mermi: /g, 'New ammo: '], [/Güçlendi: /g, 'Buffed: '], [/Zayıfladı: /g, 'Nerfed: '], [/Değişti: /g, 'Changed: '], [/Hideout üretimi değişti: /g, 'Hideout crafts changed: '], [/ \(sezon dışı\)/g, ' (not season)'], [/zırh hasarı/g, 'armor damage'], [/\bhasar\b/g, 'damage'], [/\bdelme\b/g, 'penetration'], [/\bseviye (\d+) → (\d+)/g, 'level $1 → $2'], [/hedefleri değişti/g, 'objectives changed'], [/ödülü değişti/g, 'reward changed'], [/tüccar şartı değişti/g, 'trader requirement changed'], [/raidde bulunma şartı geldi/g, 'must now be found in raid'], [/raidde bulunma şartı kalktı/g, 'no longer has to be found in raid'], [/\badet ([\d.]+) → ([\d.]+)/g, 'amount $1 → $2'], [/parçalanma/g, 'fragmentation'], [/\bhız\b/g, 'speed'], [/\bsaçma\b/g, 'pellets'],
     [/Fiyatlar (\d+) (\S+) (\d{4}) tarihli\./, (m, a, b, c) => `Prices from ${a} ${MO[b] || b} ${c}.`], [/^(\d+) (Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık) (\d{4})/, (m, a, b, c) => `${a} ${MO[b]} ${c}`],
     [new RegExp('(^|, )(' + FL + ')(?=,|$)', 'g'), (m, a, b) => a + fl(b)], [/^(UN [^,]+), /, (m, a) => (X[a] || a) + ', '], [/^(\d)\. kat/, 'Floor $1'], [/^Kat (-?\d+)/, 'Floor $1'], [/ kodumu/, ' code'], [/%(\d+(?:[.,]\d+)?)/g, '$1%'], [/\bSezon 2\b/, 'Season 2'], [/\bMermi\b/, 'Ammo']
