@@ -2,7 +2,7 @@
 Çıktı: veri/gunsmith.json ve parça resimleri program/gicons.webp. Girdi değişmediyse hiçbir şey yapmaz."""
 import json,hashlib,io,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
-SURUM=1
+SURUM=2
 MOD_T=('ItemPropertiesWeaponMod','ItemPropertiesMagazine','ItemPropertiesBarrel','ItemPropertiesScope')
 YON=('left','right','up','down')
 pr=lambda x:x.get('properties') or {}
@@ -121,7 +121,7 @@ def coz(o,I,R,kat,sure=45):
   for k,(a,b),tt in (('width',(0,1),w['width']),('height',(2,3),w['height'])):
     if k in A and A[k]['compareMethod']!='>=': ekle([(bo+a,1),(bo+b,1)],-np.inf,A[k]['value']-tt)
   mal=np.zeros(nv); mal[bo:]=1
-  for i in N: mal[ix[i]]=(0 if i in bedava else fiyat(I[i],R.get(i)))+120
+  for i in N: mal[ix[i]]=-60 if i in bedava else fiyat(I[i],R.get(i))+120
   tam=np.concatenate([np.ones(m+ne),np.zeros(m+4)]); ust=np.concatenate([np.ones(m+ne),np.full(m,B-1),np.full(4,9)]); lb=np.zeros(nv)
   M=coo_matrix((v,(r,c)),shape=(len(lo),nv)).tocsr(); t=time.time()
   s=milp(mal,constraints=LinearConstraint(M,lo,hi),integrality=tam,bounds=Bounds(lb,ust),options=dict(time_limit=sure,mip_rel_gap=.02))
@@ -134,7 +134,7 @@ def coz(o,I,R,kat,sure=45):
   sira=[i for i in _agac(w['id'],sec,anne)]
   if len(sira)!=len(sec): return None,'kopuk parça'
   z=olc(w,sec,I); ek=[k for k,q in A.items() if k in z and not (z[k]>=q['value'] if q['compareMethod']=='>=' else z[k]<=q['value'])]
-  return dict(p=[[i,anne[i][0] if anne[i][0]!=w['id'] else 0,anne[i][1],1 if i in bedava else 0] for i in sira],s=z,ek=ek,sure=round(time.time()-t,1),ip=s.status==0),''
+  return dict(p=[[i,anne[i][0] if anne[i][0]!=w['id'] else 0,anne[i][1],1 if i in bedava else 0] for i in sira],s=z,ek=ek,cik=[c['item'] for c in hz.get('containsItems') or [] if c['item'] in I and c['item'] not in sec and c['item']!=w['id'] and pr(I[c['item']]).get('propertiesType') in MOD_T],sure=round(time.time()-t,1),ip=s.status==0),''
 def _agac(k,sec,anne):
   for i in sec:
     if anne[i][0]==k:
@@ -158,8 +158,10 @@ def calis(al,oku,yaz,yol,DENE=False):
     b,n=coz(o,I,R,kat); w=I[o['item']]; ad=TE.get(t['name']) or t['normalizedName']
     print('gunsmith',ad,'|',EN.get(w['name']),'|',n or f"{len(b['p'])} parça, {b['sure']} sn, {b['s']}"+(f" TUTMAYAN {b['ek']}" if b['ek'] else '')+('' if b['ip'] else ' (süre doldu)'),flush=True)
     g=dict(t=t['id'],o=o['id'],w=w['id'],a={k:[q['compareMethod'],q['value']] for k,q in o['buildAttributes'].items() if q['value']},c=o['containsAll'],k=[(K.get(q) or {}).get('normalizedName') or q for q in o['containsCategory']])
-    if b: g.update(p=b['p'],s=b['s'],ek=b['ek'])
-    G.append(g); gerek|={w['id'],*o['containsAll'],*[q[0] for q in g.get('p',[])]}
+    al_=[[q['trader'],q['minTraderLevel'],q['priceRUB'],1 if q.get('taskUnlock') else 0] for x in (w,I.get(pr(w).get('defaultPreset') or '') or {}) for q in x.get('buyFromTrader') or []]
+    if al_: g['b']=sorted(al_,key=lambda q:q[2])[:2]
+    if b: g.update(p=b['p'],s=b['s'],ek=b['ek'],x=b['cik'])
+    G.append(g); gerek|={w['id'],*o['containsAll'],*[q[0] for q in g.get('p',[])],*g.get('x',[])}
   if sum('p' in g for g in G)<len(G)*.6: print('::warning::gunsmith çözümleri eksik, yazılmadı'); return False
   L=sorted(gerek); ad={i:[EN.get(I[i]['name'],i),TR.get(I[i]['name']) if TR.get(I[i]['name'])!=EN.get(I[i]['name']) else '',EN.get(I[i]['shortName'],'')] for i in L}
   sut=20; rs=resim([I[i].get('iconLink') for i in L],sut,yol('program/gicons.webp'))
