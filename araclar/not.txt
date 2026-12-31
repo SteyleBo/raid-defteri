@@ -1,1 +1,1 @@
-Fiyat okuma oyunun gösterdiği tam adı kullanıyor
+1.6.0 kurulumuyla: oyun üstü pencere oyunu arkaya atmıyor
