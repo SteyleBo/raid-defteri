@@ -1,21 +1,51 @@
 # Raid Defteri
 
-Escape from Tarkov için Türkçe takip uygulamasının güncelleme dosyaları. Program yeni sürümü buradan kendiliğinden indirir.
+A free Windows companion app for Escape from Tarkov. The app is available in **English and Turkish**; switch the language with one click.
 
-## İndir
+*[Türkçe açıklama aşağıda](#türkçe)*
 
-**[Raid-Defteri-Kurulum.exe](https://github.com/SteyleBo/raid-defteri/releases/latest/download/Raid-Defteri-Kurulum.exe)** (Windows 10/11, 64 bit)
+## Features
 
-Program imzalı olmadığı için Windows “Bilgisayarınızı korudu” diyebilir: **Ek bilgi**, sonra **Yine de çalıştır**. Kurduktan sonra yeni sürümler kendiliğinden gelir.
+- **Tasks and story:** what to do, where to go and what to bring, including the main story and its endings
+- **Items needed:** everything your hideout and tasks still require, ticked off as you collect it
+- **Maps:** task locations, extracts and bosses
+- **Gunsmith:** ready builds with the parts you need and where to get them
+- **In-game overlay:** your tasks for the current map, and item prices on hover
+- **Team sync:** share progress with your friends through your own free Firebase database
 
-## Dosyalar
+## Download
 
-- `surum.json`: en yeni sürümün adı ve doğrulama kodu
-- `*.raid`: güncelleme paketi
-- `veri/`: tarkov.dev’den her gün yenilenen oyun verisi
-- `program/`: ilk kurulumdan sonra değişen program dosyaları (`cekirdek/` Windows tarafıdır)
-- `araclar/`: günlük güncellemeyi yapan betik
+**[Raid-Defteri-Kurulum.exe](https://github.com/SteyleBo/raid-defteri/releases/latest/download/Raid-Defteri-Kurulum.exe)** (Windows 10/11, 64-bit)
 
-Hayran yapımıdır, Battlestate Games ile ilgisi yoktur. Ticari değildir.
+The app is not code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**. After that, new versions install themselves.
 
-Kaynaklar: haritalar [re3mr](https://reemr.se) ve Shebuka, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/); görev rehberleri [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com) yazarları, CC BY-NC-SA, Türkçe özetlendi; oyun verisi [tarkov.dev](https://tarkov.dev).
+## Please note
+
+This is a fan project. It is not affiliated with or approved by Battlestate Games. The overlay reads the game's log files and the screen; it does not touch the game's memory or files. Use it at your own risk.
+
+## Türkçe
+
+Escape from Tarkov için ücretsiz bir Windows yardımcı programı. Program **Türkçe ve İngilizce**, dili tek tıkla değişir.
+
+- **Görevler ve hikâye:** ne yapacağın, nereye gideceğin, yanında ne olacağı; ana hikâye ve sonları
+- **Gereken eşyalar:** hideout ve görevler için eksiklerin, topladıkça tikleme
+- **Haritalar:** görev yerleri, çıkışlar ve bosslar
+- **Gunsmith:** gereken parçalar ve nereden alınacakları ile hazır silahlar
+- **Oyun üstü pencere:** bulunduğun haritanın görevleri, üstüne gelince eşya fiyatı
+- **Takım eşitleme:** kendi ücretsiz Firebase veritabanınla arkadaşlarınla ilerleme paylaşımı
+
+**[İndir](https://github.com/SteyleBo/raid-defteri/releases/latest/download/Raid-Defteri-Kurulum.exe)** (Windows 10/11, 64 bit). Program imzalı olmadığı için Windows “Bilgisayarınızı korudu” diyebilir: **Ek bilgi**, sonra **Yine de çalıştır**. Yeni sürümler kendiliğinden gelir.
+
+Hayran yapımıdır, Battlestate Games ile ilgisi yoktur ve onun onayladığı bir program değildir. Oyun üstü pencere oyunun günlük dosyalarını ve ekranı okur, oyunun belleğine ve dosyalarına dokunmaz. Kullanmak kendi sorumluluğundadır.
+
+## Files in this repository
+
+- `surum.json`: name and checksum of the latest version
+- `*.raid`: update package
+- `veri/`: game data, refreshed daily from tarkov.dev
+- `program/`: program files that change after the first install (`cekirdek/` is the Windows side)
+- `araclar/`: scripts that build the daily update
+
+## Credits
+
+Non-commercial. Maps by [re3mr](https://reemr.se) and Shebuka, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Task guides are based on the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com), CC BY-NC-SA, summarised in Turkish. Game data from [tarkov.dev](https://tarkov.dev).
