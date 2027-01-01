@@ -3,7 +3,7 @@
 const { app, BrowserWindow, globalShortcut, screen, desktopCapturer, ipcMain, dialog } = require('electron');
 const fs = require('fs'), path = require('path'), oyun = require('./oyun');
 module.exports = ({ main, fromUs, origin }) => {
-  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F', stash: 'F8', isle: 'F7' }, yer: null };
+  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F', stash: 'F8', isle: 'F7' }, yer: null, kose: 'solust' };
   let s = { ...DEF }, bul = '', stop = null, ust = null, fy = null, kot = [], tut = false, map = null, busy = false, ft = 0;
   try { const o = JSON.parse(fs.readFileSync(file, 'utf8')); s = { ...DEF, ...o, kis: { ...DEF.kis, ...o.kis } }; } catch (e) {}
   const yaz = () => { try { fs.writeFileSync(file, JSON.stringify(s)); } catch (e) {} }, dir = () => s.dir && oyun.exists(s.dir) ? s.dir : bul;
@@ -15,12 +15,14 @@ module.exports = ({ main, fromUs, origin }) => {
     if (!gizli) goster = true;
     if (ust && !ust.isDestroyed()) { if (gizli) return; ust.setOpacity(s.saydam / 100); if (hazirU) ust.showInactive(); return; }
     hazirU = false;
-    const a = screen.getPrimaryDisplay().workArea, y = s.yer && screen.getAllDisplays().some(d => s.yer.x < d.bounds.x + d.bounds.width - 60 && s.yer.x + s.yer.width > d.bounds.x + 60 && s.yer.y >= d.bounds.y - 20 && s.yer.y < d.bounds.y + d.bounds.height - 60) ? s.yer : { width: 440, height: 560, x: a.x + a.width - 460, y: a.y + 60 };
+    const a = screen.getPrimaryDisplay().workArea, y = s.yer && screen.getAllDisplays().some(d => s.yer.x < d.bounds.x + d.bounds.width - 60 && s.yer.x + s.yer.width > d.bounds.x + 60 && s.yer.y >= d.bounds.y - 20 && s.yer.y < d.bounds.y + d.bounds.height - 60) ? s.yer : yerHesap(a, 440, 560);
     ust = new BrowserWindow({ ...y, minWidth: 280, minHeight: 300, frame: false, transparent: true, resizable: true, skipTaskbar: true, focusable: false, show: false, hasShadow: false, fullscreenable: false, maximizable: false, title: 'Scavbook', webPreferences: web });
     kilit(ust); tikli = false; ust.setIgnoreMouseEvents(true); ust.setOpacity(s.saydam / 100); tut = false;
     const kay = () => { if (ust && !ust.isDestroyed()) { s.yer = ust.getBounds(); yaz(); } }; ust.on('moved', kay); ust.on('resized', kay); ust.on('closed', () => { ust = null; goster = false; });
     ust.webContents.on('did-finish-load', () => { if (map) send(ust, map); }); ust.loadURL(origin + '/index.html?ust=1#raid'); ust.once('ready-to-show', () => { hazirU = true; if (ust && !ust.isDestroyed() && goster) ust.showInactive(); });
   };
+  // Oyunun çıkış listesi sağ üstte açılır; varsayılan yer o yüzden sol üst
+  const yerHesap = (a, width, height) => ({ width, height, x: s.kose === 'solust' ? a.x + 20 : a.x + a.width - width - 20, y: s.kose === 'sagorta' ? a.y + Math.round(a.height * .42) : a.y + 60 });
   // Fare pencerenin üstündeyse yerini sayfaya söyler. Kanca kullanmaz, fare oyunda kalır.
   let fe = '';
   let ft2 = 0; setInterval(() => {
@@ -85,7 +87,7 @@ module.exports = ({ main, fromUs, origin }) => {
   };
   ipcMain.on('oyun-sonuc', (e, r) => { if (!fromUs(e)) return; if (r && r.sure) { sureDur(); return; } if (!kp) return; if (r && r.stash) { ok = false; kart({ ad: String(r.ad || '').slice(0, 120), s: String(r.s || '').slice(0, 200) }, kp); return; } if (!busy) return; busy = false; clearTimeout(bt); r = r && typeof r === 'object' ? r : { hata: 'Okunamadı' };
     kayit({ adim: 'okundu', ad: r.ad, hata: r.hata, yazi: r.txt }); if (sonImg) fs.writeFile(path.join(app.getPath('userData'), 'fiyat-son.png'), sonImg.toPNG(), () => {});
-    if (ok && r.hata && !uzak() && !tekrar && r.hata !== 'Envanter yok') { tekrar = 1; setTimeout(() => { if (tekrar === 1) sd = false; }, 500); } else if (ok && r.hata) tekrar = 2;
+    if (ok && r.hata && !uzak() && !tekrar) { tekrar = 1; setTimeout(() => { if (tekrar === 1) sd = false; }, 500); } else if (ok && r.hata) tekrar = 2;
     if (ok && r.hata) { if (ka && !uzak() && (tekrar !== 1 || r.hata === 'Envanter yok')) kartKapat(); return; }
     if (ok && uzak()) return; kart(r, kp); });
   // Kısayola basınca ekranın tamamı okunur; kendi pencerelerimiz görüntüye girmez
@@ -112,7 +114,7 @@ module.exports = ({ main, fromUs, origin }) => {
   const ssOku = async f => { try { let n = -1; for (let i = 0; i < 20; i++) { const z = (await fs.promises.stat(f)).size; if (z && z === n) break; n = z; await new Promise(r => setTimeout(r, 300)); } if (n > 0 && n < 6e7) send(main(), { k: 'stash', dosya: true, png: await fs.promises.readFile(f) }); } catch (e) {} };
   const kur = ac => {
     globalShortcut.unregisterAll(); kot = []; const R = (k, f) => { try { if (!globalShortcut.register(s.kis[k], f)) kot.push(k); } catch (e) { kot.push(k); } };
-    if (s.ust) { R('ust', kisUst); R('tut', kisTut); R('isle', () => { if (ust && !ust.isDestroyed() && ust.isVisible()) send(ust, { k: 'isle' }); }); } if (s.fiyat) R('fiyat', () => { kisFiyat(); }); if (s.acik || s.ust || s.fiyat) R('stash', () => { kisStash(); });
+    if (s.ust) { R('ust', kisUst); R('tut', kisTut); } if (s.ust || s.fiyat) R('isle', () => { const c = screen.getCursorScreenPoint(), b = ust && !ust.isDestroyed() && ust.isVisible() && ust.getBounds(), ic = b && c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height; if (ic && !(fy && !fy.isDestroyed() && fy.isVisible() && ka && ka.ad && !kartUzak())) send(ust, { k: 'isle' }); else if (fy && !fy.isDestroyed() && fy.isVisible() && ka && ka.ad) send(main(), { k: 'bulundu' }); }); if (s.fiyat) R('fiyat', () => { kisFiyat(); }); if (s.acik || s.ust || s.fiyat) R('stash', () => { kisStash(); });
     if (!s.ust && ust && !ust.isDestroyed()) ust.close(); if (ust && !ust.isDestroyed()) ust.setOpacity(s.saydam / 100);
     if (stop) { stop(); stop = null; }
     if (s.acik && dir()) stop = oyun.watch(dir(), path.join(app.getPath('documents'), 'Escape From Tarkov', 'Screenshots'), e => {
@@ -127,7 +129,7 @@ module.exports = ({ main, fromUs, origin }) => {
     if (!fromUs(e)) return null;
     if (op === 'durum' && !dir()) bul = await oyun.find();
     if (op === 'durum' && main() && e.sender === main().webContents && !verdi) { verdi = true; if (map) setTimeout(() => send(main(), map), 800); }
-    if (op === 'ayar' && o && typeof o === 'object') { for (const k of ['acik', 'ust', 'oto', 'fiyat', 'otofiyat']) if (typeof o[k] === 'boolean') s[k] = o[k]; if (o.saydam >= 30 && o.saydam <= 100) s.saydam = o.saydam; if (o.kis) for (const k in DEF.kis) if (typeof o.kis[k] === 'string' && /^[\w+]{1,30}$/.test(o.kis[k])) s.kis[k] = o.kis[k]; yaz(); kur(o.ust === true || o.acik === true); }
+    if (op === 'ayar' && o && typeof o === 'object') { for (const k of ['acik', 'ust', 'oto', 'fiyat', 'otofiyat']) if (typeof o[k] === 'boolean') s[k] = o[k]; if (o.saydam >= 30 && o.saydam <= 100) s.saydam = o.saydam; if (['solust', 'sagust', 'sagorta'].includes(o.kose)) { s.kose = o.kose; s.yer = null; if (ust && !ust.isDestroyed()) { const b = ust.getBounds(); ust.setBounds(yerHesap(screen.getPrimaryDisplay().workArea, b.width, b.height)); s.yer = null; } } if (o.kis) for (const k in DEF.kis) if (typeof o.kis[k] === 'string' && /^[\w+]{1,30}$/.test(o.kis[k])) s.kis[k] = o.kis[k]; yaz(); kur(o.ust === true || o.acik === true); }
     if (op === 'sec') { const d = await dialog.showOpenDialog(main(), { title: 'Oyunun Logs klasörünü seç', properties: ['openDirectory'], defaultPath: dir() || undefined }); const p = d.filePaths && d.filePaths[0]; if (p) { s.dir = [p, path.join(p, 'build', 'Logs'), path.join(p, 'Logs')].find(x => oyun.folders(x).length) || ''; yaz(); kur(true); } }
     if (op === 'gecmis') { if (!dir()) return { hata: 1 }; try { return await oyun.past(dir()); } catch (x) { return { hata: 1 }; } }
     return state();
