@@ -14,7 +14,8 @@ Scavbook was called "Raid Defteri" until version 1.9.4, so the update files stil
 - **Gear:** the best ammo, armor, plates, helmets and meds you can buy at your trader levels, and a full ammo chart
 - **Gunsmith:** ready builds with the parts you need and where to get them
 - **In-game overlay:** your tasks for the current map, and item prices on hover
-- **Team sync:** share progress with your friends through your own free Firebase database
+- **Raid timer and summary:** time in raid, run-through countdown, Scav cooldown, and what you finished afterwards
+- **Team:** shared progress, friends’ positions and pings on the map, and the best map for all of you, through your own free Firebase database
 
 ## Download
 
@@ -36,7 +37,8 @@ Escape from Tarkov için ücretsiz bir Windows yardımcı programı. Program **T
 - **Ekipman:** tüccar seviyenle alabileceğin en iyi mermi, zırh, plaka, kask ve ilaçlar, bütün mermilerin tablosu
 - **Gunsmith:** gereken parçalar ve nereden alınacakları ile hazır silahlar
 - **Oyun üstü pencere:** bulunduğun haritanın görevleri, üstüne gelince eşya fiyatı
-- **Takım eşitleme:** kendi ücretsiz Firebase veritabanınla arkadaşlarınla ilerleme paylaşımı
+- **Raid sayacı ve özeti:** raid süresi, run-through ve Scav bekleme sayacı, raid sonunda ne bitirdiğin
+- **Takım:** ortak ilerleme, arkadaşlarının haritadaki yeri ve işaretleri, hepinize en uygun harita; kendi ücretsiz Firebase veritabanınla
 
 **[Son sürümü indir](https://github.com/SteyleBo/scavbook/releases/latest)**, Assets altındaki `.exe` dosyasını çalıştır (Windows 10/11, 64 bit). Program imzalı olmadığı için Windows “Bilgisayarınızı korudu” diyebilir: **Ek bilgi**, sonra **Yine de çalıştır**. Yeni sürümler kendiliğinden gelir.
 

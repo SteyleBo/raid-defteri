@@ -66,9 +66,9 @@ def calis(al,oku,yaz,yol,resim,MOD):
   say={k:len(v) for k,v in O.items()}; print('donanim',say)
   if min(say[k] for k in ('mermi','zirh','plaka','kask'))<5: print('::warning::donanım verisi eksik, yazılmadı'); return False
   e=oku('veri/donanim.json',{}) or {}; L=sorted(set(goster.values())); sut=20; r=e.get('r') or 0
-  if e.get('l')!=L or not r: r=resim([I[i].get('iconLink') for i in L],sut,yol('program/dicons.webp')) or r
+  if e.get('l')!=L or not r or e.get('rs')!=2: r=resim([I[i].get('iconLink') for i in L],sut,yol('program/dicons.webp')) or r
   sec=lambda S:{h:{i:v for i,v in o.items() if i in goster} for h,o in S.items()}
-  y=dict(l=L,r=r,n={i:[*ad(k),L.index(k)] for i,k in goster.items()},o=O,s=sec(sat),t=sec(tak))
+  y=dict(l=L,r=r,rs=2,n={i:[*ad(k),L.index(k)] for i,k in goster.items()},o=O,s=sec(sat),t=sec(tak))
   if json.dumps(e,sort_keys=True)==json.dumps(y,sort_keys=True): print('donanim: değişiklik yok'); return False
   for k,v in O.items(): print('  ',k,[[ad(goster[q[0]])[0],*q[1:]] for q in v[:3]])
   yaz('veri/donanim.json',y); print('donanim yazıldı'); return True

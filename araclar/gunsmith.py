@@ -204,7 +204,14 @@ def resim(U,sut,cik,B=64):
   try:
     from PIL import Image
     def in_(u):
-      for n in range(3):
+      # küçük simge yoksa aynı eşyanın başka resmi
+      for a in ('-icon.webp','-grid-image.webp','-base-image.webp','-512.webp') if str(u).endswith('-icon.webp') else ('',):
+        m=bir_(u[:-10]+a if a else u)
+        if m: return m
+      print('  resimsiz',u)
+    def bir_(u):
+      if not u: return None
+      for n in range(2):
         try:
           with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'raid-defteri (github.com/SteyleBo/raid-defteri)'}),timeout=30) as r: return Image.open(io.BytesIO(r.read())).convert('RGB')
         except Exception: time.sleep(1+n)

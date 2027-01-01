@@ -67,9 +67,9 @@ module.exports = { parse, shot, find, folders, files, exists,
         if (last && last !== cur) { const first = !cur; cur = last; pos = {}; rest = {}; mode = ''; pmc = ''; if (first) {
           // Program raid sürerken ya da yüklenirken açıldıysa son harita ve raid durumu kayıttan bulunur
           const A = []; for (const x of files(path.join(dir, cur))) { const b = await fs.promises.readFile(x), c = b.lastIndexOf(10) + 1; pos[x] = c; if (/application/i.test(path.basename(x))) A.push(...parse(b.toString('utf8', 0, c)).E); }
-          A.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0); let h = null, son = null; for (const e of A) { if (e.k === 'gorev') continue; ver(e, true); if (e.k === 'harita') h = e; if (e.k === 'harita' || e.k === 'menu' || e.k === 'bitti') son = e; if (e.k === 'basla') son = e; }
+          A.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0); let h = null, son = null, tb = ''; for (const e of A) { if (e.k === 'gorev') continue; ver(e, true); if (e.k === 'harita') h = e; if (e.k === 'harita' || e.k === 'menu' || e.k === 'bitti') son = e; if (e.k === 'basla') { son = e; tb = e.t; } }
           const taze = files(path.join(dir, cur)).some(x => Date.now() - fs.statSync(x).mtimeMs < 90 * 60000);
-          if (h && taze && son && (son.k === 'harita' || son.k === 'basla')) { { const { pid, ...y } = h; cb({ ...y, m: mode, eski: 1 }); } if (raid) cb({ k: 'basla', m: mode, eski: 1 }); } else raid = false;
+          if (h && taze && son && (son.k === 'harita' || son.k === 'basla')) { { const { pid, ...y } = h; cb({ ...y, m: mode, eski: 1 }); } if (raid) cb({ k: 'basla', t: tb, m: mode, eski: 1 }); } else raid = false;
         } }
         const E = [];
         if (cur) for (const x of files(path.join(dir, cur))) {
