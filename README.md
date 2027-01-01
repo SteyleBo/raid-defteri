@@ -4,7 +4,7 @@ A free Windows companion app for Escape from Tarkov. The app is available in **E
 
 *[Türkçe açıklama aşağıda](#türkçe)*
 
-Scavbook was called "Raid Defteri" until version 1.9.4, so the repository and update files still use the old name.
+Scavbook was called "Raid Defteri" until version 1.9.4, so the update files still use the old name.
 
 ## Features
 
@@ -18,7 +18,7 @@ Scavbook was called "Raid Defteri" until version 1.9.4, so the repository and up
 
 ## Download
 
-**[Download the latest version](https://github.com/SteyleBo/raid-defteri/releases/latest)** and run the `.exe` under Assets (Windows 10/11, 64-bit).
+**[Download the latest version](https://github.com/SteyleBo/scavbook/releases/latest)** and run the `.exe` under Assets (Windows 10/11, 64-bit).
 
 The app is not code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**. After that, new versions install themselves.
 
@@ -38,7 +38,7 @@ Escape from Tarkov için ücretsiz bir Windows yardımcı programı. Program **T
 - **Oyun üstü pencere:** bulunduğun haritanın görevleri, üstüne gelince eşya fiyatı
 - **Takım eşitleme:** kendi ücretsiz Firebase veritabanınla arkadaşlarınla ilerleme paylaşımı
 
-**[Son sürümü indir](https://github.com/SteyleBo/raid-defteri/releases/latest)**, Assets altındaki `.exe` dosyasını çalıştır (Windows 10/11, 64 bit). Program imzalı olmadığı için Windows “Bilgisayarınızı korudu” diyebilir: **Ek bilgi**, sonra **Yine de çalıştır**. Yeni sürümler kendiliğinden gelir.
+**[Son sürümü indir](https://github.com/SteyleBo/scavbook/releases/latest)**, Assets altındaki `.exe` dosyasını çalıştır (Windows 10/11, 64 bit). Program imzalı olmadığı için Windows “Bilgisayarınızı korudu” diyebilir: **Ek bilgi**, sonra **Yine de çalıştır**. Yeni sürümler kendiliğinden gelir.
 
 Hayran yapımıdır, Battlestate Games ile ilgisi yoktur ve onun onayladığı bir program değildir. Oyun üstü pencere oyunun günlük dosyalarını ve ekranı okur, oyunun belleğine ve dosyalarına dokunmaz. Kullanmak kendi sorumluluğundadır.
 
@@ -52,4 +52,4 @@ Hayran yapımıdır, Battlestate Games ile ilgisi yoktur ve onun onayladığı b
 
 ## Credits
 
-Non-commercial. Maps by [re3mr](https://reemr.se) and Shebuka, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Task guides are based on the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com), CC BY-NC-SA, summarised in Turkish. Game data from [tarkov.dev](https://tarkov.dev).
+Non-commercial. Maps by [re3mr](https://reemr.se) and Shebuka, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Task guides are based on the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com), CC BY-NC-SA, summarised in Turkish. Game data from [tarkov.dev](https://tarkov.dev). The ammo score scale follows the chart on [eft-ammo.com](https://www.eft-ammo.com) by NoFoodAfterMidnight; the scores themselves are computed here.
