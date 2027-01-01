@@ -1224,7 +1224,7 @@ const gnAl = async () => {
   GN.busy = ''; gnCiz();
 };
 setInterval(() => { if (!D || UST || tab !== 'raid') return; gnCiz(); gnAl(); }, 5000);
-const rustCiz = () => { const e = $('#rust'); if (!e || UST) return; e.innerHTML = `<div id="osa" role="group" aria-label="${eL('Oyun saati', 'In-game time')}">${oySaat()}</div>` + ozHtml() + hanHtml() + '<div id="gn"></div>' + gecHtml() + `<div id="kon">${konHtml()}</div>`; gnCiz(); gnAl(); };
+const rustCiz = () => { const e = $('#rust'); if (!e || UST) return; e.innerHTML = `<div id="osa" role="group" aria-label="${eL('Oyun saati', 'In-game time')}">${oySaat()}</div>` + `<div id="ykk">${ykKisa()}</div>` + ozHtml() + hanHtml() + '<div id="gn"></div>' + gecHtml() + `<div id="kon">${konHtml()}</div>`; gnCiz(); gnAl(); };
 
 /* ---------- takımın yeri ve işaretler ---------- */
 // Yer bilgisi ayrı ve küçük bir odada, aynı gizli anahtarla şifreli durur
@@ -1936,7 +1936,7 @@ const YKA = 'https://www.escapefromtarkov.com/counter/untar-control', ykH = () =
 // Günlük hız: son 3 günün ilk ve son okuması
 const ykHiz = () => { const H = ykH(), s = H[H.length - 1], a = H.find(h => s[0] - h[0] < 3.2 * 864e5) || H[0]; return s[0] - a[0] > 6 * 36e5 && s[1] > a[1] ? (s[1] - a[1]) / (s[0] - a[0]) * 864e5 : 0; };
 const ykAl = async () => {
-  const f = OY.api && OY.api.yakit; if (!f || UST || document.hidden || YK.busy || Date.now() - YK.at < (tab === 'sezon' || tab === 'pazar' ? 6e5 : 36e5) || Date.now() - YK.bad < 15e4) return; YK.busy = 1;
+  const f = OY.api && OY.api.yakit; if (!f || UST || document.hidden || YK.busy || Date.now() - YK.at < (tab === 'sezon' || tab === 'pazar' || tab === 'raid' ? 6e5 : 36e5) || Date.now() - YK.bad < 15e4) return; YK.busy = 1;
   try { const v = await f(); if (!v || !(v.l > 0)) throw 0; const e = ykV(); YK.at = Date.now(); YK.bad = 0; if (v.l >= e.l) { ui.ykv = { ...v, g: v.g.length ? v.g : e.g }; const H = ykH(), s = H[H.length - 1]; if (v.t - s[0] > 3 * 36e5) ui.ykh = [...(ui.ykh || []), [v.t, v.l]].slice(-60); saveUi(); const G = ykV().g.filter(g => e.l < g[0] && v.l >= g[0]); if (G.length) toast(G[0][0] === ykV().g[0][0] ? eL('Sezonda Flea Market açıldı! Yakıt hedefi tamamlandı.', 'The seasonal Flea Market is open! The fuel goal was reached.') : eL(`Yakıtta ${G[0][0] / 1e6} milyon litre geçildi`, `The fuel drive passed ${G[0][0] / 1e6} million liters`)); } } catch (x) { YK.bad = Date.now(); }
   YK.busy = 0; ykCiz();
 };
@@ -1952,7 +1952,7 @@ const ykHtml = () => {
   <p class="mut">${eL(`Peacekeeper’ın Reshaping the Market görevinde dolu bidon ver: Metal fuel tank 5, Expeditionary fuel tank 3 litre sayılır. Şu ana dek ${nf(v.b5)} ve ${nf(v.b3)} bidon verildi.`, `Hand in full tanks through Peacekeeper’s Reshaping the Market task: a Metal fuel tank counts as 5 liters, an Expeditionary one as 3. So far ${nf(v.b5)} and ${nf(v.b3)} tanks were handed over.`)}</p>
   <p class="mut">${eL('Son okuma:', 'Last read:')} ${ykZaman()}. ${OY.api && OY.api.yakit ? YK.bad ? eL('Sayaca şu an ulaşılamadı, birazdan yeniden denenecek. ', 'Could not reach the counter; trying again soon. ') : '' : eL('Canlı sayı yalnız Windows programında yenilenir. ', 'The live number only updates in the Windows app. ')}<a href="${YKA}" target="_blank" rel="noopener noreferrer">${eL('Resmî sayacı aç', 'Open the official counter')}</a></p></section>`;
 };
-const ykKisa = () => { const v = ykV(), g = v.g[0]; return S.mode === 's' && v.l < g[0] ? `<button class="ykk" data-a="tab" data-k="sezon"><span>${eL('Flea’nın açılmasına', 'Until the Flea opens')}</span><span class="ykb"><i style="width:${(v.l / g[0] * 100).toFixed(1)}%"></i></span><b>${ykYuz(v.l, g[0])}</b></button>` : ''; };
+const ykKisa = () => { const v = ykV(), g = v.g[0]; return S.mode === 's' && v.l < g[0] ? `<button class="ykk" data-a="tab" data-k="sezon"><span>${eL('Flea Market yakıtı', 'Flea Market fuel')}</span><span class="ykb"><i style="width:${(v.l / g[0] * 100).toFixed(1)}%"></i></span><b>${ykYuz(v.l, g[0])}</b></button>` : ''; };
 const ykCiz = () => { for (const [i, f] of [['#yk', ykHtml], ['#ykk', ykKisa]]) { const e = $(i); if (e) { const h = f(); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } } } };
 setInterval(() => { if (D && !UST) ykAl(); }, 5000);
 

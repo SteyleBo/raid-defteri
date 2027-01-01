@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.30.2', '2027-01-01', ['Flea Market yakıt çubuğu Raid sayfasında da var; tıklayınca ayrıntısı açılır'], ['The Flea Market fuel bar is on the Raid page too; click it for details']],
   ['1.30.1', '2027-01-01', ['Season 2 sayfasında perk seçtikten ya da profilini aktardıktan sonra yalnız senin perklerin görünüyor; tam liste “Perkleri değiştir” ile açılır', 'Perkleri tek tuşla sıfırlama, geri alınabilir'], ['On the Season 2 page, once you have picked perks or imported your profile, only your own perks show; “Change perks” opens the full list', 'One-click perk reset, with undo']],
   ['1.30.0', '2027-01-01', ['Ekipman › Ucuz kitler’de 2. seviye silah önerileri: hangisini alacağın, mermisi, takası ve neyden uzak duracağın'], ['Level 2 gun picks under Gear › Budget kits: what to buy, the ammo, the barter and what to skip']],
   ['1.29.0', '2027-01-01', ['Sezon 2 sayfasında Flea Market yakıt hedefi: kaç litre toplandı, ne zaman açılır, sıradaki hedefler ne veriyor. Sayı oyunun resmî sayacından kendiliğinden yenilenir', 'Flea açılınca ya da yeni hedef geçilince program haber verir'], ['The Flea Market fuel drive on the Season 2 page: liters so far, when it should open and what each goal gives. The number updates by itself from the official counter', 'The app tells you when the Flea opens or a new goal is reached']],
