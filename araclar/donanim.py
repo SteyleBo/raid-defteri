@@ -2,11 +2,12 @@
 Çıktı: veri/donanim.json ve program/dicons.webp. Değişen bir şey yoksa dosyalara dokunmaz."""
 import json,random,zlib
 pr=lambda x:x.get('properties') or {}
-YIK=.5; SAG={1:40,2:40,3:45,4:45,5:50,6:55}; KUNT=.2
+# sınıf: (plaka dayanıklılığı, yıpranma). eft-ammo.com tablosuna en yakın sonucu veren ayarlar; puan eşikleri ekipman-ui içinde
+PLK={1:(20,.1),2:(50,.55),3:(25,.1),4:(85,.75),5:(70,.5),6:(55,.35)}
 def kis(v,a,b): return max(a,min(b,v))
 def atis(q,c,N=300):
   """Sınıf c plakanın arkasındaki göğsü (85 can) düşürmek için ortalama [zırhın durdurduğu atış, toplam atış]"""
-  P,had,zh=q['penetrationPower'],q['damage'],q['armorDamage']/100; D=SAG[c]; R=c*10; w=P*zh*YIK; n=min(20,q.get('projectileCount') or 1); T=Z=0; rs=random.Random(c)
+  P,had,zh=q['penetrationPower'],q['damage'],q['armorDamage']/100; D,YIK=PLK[c]; R=c*10; w=P*zh*YIK; n=min(20,q.get('projectileCount') or 1); T=Z=0; rs=random.Random(c)
   for _ in range(N):
     hp,d,s=85,D,0
     while hp>0 and s<60:
@@ -15,7 +16,7 @@ def atis(q,c,N=300):
         if hp<=0: break
         a=(121-5000/(45+d/D*200))*c*.1; p=(min(1,(100+P/(.9*a-P))/100) if a<P else .004*(a-P-15)**2 if P>a-15 else 0) if d>0 else 1
         if rs.random()<p: hp-=had*(kis(P/(a+12),.6,1) if d>0 else 1); d=max(0,d-max(1,w*kis(P/R,.5,.9))); dur=False
-        else: hp-=had*KUNT*kis(1-.03*(a-P),.2,1); d=max(0,d-max(1,w*kis(P/R,.6,1.1)))
+        else: d=max(0,d-max(1,w*kis(P/R,.6,1.1)))
       Z+=dur
     T+=s
   return [round(Z/N,1),round(T/N,1)]
