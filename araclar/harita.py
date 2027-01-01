@@ -9,6 +9,12 @@ H={
  'terminal':(180,(.2612244897959184,109.71428571428572,143.67346938775512),[[463,-580],[-433,475]],5,4,78,{'0':B+'terminal/satellite'}),
  'factory':(90,(1.629765625,119.85296406250002,139.41015156250003),[[77,-64.5],[-65.5,67.4]],4,18,80,{'Ground_Floor':A+'factory_v3/main','Second_Floor':A+'factory_v3/2nd','Third_Floor':A+'factory_v3/3rd','Basement':A+'factory_v3/tunnels'}),
  'the-lab':(270,(.575,281.2,193.7),[[-80,-477],[-287,-193]],4,9,78,{'First_Level':A+'labs_v4/1st','Second_Level':A+'labs_v4/2nd','Technical_Level':A+'labs_v4/technical'}),
+ 'customs':(180,(.23896557775529176,168.6241482183996,136.3617596092633),[[698,-307],[-372,237]],5,4,74,{'Ground_Level':A+'customs_26-12-18/main','Second_Floor':A+'customs_26-12-18/2nd','Third_Floor':A+'customs_26-12-18/3rd','Underground_Level':A+'customs_26-12-18/underground'}),
+ 'woods':(180,(.1855,112.95,167.85),[[646,-914],[-761,442]],5,3,70,{'Ground_Level':A+'woods/main_0.16'}),
+ 'shoreline':(180,(.16,83.2,111.1),[[504,-415],[-1056,618]],5,3,72,{'Ground_Level':A+'shoreline/main_summer'}),
+ 'reserve':(180,(.395,122.0,137.65),[[289,-274],[-303,272]],4,6,72,{'Ground_Level':A+'reserve/main','Bunkers':A+'reserve/bunkers'}),
+ 'interchange':(180,(.23344884187488602,149.40725879992706,129.91593048969543),[[598,-442],[-433,426]],5,4,72,{'Ground_Level':A+'interchange_summer/main'}),
+ 'ground-zero':(180,(.524,167.3,65.1),[[249,-124],[-99,364]],4,8,74,{'Ground_Level':A+'groundzero/main_summer','Second_Floor':A+'groundzero/2nd','Third_Floor':A+'groundzero/3rd','Underground_Level':A+'groundzero/garage'}),
  'the-labyrinth':(270,(2.115,85.5,128.0),[[-52,-37],[53,76]],4,30,76,{'0':A+'labyrinth/main'}),
  'icebreaker':(180,(1.4151464897733554,30.99170812603648,128.35378662244335),[[21.9,-90.7],[-22.1,90.2]],4,22,76,{n.split('_')[0]:B+'icebreaker/'+n for n in '0_infirmary 1_helipad 2_gym_canteen 3_archives 4_conference_room 5_cabins 6_officers_deck 7_stairs_blocked 8_bridge 9_bridge_roof -3_engine_room -2_fuel_pumps -1_storage_security'.split()}),
 }
