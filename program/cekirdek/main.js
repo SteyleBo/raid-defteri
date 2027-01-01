@@ -75,7 +75,7 @@ else {
       try {
         const f = up.file(decodeURIComponent(new URL(req.url).pathname));
         if (!f) return new Response('', { status: 403 });
-        return new Response(await fs.readFile(f), { headers: { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' } });
+        return new Response(await fs.readFile(f), { headers: { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' } });
       } catch (e) { return new Response('', { status: 404 }); }
     });
     create(); setTimeout(kisayol, 3000);
