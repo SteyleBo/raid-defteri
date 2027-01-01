@@ -1,0 +1,44 @@
+"""Oyunun kuş bakışı harita görüntüleri (tarkov.dev, kat kat). Bir kere iner, kareler birleştirilip kırpılır: harita/<harita>-<kat>.webp
+Büyük oldukları için güncelleme paketine girmez; uygulama bunları ilk açışta buradan indirir ve saklar. Yenilemek için ilgili dosyayı silmek yeter."""
+import io,json,math,os,time,urllib.error,urllib.request
+from concurrent.futures import ThreadPoolExecutor
+UA={'User-Agent':'raid-defteri (github.com/SteyleBo/scavbook)'}
+A='https://assets.tarkov.dev/maps/'; B='https://maps.tarkov.dev/'
+# ad: (dönüş, dönüşüm [ölçek,x,ölçek,y], sınır, yakınlık, px/m, kalite, katlar)
+H={
+ 'terminal':(180,(.2612244897959184,109.71428571428572,143.67346938775512),[[463,-580],[-433,475]],5,4,78,{'0':B+'terminal/satellite'}),
+ 'factory':(90,(1.629765625,119.85296406250002,139.41015156250003),[[77,-64.5],[-65.5,67.4]],4,18,80,{'Ground_Floor':A+'factory_v3/main','Second_Floor':A+'factory_v3/2nd','Third_Floor':A+'factory_v3/3rd','Basement':A+'factory_v3/tunnels'}),
+ 'the-lab':(270,(.575,281.2,193.7),[[-80,-477],[-287,-193]],4,9,78,{'First_Level':A+'labs_v4/1st','Second_Level':A+'labs_v4/2nd','Technical_Level':A+'labs_v4/technical'}),
+ 'the-labyrinth':(270,(2.115,85.5,128.0),[[-52,-37],[53,76]],4,30,76,{'0':A+'labyrinth/main'}),
+ 'icebreaker':(180,(1.4151464897733554,30.99170812603648,128.35378662244335),[[21.9,-90.7],[-22.1,90.2]],4,22,76,{n.split('_')[0]:B+'icebreaker/'+n for n in '0_infirmary 1_helipad 2_gym_canteen 3_archives 4_conference_room 5_cabins 6_officers_deck 7_stairs_blocked 8_bridge 9_bridge_roof -3_engine_room -2_fuel_pumps -1_storage_security'.split()}),
+}
+rot=lambda r,x,z:{180:(-x,z),90:(-z,-x),270:(z,x)}.get(r,(x,-z))
+def al(u):
+  for n in range(4):
+    try:
+      with urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=40) as r: return r.read()
+    except urllib.error.HTTPError as x:
+      if x.code in(403,404): return None
+    except Exception: pass
+    time.sleep(2*(n+1))
+  raise RuntimeError('inmedi '+u)
+def calis(yol):
+  from PIL import Image
+  os.makedirs(yol('harita'),exist_ok=True)
+  for k,(r,(s,mx,my),b,z,pm,q,F) in H.items():
+    a,c=rot(r,*b[0]),rot(r,*b[1]); x0,x1=sorted((a[0],c[0])); y0,y1=sorted((a[1],c[1])); S=2**z
+    X0,X1,Y0,Y1=[v*S for v in(s*x0+mx,s*x1+mx,s*y0+my,s*y1+my)]
+    for f,u in F.items():
+      d=yol(f'harita/{k}-{f}.webp')
+      if os.path.exists(d): continue
+      try:
+        L=[(i,j) for i in range(max(0,int(X0//256)),min(S-1,int(X1//256))+1) for j in range(max(0,int(Y0//256)),min(S-1,int(Y1//256))+1)]
+        with ThreadPoolExecutor(6) as P: R=list(P.map(lambda t:al(f'{u}/{z}/{t[0]}/{t[1]}.png'),L))
+        if not any(R): print('harita boş',k,f); continue
+        I=Image.new('RGBA',(round(X1-X0),round(Y1-Y0)))
+        for (i,j),v in zip(L,R):
+          if v: I.paste(Image.open(io.BytesIO(v)).convert('RGBA'),(round(i*256-X0),round(j*256-Y0)))
+        I=I.resize((round((x1-x0)*pm),round((y1-y0)*pm)),Image.LANCZOS)
+        if k=='terminal': I=I.convert('RGBA')
+        I.save(d,quality=q,method=6); print('harita',k,f,I.size,sum(map(bool,R)),'/',len(L),os.path.getsize(d)//1024,'KB',I.getextrema()[3])
+      except Exception as x: print('harita olmadı',k,f,repr(x)[:120])

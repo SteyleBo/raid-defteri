@@ -340,6 +340,8 @@ def main():
   except Exception as x: print('::warning::gunsmith hesaplanamadı:',repr(x)[:300])
   try: import prestij; prestij.calis(yol)
   except Exception as x: print('prestij',x)
+  try: import harita; harita.calis(yol)
+  except Exception as x: print('harita',x)
   try: import poster; poster.calis(yol)
   except Exception as x: print('poster',x)
   try: import boss; boss.calis(al,oku,yaz,yol,MOD)
