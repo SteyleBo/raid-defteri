@@ -2,22 +2,23 @@
 Çıktı: veri/donanim.json ve program/dicons.webp. Değişen bir şey yoksa dosyalara dokunmaz."""
 import json,random,zlib
 pr=lambda x:x.get('properties') or {}
-YIK=.45; SAG={3:45,4:45,5:50,6:55}; KUNT=.2
+YIK=.5; SAG={1:40,2:40,3:45,4:45,5:50,6:55}; KUNT=.2
 def kis(v,a,b): return max(a,min(b,v))
-def atis(q,c,N=500):
-  """Sınıf c plakanın arkasındaki göğsü (85 can) düşürmek için ortalama isabet"""
-  P,had,zh=q['penetrationPower'],q['damage'],q['armorDamage']/100; D=SAG[c]; R=c*10; w=P*zh*YIK; n=min(20,q.get('projectileCount') or 1); T=0; rs=random.Random(c)
+def atis(q,c,N=300):
+  """Sınıf c plakanın arkasındaki göğsü (85 can) düşürmek için ortalama [zırhın durdurduğu atış, toplam atış]"""
+  P,had,zh=q['penetrationPower'],q['damage'],q['armorDamage']/100; D=SAG[c]; R=c*10; w=P*zh*YIK; n=min(20,q.get('projectileCount') or 1); T=Z=0; rs=random.Random(c)
   for _ in range(N):
     hp,d,s=85,D,0
     while hp>0 and s<60:
-      s+=1
+      s+=1; dur=True
       for _k in range(n):
         if hp<=0: break
         a=(121-5000/(45+d/D*200))*c*.1; p=(min(1,(100+P/(.9*a-P))/100) if a<P else .004*(a-P-15)**2 if P>a-15 else 0) if d>0 else 1
-        if rs.random()<p: hp-=had*(kis(P/(a+12),.6,1) if d>0 else 1); d=max(0,d-max(1,w*kis(P/R,.5,.9)))
+        if rs.random()<p: hp-=had*(kis(P/(a+12),.6,1) if d>0 else 1); d=max(0,d-max(1,w*kis(P/R,.5,.9))); dur=False
         else: hp-=had*KUNT*kis(1-.03*(a-P),.2,1); d=max(0,d-max(1,w*kis(P/R,.6,1.1)))
+      Z+=dur
     T+=s
-  return round(T/N,1)
+  return [round(Z/N,1),round(T/N,1)]
 def calis(al,oku,yaz,yol,resim,MOD):
   E,T=al('pvp-season','items_en'),al('pvp-season','items_tr'); I=al('pvp-season','items')['items']; dz=lambda x:list(x.values()) if isinstance(x,dict) else x
   ad=lambda i:(lambda x:[E.get(x['name'],x['normalizedName']),T.get(x['name'],'') if T.get(x['name'])!=E.get(x['name']) else '',E.get(x['shortName'],'')])(I[i])
@@ -31,7 +32,7 @@ def calis(al,oku,yaz,yol,resim,MOD):
       i=b['offeredItem']['item']
       if b['offeredItem']['count']!=1 and 'ammo' not in ((I.get(i) or {}).get('types') or []): continue
       if all(q['item'] in I for q in b['requiredItems']): tak.setdefault(h,{}).setdefault(i,[]).append([b['trader'],b['minTraderLevel'],b.get('taskUnlock') or 0,[[*ad(q['item'])[:2],q['count']] for q in b['requiredItems']],b['offeredItem']['count'],b.get('buyLimit') or 0])
-  var=sorted({i for S in (sat,tak) for o in S.values() for i in o if i in I})
+  var=sorted({i for S in (sat,tak) for o in S.values() for i in o if i in I}|{i for i,x in I.items() if pr(x).get('propertiesType')=='ItemPropertiesAmmo' and 'ammo' in (x.get('types') or []) and x.get('name') in E})
   O=dict(mermi=[],zirh=[],plaka=[],kask=[],kulak=[],canta=[],rig=[],ilac=[],bomba=[]); goster={}
   B=lambda z:'ust' if 'Parietal' in z else 'arka' if 'BackHead' in z else 'kulak' if 'Ears' in z else 'yuz' if ('HeadCommon' in z or 'Jaw' in z) else 'goz' if 'Eyes' in z else ''
   for i in var:
@@ -40,7 +41,7 @@ def calis(al,oku,yaz,yol,resim,MOD):
       b=I.get(pr(x).get('baseItem') or ''); ic=[I[q['item']] for q in x.get('containsItems') or [] if q['item'] in I and q['item']!=(b or {}).get('id')]
       if not b: continue
     p=pr(b); t=p.get('propertiesType') or ''; ty=b.get('types') or []; kg=round(x.get('weight') or b.get('weight') or 0,2); k=None
-    if t=='ItemPropertiesAmmo' and 'ammo' in ty: O['mermi'].append([i,p['caliber'],p['damage'],p['penetrationPower'],p['armorDamage'],p.get('projectileCount') or 1,[atis(p,c) for c in (3,4,5,6)]]); k=i
+    if t=='ItemPropertiesAmmo' and 'ammo' in ty: O['mermi'].append([i,p['caliber'],p['damage'],p['penetrationPower'],p['armorDamage'],p.get('projectileCount') or 1,[atis(p,c) for c in range(1,7)],round((p.get('fragmentationChance') or 0)*100),p.get('recoilModifier') or 0,p.get('accuracyModifier') or 0,round(p.get('initialSpeed') or 0),1 if p.get('tracer') else 0]); k=i
     elif 'armorPlate' in ty:
       z=' '.join(p.get('zones') or []); O['plaka'].append([i,p.get('class') or 0,p.get('durability') or 0,p.get('material') or '',kg,'yan' if 'side' in z.lower() and 'chest' not in z.lower() else 'on' if 'back' not in z.lower() else 'arka' if 'chest' not in z.lower() else 'iki',p.get('speedPenalty') or 0,p.get('ergoPenalty') or 0]); k=i
     elif t in ('ItemPropertiesArmor','ItemPropertiesChestRig') and p.get('class'):
