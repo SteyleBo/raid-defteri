@@ -1,6 +1,7 @@
 """Tüccar seviyesine göre ekipman: mermi, zırh, plaka, kask, kulaklık, çanta, göğüslük, ilaç, bomba.
 Çıktı: veri/donanim.json ve program/dicons.webp. Değişen bir şey yoksa dosyalara dokunmaz."""
-import json,random,zlib
+import json,random,zlib,io,time,urllib.request
+from concurrent.futures import ThreadPoolExecutor
 pr=lambda x:x.get('properties') or {}
 # sınıf: (plaka dayanıklılığı, yıpranma). eft-ammo.com tablosuna en yakın sonucu veren ayarlar; puan eşikleri ekipman-ui içinde
 PLK={1:(20,.1),2:(50,.55),3:(25,.1),4:(85,.75),5:(70,.5),6:(55,.35)}
@@ -21,6 +22,25 @@ def atis(q,c,N=300):
       Z+=dur
     T+=s
   return [round(Z/N,1),round(T/N,1)]
+def silres(L,sut,cik,W=160,H=80):
+  """Silah resimleri: arkası saydam, geniş kutularda tek dosya"""
+  try:
+    from PIL import Image
+    def in_(i):
+      for a in ('base-image','512','grid-image'):
+        for n in range(2):
+          try:
+            with urllib.request.urlopen(urllib.request.Request(f'https://assets.tarkov.dev/{i}-{a}.webp',headers={'User-Agent':'raid-defteri (github.com/SteyleBo/raid-defteri)'}),timeout=30) as r: return Image.open(io.BytesIO(r.read())).convert('RGBA')
+          except Exception: time.sleep(1+n)
+      print('  silah resimsiz',i)
+    with ThreadPoolExecutor(6) as p: M=list(p.map(in_,L))
+    if sum(m is not None for m in M)<len(M)*.8: print('silah resimleri inmedi'); return 0
+    sat=-(-len(M)//sut); S=Image.new('RGBA',(sut*W,sat*H),(0,0,0,0))
+    for k,m in enumerate(M):
+      if m:
+        b=m.getbbox(); m=m.crop(b) if b else m; o=min((W-6)/m.width,(H-6)/m.height); m=m.resize((max(1,round(m.width*o)),max(1,round(m.height*o))),Image.LANCZOS); S.paste(m,(k%sut*W+(W-m.width)//2,k//sut*H+(H-m.height)//2))
+    S.save(cik,'WEBP',quality=80,method=6); return sat
+  except Exception as x: print('silah resim hatası',x); return 0
 def calis(al,oku,yaz,yol,resim,MOD):
   E,T=al('pvp-season','items_en'),al('pvp-season','items_tr'); I=al('pvp-season','items')['items']; dz=lambda x:list(x.values()) if isinstance(x,dict) else x
   ad=lambda i:(lambda x:[E.get(x['name'],x['normalizedName']),T.get(x['name'],'') if T.get(x['name'])!=E.get(x['name']) else '',E.get(x['shortName'],'')])(I[i])
@@ -35,13 +55,14 @@ def calis(al,oku,yaz,yol,resim,MOD):
       if b['offeredItem']['count']!=1 and 'ammo' not in ((I.get(i) or {}).get('types') or []): continue
       if all(q['item'] in I for q in b['requiredItems']): tak.setdefault(h,{}).setdefault(i,[]).append([b['trader'],b['minTraderLevel'],b.get('taskUnlock') or 0,[[*ad(q['item'])[:2],q['count']] for q in b['requiredItems']],b['offeredItem']['count'],b.get('buyLimit') or 0])
   var=sorted({i for S in (sat,tak) for o in S.values() for i in o if i in I}|{i for i,x in I.items() if pr(x).get('propertiesType')=='ItemPropertiesAmmo' and 'ammo' in (x.get('types') or []) and x.get('name') in E})
-  O=dict(mermi=[],zirh=[],plaka=[],kask=[],kulak=[],canta=[],rig=[],ilac=[],bomba=[],silah=[],diger=[]); goster={}; takli={i for o in tak.values() for i in o}
+  O=dict(mermi=[],zirh=[],plaka=[],kask=[],kulak=[],canta=[],rig=[],ilac=[],bomba=[],silah=[],diger=[]); goster={}; prc={}; takli={i for o in tak.values() for i in o}
   B=lambda z:'ust' if 'Parietal' in z else 'arka' if 'BackHead' in z else 'kulak' if 'Ears' in z else 'yuz' if ('HeadCommon' in z or 'Jaw' in z) else 'goz' if 'Eyes' in z else ''
   for i in var:
     x=I[i]; b=x; ic=[]
     if pr(x).get('propertiesType')=='ItemPropertiesPreset':
       b=I.get(pr(x).get('baseItem') or ''); ic=[I[q['item']] for q in x.get('containsItems') or [] if q['item'] in I and q['item']!=(b or {}).get('id')]
       if not b: continue
+    if ic: prc[i]=[q['id'] for q in ic]
     p=pr(b); t=p.get('propertiesType') or ''; ty=b.get('types') or []; kg=round(x.get('weight') or b.get('weight') or 0,2); k=None
     if t=='ItemPropertiesAmmo' and 'ammo' in ty: O['mermi'].append([i,p['caliber'],p['damage'],p['penetrationPower'],p['armorDamage'],p.get('projectileCount') or 1,[atis(p,c) for c in range(1,7)],round((p.get('fragmentationChance') or 0)*100),p.get('recoilModifier') or 0,p.get('accuracyModifier') or 0,round(p.get('initialSpeed') or 0),1 if p.get('tracer') else 0]); k=i
     elif 'armorPlate' in ty:
@@ -64,18 +85,21 @@ def calis(al,oku,yaz,yol,resim,MOD):
     elif t in ('ItemPropertiesMedKit','ItemPropertiesSurgicalKit','ItemPropertiesMedicalItem','ItemPropertiesPainkiller'): O['ilac'].append([i,{'Me':'kit','Su':'ameliyat','Pa':'agri'}.get(t[14:16],'') if t!='ItemPropertiesMedicalItem' else 'tedavi',p.get('hitpoints') or p.get('uses') or 1,p.get('useTime') or 0,p.get('cures') or [],p.get('painkillerDuration') or 0]); k=i
     elif t=='ItemPropertiesGrenade': O['bomba'].append([i,p.get('type') or '',p.get('fuse') or 0,p.get('minExplosionDistance') or 0,p.get('maxExplosionDistance') or 0,p.get('fragments') or 0]); k=i
     elif t=='ItemPropertiesWeapon':
-      w=pr(x) if x is not b else pr(I.get(p.get('defaultPreset') or '') or {}); dp=I.get(p.get('defaultPreset') or '') or {}; cs=b.get('categories') or []
-      O['silah'].append([i,next((v for c,v in SNF.items() if c in cs),'diger'),p.get('caliber') or '',round(w.get('ergonomics') or p.get('ergonomics') or 0),round(w.get('recoilVertical') or p.get('recoilVertical') or 0),p.get('fireRate') or 0,1 if any('auto' in str(f).lower() and 'semi' not in str(f).lower() for f in p.get('fireModes') or []) else 0,w.get('moa') or 0,round((x if x is not b else dp).get('weight') or kg,2)]); k=i
+      w=pr(x) if x is not b else pr(I.get(p.get('defaultPreset') or '') or {}); dp=I.get(p.get('defaultPreset') or '') or {}; cs=b.get('categories') or []; govde=x is b and bool(dp)  # parçasız gövde: hazır hali ayrı eşya
+      O['silah'].append([i,next((v for c,v in SNF.items() if c in cs),'diger'),p.get('caliber') or '',0 if govde else round(w.get('ergonomics') or p.get('ergonomics') or 0),0 if govde else round(w.get('recoilVertical') or p.get('recoilVertical') or 0),p.get('fireRate') or 0,1 if any('auto' in str(f).lower() and 'semi' not in str(f).lower() for f in p.get('fireModes') or []) else 0,w.get('moa') or 0,kg,1 if govde else 0]); k=i
     if not k and i in takli:
       g={'Container':'kasa','Key':'anahtar','Scope':'nisan','Magazine':'sarjor','WeaponMod':'parca','Barrel':'parca','Glasses':'yuz','Headwear':'yuz','Helmet':'yuz','ArmorAttachment':'yuz','NightVision':'yuz','Stim':'ilac','FoodDrink':'ilac','Melee':'bicak'}.get(t[14:]) or ('yuz' if 'wearable' in ty else 'diger')
       O['diger'].append([i,g]); k=i
     if k: goster[i]=k
   say={k:len(v) for k,v in O.items()}; print('donanim',say)
   if min(say[k] for k in ('mermi','zirh','plaka','kask'))<5: print('::warning::donanım verisi eksik, yazılmadı'); return False
-  e=oku('veri/donanim.json',{}) or {}; L=sorted(set(goster.values())); sut=20; r=e.get('r') or 0
+  e=oku('veri/donanim.json',{}) or {}; L=sorted(set(goster.values())-{q[0] for q in O['silah']}); WL=sorted(q[0] for q in O['silah']); sut=20; r=e.get('r') or 0
   if e.get('l')!=L or not r or e.get('rs')!=2: r=resim([I[i].get('iconLink') for i in L],sut,yol('program/dicons.webp')) or r
+  wr=e.get('wr') or 0
+  if e.get('wl')!=WL or not wr or e.get('ws')!=1: wr=silres(WL,10,yol('program/wicons.webp')) or wr
+  pn=sorted({j for i,v in prc.items() if i in goster for j in v}); pk={j:n for n,j in enumerate(pn)}
   sec=lambda S:{h:{i:v for i,v in o.items() if i in goster} for h,o in S.items()}
-  y=dict(l=L,r=r,rs=2,n={i:[*ad(k),L.index(k)] for i,k in goster.items()},o=O,s=sec(sat),t=sec(tak))
+  y=dict(l=L,r=r,rs=2,n={i:[*ad(k),L.index(k) if k in L else -1] for i,k in goster.items()},wl=WL,wr=wr,ws=1,pn=[[j,*(lambda a:a[:2] if a[1] else a[:1])(ad(j))] for j in pn],p={i:[pk[j] for j in v] for i,v in prc.items() if i in goster},o=O,s=sec(sat),t=sec(tak))
   if json.dumps(e,sort_keys=True)==json.dumps(y,sort_keys=True): print('donanim: değişiklik yok'); return False
   for k,v in O.items(): print('  ',k,[[ad(goster[q[0]])[0],*q[1:]] for q in v[:3]])
   yaz('veri/donanim.json',y); print('donanim yazıldı'); return True
