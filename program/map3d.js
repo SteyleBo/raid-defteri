@@ -91,6 +91,7 @@ const Map3D = (() => {
     draw();
     const v = new THREE.Vector3();
     me.api = { draw, home, zoom: f => yak(1 / f), turn: a => { cam.position.sub(ctl.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), a).add(ctl.target); ctl.update(); draw(); },
+      odak: (u, w) => { const d = S * .32; ctl.target.set((u - .5) * W, 0, (w - .5) * H); cam.position.set(ctl.target.x, d * .8, ctl.target.z + d * .7); ctl.update(); draw(); },
       project: (u, w) => { v.set((u - .5) * W, small ? .5 : U * .6, (w - .5) * H).project(cam); return v.z > 1 ? null : [(v.x + 1) / 2 * box.clientWidth, (1 - v.y) / 2 * box.clientHeight]; }, near: () => cam.position.distanceTo(ctl.target) < S * .75 };
     return me.api;
   };
