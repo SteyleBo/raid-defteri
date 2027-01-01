@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.14.0', '2027-01-01', ['Görev ağacı (Görevler sekmesinde): hangi görev hangisini açıyor. Göreve tıkla, öncesinde ne kaldığını gör, hepsini tek seferde bitir', 'Kappa ekranı: önceki görevler, seviye, tüccar sadakati, Fence itibarı ve Collector eşyaları tek yerde'], ['Task tree (on the Tasks tab): see which task unlocks which. Click a task to see what is left before it, or finish them all at once', 'Kappa screen: tasks, level, trader loyalty, Fence reputation and Collector items in one place']],
   ['1.13.0', '2027-01-01', ['Görev anlatımları artık İngilizce de var: 402 görevin hepsinde ne yapman gerektiği adım adım'], ['Step-by-step task guides are now in English too, for 402 tasks']],
   ['1.12.4', '2027-01-01', ['Silahların büyük resimleri artık yüksek çözünürlüklü'], ['Large weapon pictures are now high resolution']],
   ['1.12.2', '2027-01-01', ['Silah resimleri büyüdü; üstüne gelince büyük fotoğrafı ve takılı parçaları açılır. Zırh, kask ve çantalarda da çalışır', 'Parçasız satılan gövdeler ayrı bölümde (ör. Mechanic’teki 17 binlik AKS-74U)'], ['Bigger weapon pictures; hover to see a large photo and the parts on the gun. Works for armor, helmets and backpacks too', 'Bare receivers sold without parts now have their own section (such as the 17k AKS-74U at Mechanic)']],
