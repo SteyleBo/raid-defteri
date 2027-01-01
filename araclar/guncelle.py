@@ -342,6 +342,8 @@ def main():
   except Exception as x: print('prestij',x)
   try: import poster; poster.calis(yol)
   except Exception as x: print('poster',x)
+  try: import boss; boss.calis(al,oku,yaz,yol,MOD)
+  except Exception as x: print('::warning::boss',repr(x)[:300])
   try: import perk; perk.calis(al,oku,yaz,yol)
   except Exception as x: print('perk',x)
   try: import hikon; hikon.calis(al,oku,yaz,yol)
