@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.21.0', '2027-01-01', ['Collector listesine yama 1.4 ile gelen 5 poster eklendi, toplam 49 eşya', 'Haritaya Poster düğmesi: duvarda poster çıkabilen yerler ve hangilerinin çıkabildiği'], ['The Collector list has the 5 posters added in patch 1.4, 49 items in total', 'Posters button on the map: walls where posters can spawn and which ones']],
   ['1.20.2', '2027-01-01', ['Görev ararken harita filtresi açık kalmışsa, başka haritalardaki görevler de ayrı başlıkta çıkıyor'], ['When a map filter is on, searching tasks also shows matches from other maps under their own heading']],
   ['1.20.1', '2027-01-01', ['Oyun üstündeki pencerede görevin işini F7 ile işaretleyebilirsin: fareyi göreve getir, işin üstündeyken bas. Tuşu Ayarlar › Oyun’dan değiştirebilirsin', 'Görevler sayfasının üstüne “Oyundan getir” düğmesi: geçmiş görevlerini tek tıkla aktarır'], ['Tick a task step in the overlay with F7: hover the task, then the step, and press it. Change the key under Settings › Game', 'A “Sync from game” button on top of the Tasks page brings in your past tasks with one click']],
   ['1.20.0', '2027-01-01', ['BTR: Woods, Streets ve Lighthouse’ta gelme ihtimali, oyun sayacında kaçta geleceği ve durakları. Raiddeyken ne kadar sonra geleceğini de gösterir'], ['BTR: chance to appear on Woods, Streets and Lighthouse, when it arrives on the raid clock and where it stops. During a raid it also shows how soon it comes']],
