@@ -22,6 +22,50 @@ const Map3D = (() => {
     await Promise.all(T.map(async ([i, j]) => { const im = await resim(`photo/${p.s}-${i}-${j}.webp`); x.drawImage(im, i * p.t * k, j * p.t * k, im.width * k + 1, im.height * k + 1); }));
     x.drawImage(await resim(`maps/${F.k}-a.webp`), 0, 0, c.width, c.height); return c;
   };
+  // Kapalı haritalar: çatısız, katlar üst üste. Duvarlar çizimdeki siyah duvarların ince dilimleriyle yükselir
+  const katCiz = async (text, K, w, h, foto) => {
+    const ciz = async sil => { const el = svgOf(text, r => { for (const g of [...r.children]) if (g.tagName === 'g') { if (g.id !== K.id) g.remove(); else { g.removeAttribute('style'); g.removeAttribute('class'); } } if (sil) sil(r); }); el.setAttribute('width', w); el.setAttribute('height', h); const i = await resim('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(el))), c = tuval(w, h); c.getContext('2d', { willReadFrequently: true }).drawImage(i, 0, 0, w, h); return c; };
+    const Z = await ciz(r => r.querySelectorAll('[id=Arrows],[id^=Stairs-]').forEach(g => foto && g.remove())), zx = Z.getContext('2d'), D = zx.getImageData(0, 0, w, h), d = D.data;
+    const V = await ciz(r => { r.querySelectorAll('[id=Arrows]').forEach(g => g.remove()); if (foto) r.querySelectorAll('g').forEach(g => { if (/^(Floor|Ledge|Obstacles|Stairs|Connector)/.test(g.id)) g.remove(); }); }), vx = V.getContext('2d'), E = vx.getImageData(0, 0, w, h), e = E.data; let ph = null;
+    if (foto) { const q = tuval(w, h), x = q.getContext('2d', { willReadFrequently: true }); foto(x, K.foto, w, h); ph = x.getImageData(0, 0, w, h).data; }
+    // Detaylı çizimde duvarlar siyah çizgi: aydınlık zemine yakın olan siyahlar duvar sayılır
+    let dv = null; if (ph) { const R = Math.max(3, Math.round(h / 300)), B = new Uint8Array(w * h), C = new Uint8Array(w * h); dv = new Uint8Array(w * h); const mx = i => Math.max(ph[i * 4], ph[i * 4 + 1], ph[i * 4 + 2]); for (let y = 0; y < h; y++) { let son = -99; for (let x = 0; x < w; x++) { const i = y * w + x; if (mx(i) > 88 && d[i * 4 + 3] > 128) son = x; if (x - son <= R) B[i] = 1; } son = 1e9; for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (mx(i) > 88 && d[i * 4 + 3] > 128) son = x; if (son - x <= R) B[i] = 1; } }
+      for (let x = 0; x < w; x++) { let son = -99; for (let y = 0; y < h; y++) { const i = y * w + x; if (B[i]) son = y; if (y - son <= R) C[i] = 1; } son = 1e9; for (let y = h - 1; y >= 0; y--) { const i = y * w + x; if (B[i]) son = y; if (son - y <= R) C[i] = 1; } } for (let i = 0; i < w * h; i++) dv[i] = C[i] && mx(i) < 13 ? 1 : 0;
+      // benek temizliği
+      const E2 = dv.slice(); for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const i = y * w + x; if (!E2[i]) continue; let n = 0; for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) n += E2[i + a * w + b]; if (n < 11) dv[i] = 0; } }
+    for (let i = 0; i < d.length; i += 4) {
+      // duvar: çizimde siyah olan yerler
+      const a = e[i + 3], koyu = Math.max(e[i], e[i + 1], e[i + 2]) < 52; e[i + 3] = a > 110 && koyu || dv && dv[i >> 2] ? 255 : 0; if (!d[i + 3]) continue;
+      if (ph) { const m = Math.max(ph[i], ph[i + 1], ph[i + 2]), yes = ph[i + 1] - ph[i] > 12 && ph[i + 1] - ph[i + 2] > 12, mavi = ph[i + 2] - ph[i] > 50, t = yes ? [1.0, 1.02, .8] : mavi ? [1, 1, 1] : [1.07, 1.03, .95]; for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, (18 + m * .0 + ph[i + j] * 1.06) * t[j]); }
+      else if (!koyu) { const m = Math.max(d[i], d[i + 1], d[i + 2]), n = Math.min(d[i], d[i + 1], d[i + 2]), gri = m - n < 8; for (let j = 0; j < 3; j++) d[i + j] = Math.min(235, (gri ? d[i + j] * 1.5 * [.94, 1, 1.04][j] : n + (d[i + j] - n) * .85 + 42)); }
+    }
+    zx.putImageData(D, 0, 0); vx.putImageData(E, 0, 0); return [Z, V];
+  };
+  const katlar = async (me, scene, text, W, H, S, F, draw, maxT) => {
+    const k = Math.min(Math.min(maxT, innerWidth < 800 ? 1536 : 2560) / Math.max(W, H), 18), w = Math.round(W * k), h = Math.round(H * k), ph = F.foto, yh = F.duvar, L = {}; let foto = null;
+    if (ph) { const T = []; for (let i = 0; i * ph.t < ph.w; i++) for (let j = 0; j * ph.t < ph.h; j++) T.push(resim(`photo/${ph.s}-${i}-${j}.webp`).then(im => [i * ph.t, j * ph.t, im])); const R = await Promise.all(T); foto = (x, b, w, h) => { const X = b[0] * ph.w, Y = b[1] * ph.h, kx = w / (b[2] * ph.w), ky = h / (b[3] * ph.h); for (const [a, c, im] of R) x.drawImage(im, (a - X) * kx, (c - Y) * ky, im.width * kx + 1, im.height * ky + 1); }; }
+    const tx = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; (me.ek ??= []).push(t); return t; }, geo = new THREE.PlaneGeometry(W, H), vs = 'varying vec2 vU, vP; void main() { vU = uv; vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+    for (const K of F.kat) {
+      const [Z, V] = await katCiz(text, K, w, h, foto && K.foto ? foto : null); if (me.dead) return null; const g = new THREE.Group(), kis = { value: 1 }, zt = tx(Z), vt = tx(V);
+      const zem = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { kis, t: { value: zt }, doku: { value: K.foto ? 0 : 1 } }, vertexShader: vs, fragmentShader: `uniform sampler2D t; uniform float doku, kis; varying vec2 vU, vP; float r(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
+        void main() { vec4 c = texture2D(t, vU); if (c.a < .5) discard; vec3 o = c.rgb / max(c.a, .01); vec2 q = vP / 2., f = abs(fract(q) - .5), w = fwidth(q); float ince = 1. - smoothstep(.15, .5, max(w.x, w.y)), d = max(smoothstep(.5 - w.x * 1.5, .5, f.x), smoothstep(.5 - w.y * 1.5, .5, f.y)); o *= 1. + doku * ince * ((r(floor(q)) - .5) * .09 - d * .22); gl_FragColor = vec4((gl_FrontFacing ? o : o * .25) * kis, 1.); }` })); g.add(zem);
+      const N = 28, duv = i => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { kis, t: { value: vt } }, vertexShader: vs, fragmentShader: `uniform sampler2D t; uniform float kis; varying vec2 vU, vP; void main() { if (texture2D(t, vU).a < .5) discard; gl_FragColor = vec4(${i === N ? (ph ? 'vec3(.80, .77, .70)' : 'vec3(.86, .88, .90)') : `vec3(${ph ? '.44, .41, .36' : '.46, .50, .54'}) * ${(0.5 + .6 * i / N).toFixed(3)}`} * kis, 1.); }` });
+      for (let i = 1; i <= N; i++) { const p = new THREE.Mesh(geo, duv(i)); p.position.z = yh * i / N; g.add(p); }
+      g.rotation.x = -Math.PI / 2; g.position.y = K.y; scene.add(g); L[K.id] = { g, kis, y: K.y };
+    }
+    scene.background = new THREE.Color('#121516'); let sec = null;
+    const goster = id => { sec = L[id] ? id : ''; for (const [n, x] of Object.entries(L)) { const alt = sec && n !== sec && n === F.taban && L[sec].y > 0; x.g.visible = !sec || n === sec || alt; x.g.position.y = alt ? -F.duvar - 2 : sec ? 0 : x.y; x.kis.value = alt ? .3 : 1; } const hep = !sec; if (hep !== me.hep) { me.hep = hep; me.ev(); } else draw(); };
+    return { goster, yuk: id => { const x = L[id] || L[F.taban]; return sec && L[sec] !== x ? null : sec ? 0 : x.y; } };
+  };
+  // Liman: fotoğrafı yok. Her yapının rengi ve boyu şeklinden çıkar: konteyner, tank, depo, bina
+  const liman = (sh, k) => {
+    const P = sh.getPoints(4).map(p => [p.x * k, p.y * k]); let en = [1e9, 1, 1]; for (let i = 0; i < 18; i++) { const c = Math.cos(i * Math.PI / 36), s = Math.sin(i * Math.PI / 36), X = P.map(p => p[0] * c + p[1] * s), Y = P.map(p => p[1] * c - p[0] * s), w = Math.max(...X) - Math.min(...X), h = Math.max(...Y) - Math.min(...Y); if (w * h < en[0]) en = [w * h, Math.min(w, h), Math.max(w, h)]; }
+    const [al, kisa, uzun] = en, r = Math.abs(Math.sin(P[0][0] * 12.9 + P[0][1] * 78.2) * 43758.5) % 1, sec = L => L[Math.floor(r * L.length)], dolu = Math.abs(THREE.ShapeUtils.area(P.map(p => ({ x: p[0], y: p[1] })))) / al;
+    if (P.length > 5 && uzun / kisa < 1.2 && dolu > .66 && dolu < .9) return kisa > 7 ? [13, 'b9b6aa', 'd6d3c6'] : [5, '8f8d84', 'aaa79b'];
+    if (kisa < 4.2 && uzun > 4.5 && uzun < 32) { const c = sec([['7d3426', '9a4431'], ['2b5170', '376888'], ['8f6a26', 'ab8132'], ['355c45', '447556'], ['6e7274', '8a8f90'], ['6a2b2b', '843838']]); return [r * 7 % 1 > .6 ? 7.6 : r * 3 % 1 > .45 ? 5.2 : 2.7, c[0], c[1]]; }
+    if (al > 700) { const c = sec([['8e877a', '5d6b72'], ['948d80', '6f655a'], ['7f8486', '596064'], ['968c7a', '74493b']]); return [11, c[0], c[1]]; }
+    return al > 90 ? [6.5, sec(['9b9384', '8b8a84', 'a39a87']), sec(['6a6862', '5b6266', '77695a'])] : [3.4, '857f73', '9a9588'];
+  };
   const stop = () => { if (!cur) return; cur.dead = true; cur.ab && cur.ab.abort(); cur.ro.disconnect(); cur.ctl.dispose(); cur.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); cur.tex && cur.tex.dispose(); (cur.ek || []).forEach(t => t.dispose()); cur.ren.dispose(); cur.ren.forceContextLoss(); cur.ren.domElement.remove(); cur = null; };
   // box: kapsayıcı, W/H: metre cinsinden harita, floors: [[id, kat no]]
   const start = async (box, text, base, floors, W, H, onDraw, F) => {
@@ -42,10 +86,16 @@ const Map3D = (() => {
     const yak = (f, x, y) => { const r = box.getBoundingClientRect(), d = cam.position.distanceTo(ctl.target), k = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, d * f)) / d; if (x != null) ray.setFromCamera({ x: (x - r.left) / r.width * 2 - 1, y: 1 - (y - r.top) / r.height * 2 }, cam); if (x == null || !ray.ray.intersectPlane(yer, P) || P.length() > S * 1.5) P.copy(ctl.target); cam.position.sub(P).multiplyScalar(k).add(P); ctl.target.sub(P).multiplyScalar(k).add(P); ctl.update(); draw(); };
     on('wheel', e => { if (e.target.closest('.info')) { e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); yak(Math.exp(Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 20 : e.deltaY)) * .0032), e.clientX, e.clientY); }, 1);
     let raf = 0; const draw = () => { if (!raf && !me.dead) raf = requestAnimationFrame(() => { raf = 0; if (me.dead) return; ren.render(scene, cam); onDraw(); }); };
-    const home = () => { const f = Math.max(1, 1.25 / cam.aspect); ctl.target.set(0, 0, 0); cam.position.set(0, S * .72 * f, S * .72 * f); ctl.update(); draw(); };
+    const home = me.ev = () => { const f = Math.max(1, 1.25 / cam.aspect) * (me.hep ? 1.18 : 1); ctl.target.set(0, me.hep ? S * .05 : 0, 0); cam.position.set(0, S * .72 * f, S * .72 * f); ctl.update(); draw(); };
     const size = () => { const r = box.getBoundingClientRect(); if (!r.width) return; ren.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); draw(); };
     ctl.addEventListener('change', () => { const t = ctl.target, a = Math.max(-W * .6, Math.min(W * .6, t.x)) - t.x, b = Math.max(-H * .6, Math.min(H * .6, t.z)) - t.z; if (a || b) { t.x += a; t.z += b; cam.position.x += a; cam.position.z += b; } draw(); }); me.ro = new ResizeObserver(size); me.ro.observe(box); size(); home();
-    me.tex = await texture(text, base, W, H); if (me.dead) return null;
+    if (F && F.kat) {
+      const q = await katlar(me, scene, text, W, H, S, F, draw, ren.capabilities.maxTextureSize); if (!q || me.dead) return null; const v = new THREE.Vector3(); q.goster(F.sec);
+      return me.api = { draw, home, goster: q.goster, zoom: f => yak(1 / f), turn: a => { cam.position.sub(ctl.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), a).add(ctl.target); ctl.update(); draw(); },
+        odak: (u, w, f) => { const d = S * .36, y = q.yuk(f) || 0; ctl.target.set((u - .5) * W, y, (w - .5) * H); cam.position.set(ctl.target.x, y + d * .85, ctl.target.z + d * .65); ctl.update(); draw(); },
+        project: (u, w, f) => { const y = q.yuk(f); if (y == null) return null; v.set((u - .5) * W, y + 1, (w - .5) * H).project(cam); return v.z > 1 ? null : [(v.x + 1) / 2 * box.clientWidth, (1 - v.y) / 2 * box.clientHeight]; }, near: () => cam.position.distanceTo(ctl.target) < S * .75 };
+    }
+    if (F && F.liman) scene.background = new THREE.Color('#1b2e36'); me.tex = await texture(F && F.liman ? text.replace(/#8d8a80/g, '#77756d').replace(/#2f4148/g, '#1d3138').replace(/#57585a/g, '#4a4b4c').replace(/#37414c/g, '#565349').replace(/#914833/g, '#5f4d40') : text, base, W, H); if (me.dead) return null;
     const small = S < 200, U = small ? 3 : 5, vb = svgOf(text, () => {}).getAttribute('viewBox').split(/[ ,]+/).map(Number), k = Math.min(W / vb[2], H / vb[3]), ox = -vb[2] * k / 2, oz = -vb[3] * k / 2;
     const B = F && F.b && F.b.b, sek = []; let say = 0;
     const raise = (gid, test, y, h, color, kind) => {
@@ -68,7 +118,7 @@ const Map3D = (() => {
       vec4 al(vec2 p) { vec3 g = vec3(-(p.x + mer.x) / 500., (p.y + mer.y) / 500., 1.); vec2 q = vec2(dot(H1, g), dot(H2, g)) / dot(H3, g) * 1000.; q = (q - kes.xy) / kes.zw; vec2 e = min(q, 1. - q); return vec4(texture2D(foto, vec2(q.x, 1. - q.y)).rgb, smoothstep(0., .01, min(e.x, e.y))); }
       vec3 ac(vec3 c) { c = pow(c * renk, vec3(.82)) * parla; return c / (1. + max(0., max(c.r, max(c.g, c.b)) - .75) * .6); }`;
     const zem = new THREE.ShaderMaterial({ uniforms: { ...un, foto: { value: Z }, cizim: { value: me.tex } }, vertexShader: 'varying vec2 vU, vP; void main() { vU = uv; vP = (modelMatrix * vec4(position, 1.)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: (A ? ORT : '') + 'uniform sampler2D cizim; varying vec2 vU, vP; void main() { vec3 c = texture2D(cizim, vU).rgb; ' + (A ? 'vec4 f = al(vP); c = mix(vec3(.082, .098, .102), ac(f.rgb), f.a);' : '') + ' gl_FragColor = vec4(c, 1.); }' });
+      fragmentShader: (A ? ORT : '') + 'float rs(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } uniform sampler2D cizim; varying vec2 vU, vP; void main() { vec3 c = texture2D(cizim, vU).rgb; ' + (A ? 'vec4 f = al(vP); c = mix(vec3(.082, .098, .102), ac(f.rgb), f.a);' : '') + (F && F.liman ? 'float n = 0., g = 1.; vec2 q = vP * .05; for (int i = 0; i < 5; i++) { vec2 a = floor(q), f = fract(q); f = f * f * (3. - 2. * f); n += g * .5 * (mix(mix(rs(a), rs(a + vec2(1., 0.)), f.x), mix(rs(a + vec2(0., 1.)), rs(a + 1.), f.x), f.y) - .5); q *= 2.3; g *= .62; } c *= 1. + n * .55;' : '') + ' gl_FragColor = vec4(c, 1.); }' });
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(W, H), zem); pl.rotation.x = -Math.PI / 2; scene.add(pl);
     // Binalar: güneye bakan duvar ve çatı fotoğraftan, görünmeyen duvarlar binanın kendi renginden
     const bm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: un, vertexShader: 'attribute vec3 duvar, cati; attribute vec2 ek; varying vec3 vD, vC, vN, vP; varying vec2 vE; void main() { vD = duvar; vC = cati; vE = ek; vN = normal; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -79,13 +129,13 @@ const Map3D = (() => {
           gl_FragColor = vec4(c, 1.); }` });
     const rk = new THREE.Color();
     for (const s of sek) {
-      const b = veri ? s.b : null; if (A && s.kind === 2 && b && b[4]) continue;
-      let h = s.h; if (A && b && s.kind === 1) h = b[1] / 10; if (A && !s.kind) h = 1.2;
+      const lm = F && F.liman && s.kind === 1 ? liman(s.sh, k) : null, b = lm ? [0, lm[0] * 10, lm[1], lm[2]] : veri ? s.b : null; if (A && s.kind === 2 && b && b[4]) continue;
+      let h = s.h; if ((A || lm) && b && s.kind === 1) h = b[1] / 10; if (A && !s.kind) h = 1.2;
       let g; try { g = new THREE.ExtrudeBufferGeometry(s.sh, { depth: h / k, bevelEnabled: false, curveSegments: 3 }); } catch (e) { continue; }
       g.rotateX(Math.PI / 2); g.scale(k, k, k); g.translate(ox, s.y + h, oz); g.computeVertexNormals();
       const n = g.attributes.position.count, D1 = new Float32Array(n * 3), D2 = new Float32Array(n * 3), E = new Float32Array(n * 2), don = s.y && !A ? 1 + s.y / U * .05 : 1;
       const rb = b && (s.kind || A); rk.set(A && !s.kind ? '#15191a' : rb ? '#' + b[2] : s.color); const d = [rk.r, rk.g, rk.b]; rk.set(rb ? '#' + b[3] : s.color); const c = [rk.r, rk.g, rk.b], or = A && b ? (s.kind === 1 ? b[0] / b[1] : s.kind === 2 && F.b.c > 1 ? 0 : F.b.c) : 0;
-      for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { D1[i * 3 + j] = d[j] * .9 * don; D2[i * 3 + j] = c[j] * don; } E[i * 2] = or; E[i * 2 + 1] = s.kind && !small && !(A && s.kind === 2) ? 1 : 0; }
+      for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { D1[i * 3 + j] = d[j] * .9 * don; D2[i * 3 + j] = c[j] * don; } E[i * 2] = or; E[i * 2 + 1] = s.kind && !small && !(lm && (lm[0] < 6 || lm[0] > 12 || lm[0] === 7.6)) && !(A && s.kind === 2) ? 1 : 0; }
       g.setAttribute('duvar', new THREE.BufferAttribute(D1, 3)); g.setAttribute('cati', new THREE.BufferAttribute(D2, 3)); g.setAttribute('ek', new THREE.BufferAttribute(E, 2)); scene.add(new THREE.Mesh(g, bm));
     }
     draw();
