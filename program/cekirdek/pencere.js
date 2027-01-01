@@ -3,7 +3,7 @@
 const { app, BrowserWindow, globalShortcut, screen, desktopCapturer, ipcMain, dialog } = require('electron');
 const fs = require('fs'), path = require('path'), oyun = require('./oyun');
 module.exports = ({ main, fromUs, origin }) => {
-  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F', stash: 'F8' }, yer: null };
+  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F', stash: 'F8', isle: 'F7' }, yer: null };
   let s = { ...DEF }, bul = '', stop = null, ust = null, fy = null, kot = [], tut = false, map = null, busy = false, ft = 0;
   try { const o = JSON.parse(fs.readFileSync(file, 'utf8')); s = { ...DEF, ...o, kis: { ...DEF.kis, ...o.kis } }; } catch (e) {}
   const yaz = () => { try { fs.writeFileSync(file, JSON.stringify(s)); } catch (e) {} }, dir = () => s.dir && oyun.exists(s.dir) ? s.dir : bul;
@@ -24,7 +24,7 @@ module.exports = ({ main, fromUs, origin }) => {
   // Fare pencerenin üstündeyse yerini sayfaya söyler. Kanca kullanmaz, fare oyunda kalır.
   let fe = '';
   setInterval(() => {
-    if (!ust || ust.isDestroyed() || !ust.isVisible() || tut) { fe = ''; tikAyar(false); return; }
+    if (!ust || ust.isDestroyed() || !ust.isVisible() || tut) { if (fe) send(ust, { k: 'fare', v: null }); fe = ''; tikAyar(false); return; }
     const c = screen.getCursorScreenPoint(), b = ust.getBounds(), ic = c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height, n = ic ? (c.x - b.x) + ',' + (c.y - b.y) : '';
     if (n !== fe) { fe = n; if (!ic) tikAyar(false); send(ust, { k: 'fare', v: ic ? { x: c.x - b.x, y: c.y - b.y } : null }); }
   }, 100);
@@ -48,7 +48,7 @@ module.exports = ({ main, fromUs, origin }) => {
     fy = new BrowserWindow({ width: 345, height: 180, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: web }); kilit(fy); fy.setIgnoreMouseEvents(true); fy.on('closed', () => { fy = null; }); fy.webContents.once('did-finish-load', go); fy.loadURL(origin + '/fiyat.html');
   };
   // Fare pencerede tıklanacak bir yerin üstündeyse tıklamayı pencere alır, çekilince yine oyun
-  let tikli = false; const tikAyar = v => { if (tikli === v || tut || !ust || ust.isDestroyed()) return; tikli = v; ust.setIgnoreMouseEvents(!v); };
+  let tikli = false; const tikAyar = v => { if (tikli === v || tut || !ust || ust.isDestroyed()) return; tikli = v; ust.setIgnoreMouseEvents(!v); if (v) ust.moveTop(); };
   ipcMain.on('oyun-tik', (e, v) => { if (fromUs(e) && ust && !ust.isDestroyed() && e.sender === ust.webContents) tikAyar(!!v && ust.isVisible() && !!fe); });
   let verdi = false, kp = null, ok = false, kt = 0, bt = 0, sonImg = null;
   // Son denemeler yalnız bu bilgisayarda durur; sorun çıkınca bakmak için
@@ -111,7 +111,7 @@ module.exports = ({ main, fromUs, origin }) => {
   const ssOku = async f => { try { let n = -1; for (let i = 0; i < 20; i++) { const z = (await fs.promises.stat(f)).size; if (z && z === n) break; n = z; await new Promise(r => setTimeout(r, 300)); } if (n > 0 && n < 6e7) send(main(), { k: 'stash', dosya: true, png: await fs.promises.readFile(f) }); } catch (e) {} };
   const kur = ac => {
     globalShortcut.unregisterAll(); kot = []; const R = (k, f) => { try { if (!globalShortcut.register(s.kis[k], f)) kot.push(k); } catch (e) { kot.push(k); } };
-    if (s.ust) { R('ust', kisUst); R('tut', kisTut); } if (s.fiyat) R('fiyat', () => { kisFiyat(); }); if (s.acik || s.ust || s.fiyat) R('stash', () => { kisStash(); });
+    if (s.ust) { R('ust', kisUst); R('tut', kisTut); R('isle', () => { if (ust && !ust.isDestroyed() && ust.isVisible()) send(ust, { k: 'isle' }); }); } if (s.fiyat) R('fiyat', () => { kisFiyat(); }); if (s.acik || s.ust || s.fiyat) R('stash', () => { kisStash(); });
     if (!s.ust && ust && !ust.isDestroyed()) ust.close(); if (ust && !ust.isDestroyed()) ust.setOpacity(s.saydam / 100);
     if (stop) { stop(); stop = null; }
     if (s.acik && dir()) stop = oyun.watch(dir(), path.join(app.getPath('documents'), 'Escape From Tarkov', 'Screenshots'), e => {
