@@ -70,6 +70,7 @@ Elektrik şalteri = Power switch
 Geçiş = Transit
 Kilitli oda = Locked room
 PMC doğuş = PMC spawn
+Scav doğuş = Scav spawn
 PMC doğuş bölgesi = PMC spawn area
 Loot ve ayrıntılar = Loot and details
 Hepsini aç = Show all
