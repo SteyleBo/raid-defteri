@@ -62,11 +62,11 @@ const Map3D = (() => {
       const zc = tuval(c.width, c.height), x = zc.getContext('2d'); x.drawImage(c, 0, 0); x.drawImage(await resim(`maps/${F.k}-z.webp`), 0, 0, c.width, c.height); if (me.dead) return null;
       const tx = q => { const t = new THREE.CanvasTexture(q); t.anisotropy = 8; (me.ek ??= []).push(t); return t; }; A = tx(c); Z = tx(zc); scene.background = new THREE.Color('#15191a');
     } catch (e) { A = Z = null; }
-    const un = { foto: { value: A }, H1: { value: new THREE.Vector3() }, H2: { value: new THREE.Vector3() }, H3: { value: new THREE.Vector3() }, kes: { value: new THREE.Vector4() }, mer: { value: new THREE.Vector2() }, parla: { value: F && F.par || 1.5 } };
+    const un = { foto: { value: A }, H1: { value: new THREE.Vector3() }, H2: { value: new THREE.Vector3() }, H3: { value: new THREE.Vector3() }, kes: { value: new THREE.Vector4() }, mer: { value: new THREE.Vector2() }, parla: { value: F && F.par || 1.5 }, renk: { value: new THREE.Vector3(...(F && F.renk || [1, 1, 1])) } };
     if (A) { const h = F.ph.H, c = F.ph.c; un.H1.value.set(h[0], h[1], h[2]); un.H2.value.set(h[3], h[4], h[5]); un.H3.value.set(h[6], h[7], h[8]); un.kes.value.set(c[0], c[1], c[2] - c[0], c[3] - c[1]); un.mer.value.set(F.cx, F.cz); }
-    const ORT = `uniform sampler2D foto; uniform vec3 H1, H2, H3; uniform vec4 kes; uniform vec2 mer; uniform float parla;
+    const ORT = `uniform sampler2D foto; uniform vec3 H1, H2, H3; uniform vec4 kes; uniform vec2 mer; uniform vec3 renk; uniform float parla;
       vec4 al(vec2 p) { vec3 g = vec3(-(p.x + mer.x) / 500., (p.y + mer.y) / 500., 1.); vec2 q = vec2(dot(H1, g), dot(H2, g)) / dot(H3, g) * 1000.; q = (q - kes.xy) / kes.zw; vec2 e = min(q, 1. - q); return vec4(texture2D(foto, vec2(q.x, 1. - q.y)).rgb, smoothstep(0., .01, min(e.x, e.y))); }
-      vec3 ac(vec3 c) { c = pow(c, vec3(.82)) * parla; return c / (1. + max(0., max(c.r, max(c.g, c.b)) - .75) * .6); }`;
+      vec3 ac(vec3 c) { c = pow(c * renk, vec3(.82)) * parla; return c / (1. + max(0., max(c.r, max(c.g, c.b)) - .75) * .6); }`;
     const zem = new THREE.ShaderMaterial({ uniforms: { ...un, foto: { value: Z }, cizim: { value: me.tex } }, vertexShader: 'varying vec2 vU, vP; void main() { vU = uv; vP = (modelMatrix * vec4(position, 1.)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: (A ? ORT : '') + 'uniform sampler2D cizim; varying vec2 vU, vP; void main() { vec3 c = texture2D(cizim, vU).rgb; ' + (A ? 'vec4 f = al(vP); c = mix(vec3(.082, .098, .102), ac(f.rgb), f.a);' : '') + ' gl_FragColor = vec4(c, 1.); }' });
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(W, H), zem); pl.rotation.x = -Math.PI / 2; scene.add(pl);
@@ -75,7 +75,7 @@ const Map3D = (() => {
       fragmentShader: (A ? ORT : '') + `varying vec3 vD, vC, vN, vP; varying vec2 vE;
         void main() { vec3 n = normalize(vN); float ust = step(.5, abs(n.y)), gun = .72 + .28 * dot(n, normalize(vec3(-.55, 0., .83))); vec3 c = mix(vD * gun, vC, ust);
           if (vE.y > .5) { float s = dot(vP.xz, vec2(-n.z, n.x)), g = fwidth(s) + fwidth(vP.y), a = (1. - ust) * (1. - smoothstep(.5, 1.6, g)); vec2 q = vec2(fract(s / 3.2), fract(vP.y / 3.)); float p = step(.28, q.x) * step(q.x, .72) * step(.35, q.y) * step(q.y, .8); c = mix(c, c * .45 + vec3(.01, .02, .03), p * a * .8); }
-          ${A ? 'if (vE.x > 0.) { vec4 f = al(vec2(vP.x, vP.z - vP.y * vE.x)); vec3 r = ac(f.rgb); c = mix(c, r, f.a * max(ust, .6 * smoothstep(.55, .9, n.z))); }' : ''}
+          ${A ? 'if (vE.x > 0.) { vec4 f = al(vec2(vP.x, vP.z - vP.y * vE.x)); if (vP.y < 1.25 && f.a < .05) discard; vec3 r = ac(f.rgb); c = mix(c, r, f.a * max(ust, .6 * smoothstep(.55, .9, n.z))); }' : ''}
           gl_FragColor = vec4(c, 1.); }` });
     const rk = new THREE.Color();
     for (const s of sek) {
@@ -84,7 +84,7 @@ const Map3D = (() => {
       let g; try { g = new THREE.ExtrudeBufferGeometry(s.sh, { depth: h / k, bevelEnabled: false, curveSegments: 3 }); } catch (e) { continue; }
       g.rotateX(Math.PI / 2); g.scale(k, k, k); g.translate(ox, s.y + h, oz); g.computeVertexNormals();
       const n = g.attributes.position.count, D1 = new Float32Array(n * 3), D2 = new Float32Array(n * 3), E = new Float32Array(n * 2), don = s.y && !A ? 1 + s.y / U * .05 : 1;
-      const rb = b && (s.kind || A); rk.set(rb ? '#' + b[2] : s.color); const d = [rk.r, rk.g, rk.b]; rk.set(rb ? '#' + b[3] : s.color); const c = [rk.r, rk.g, rk.b], or = A && b ? (s.kind === 1 ? b[0] / b[1] : s.kind === 2 && F.b.c > 1 ? 0 : F.b.c) : 0;
+      const rb = b && (s.kind || A); rk.set(A && !s.kind ? '#15191a' : rb ? '#' + b[2] : s.color); const d = [rk.r, rk.g, rk.b]; rk.set(rb ? '#' + b[3] : s.color); const c = [rk.r, rk.g, rk.b], or = A && b ? (s.kind === 1 ? b[0] / b[1] : s.kind === 2 && F.b.c > 1 ? 0 : F.b.c) : 0;
       for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { D1[i * 3 + j] = d[j] * .9 * don; D2[i * 3 + j] = c[j] * don; } E[i * 2] = or; E[i * 2 + 1] = s.kind && !small && !(A && s.kind === 2) ? 1 : 0; }
       g.setAttribute('duvar', new THREE.BufferAttribute(D1, 3)); g.setAttribute('cati', new THREE.BufferAttribute(D2, 3)); g.setAttribute('ek', new THREE.BufferAttribute(E, 2)); scene.add(new THREE.Mesh(g, bm));
     }

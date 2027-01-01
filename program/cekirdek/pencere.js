@@ -23,11 +23,12 @@ module.exports = ({ main, fromUs, origin }) => {
   };
   // Fare pencerenin üstündeyse yerini sayfaya söyler. Kanca kullanmaz, fare oyunda kalır.
   let fe = '';
-  setInterval(() => {
+  let ft2 = 0; setInterval(() => {
+    if (!fe && ++ft2 % 3) return; // fare pencerenin üstündeyken sık, değilken seyrek bakılır
     if (!ust || ust.isDestroyed() || !ust.isVisible() || tut) { if (fe) send(ust, { k: 'fare', v: null }); fe = ''; tikAyar(false); return; }
     const c = screen.getCursorScreenPoint(), b = ust.getBounds(), ic = c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height, n = ic ? (c.x - b.x) + ',' + (c.y - b.y) : '';
     if (n !== fe) { fe = n; if (!ic) tikAyar(false); send(ust, { k: 'fare', v: ic ? { x: c.x - b.x, y: c.y - b.y } : null }); }
-  }, 100);
+  }, 33);
   // setFocusable/focus kullanma: Windows'ta görünür pencerenin odağını bırakması oyunu arkaya atar
   const birak = () => { if (ust && !ust.isDestroyed()) { if (tut) { ust.setIgnoreMouseEvents(true); send(ust, { k: 'tut', v: false }); } } tut = false; };
   const ustKapat = () => { goster = false; birak(); if (ust && !ust.isDestroyed()) ust.hide(); };
