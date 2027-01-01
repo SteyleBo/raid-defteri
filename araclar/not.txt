@@ -1,1 +1,1 @@
-F8 ile hideout malzemeleri, eşyalara kullanım harfleri
+F8 ile Item Search, stash'teki mermiler, görevle açılanlar
