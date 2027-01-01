@@ -10,6 +10,7 @@ Scavbook was called "Raid Defteri" until version 1.9.4, so the update files stil
 
 - **Tasks and story:** what to do, where to go and what to bring, including the main story and its endings
 - **Items needed:** everything your hideout and tasks still require, ticked off as you collect it
+- **Stash scan:** paste a screenshot of your stash and it counts what you need; the picture never leaves your computer
 - **Maps:** task locations, extracts and bosses
 - **Gear:** the best ammo, armor, plates, helmets and meds you can buy at your trader levels, and a full ammo chart
 - **Gunsmith:** ready builds with the parts you need and where to get them
@@ -33,6 +34,7 @@ Escape from Tarkov için ücretsiz bir Windows yardımcı programı. Program **T
 
 - **Görevler ve hikâye:** ne yapacağın, nereye gideceğin, yanında ne olacağı; ana hikâye ve sonları
 - **Gereken eşyalar:** hideout ve görevler için eksiklerin, topladıkça tikleme
+- **Stash tarama:** stash’inin ekran görüntüsünü yapıştır, lazım olanları saysın; görüntü bilgisayarından çıkmaz
 - **Haritalar:** görev yerleri, çıkışlar ve bosslar
 - **Ekipman:** tüccar seviyenle alabileceğin en iyi mermi, zırh, plaka, kask ve ilaçlar, bütün mermilerin tablosu
 - **Gunsmith:** gereken parçalar ve nereden alınacakları ile hazır silahlar
