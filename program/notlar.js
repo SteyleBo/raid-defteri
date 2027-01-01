@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.25.1', '2027-01-01', ['Oyun üstündeki pencere eski yerine, sağ üste döndü; sol üstte vücut sağlığını kapatıyordu'], ['The overlay is back in the top right, because in the top left it covered your body health']],
   ['1.25.0', '2027-01-01', ['Bir anahtara tıklayınca açtığı kapı haritada gösteriliyor. Anahtarlar sayfasında, görevlerde ve ana görev bölümlerinde çalışıyor'], ['Click a key to see the door it opens on the map. Works on the Keys page, in tasks and in story chapters']],
   ['1.24.3', '2027-01-01', ['Raid dışındayken stash’indeki bir anahtarın üstüne gelince anahtar sende var olarak işaretleniyor', 'Raidde ya da başka ekranda kart açıkken F7’ye basınca anahtar da işaretleniyor'], ['Outside a raid, hovering a key in your stash marks it as yours', 'Pressing F7 while the card is open now also marks keys, in raid or on any other screen']],
   ['1.24.2', '2027-01-01', ['Anahtarlar sayfasında ve eşya kartında ana görev anahtarları da yazıyor: hangi bölüm ve nerede kullanılıyor', 'Ana görev bölümlerinde gereken anahtarlar ve sende olup olmadığı'], ['The Keys page and the item card now also list story keys: which chapter and where they are used', 'Story chapters show the keys they need and whether you have them']],

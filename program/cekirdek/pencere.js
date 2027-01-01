@@ -3,9 +3,9 @@
 const { app, BrowserWindow, globalShortcut, screen, desktopCapturer, ipcMain, dialog } = require('electron');
 const fs = require('fs'), path = require('path'), oyun = require('./oyun');
 module.exports = ({ main, fromUs, origin }) => {
-  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F', stash: 'F8', isle: 'F7' }, yer: null, kose: 'solust' };
+  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F', stash: 'F8', isle: 'F7' }, yer: null, kose: 'sagust' };
   let s = { ...DEF }, bul = '', stop = null, ust = null, fy = null, kot = [], tut = false, map = null, busy = false, ft = 0;
-  try { const o = JSON.parse(fs.readFileSync(file, 'utf8')); s = { ...DEF, ...o, kis: { ...DEF.kis, ...o.kis } }; } catch (e) {}
+  try { const o = JSON.parse(fs.readFileSync(file, 'utf8')); s = { ...DEF, ...o, kis: { ...DEF.kis, ...o.kis } }; if (!s.kv && s.kose === 'solust') { s.kose = 'sagust'; s.yer = null; } } catch (e) {} s.kv = 1;
   const yaz = () => { try { fs.writeFileSync(file, JSON.stringify(s)); } catch (e) {} }, dir = () => s.dir && oyun.exists(s.dir) ? s.dir : bul;
   const send = (w, x) => { if (w && !w.isDestroyed()) w.webContents.send('oyun', x); };
   const web = { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') };
@@ -21,7 +21,7 @@ module.exports = ({ main, fromUs, origin }) => {
     const kay = () => { if (ust && !ust.isDestroyed()) { s.yer = ust.getBounds(); yaz(); } }; ust.on('moved', kay); ust.on('resized', kay); ust.on('closed', () => { ust = null; goster = false; });
     ust.webContents.on('did-finish-load', () => { if (map) send(ust, map); }); ust.loadURL(origin + '/index.html?ust=1#raid'); ust.once('ready-to-show', () => { hazirU = true; if (ust && !ust.isDestroyed() && goster) ust.showInactive(); });
   };
-  // Oyunun çıkış listesi sağ üstte açılır; varsayılan yer o yüzden sol üst
+  // Sol üstte oyunun vücut sağlığı, sağ üstte çıkış listesi var; varsayılan sağ üst, kısayolla kapatılıp açılır
   const yerHesap = (a, width, height) => ({ width, height, x: s.kose === 'solust' ? a.x + 20 : a.x + a.width - width - 20, y: s.kose === 'sagorta' ? a.y + Math.round(a.height * .42) : a.y + 60 });
   // Fare pencerenin üstündeyse yerini sayfaya söyler. Kanca kullanmaz, fare oyunda kalır.
   let fe = '';
