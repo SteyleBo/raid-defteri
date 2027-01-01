@@ -334,6 +334,8 @@ def main():
     import subprocess; sys.path.insert(0,yol('araclar')); subprocess.run([sys.executable,'-m','pip','install','-q','--user','--break-system-packages','scipy','numpy','pillow'],check=False,timeout=300)
     import site,importlib; site.addsitedir(site.getusersitepackages()); importlib.invalidate_caches(); import gunsmith; gs=gunsmith.calis(al,oku,yaz,yol)
   except Exception as x: print('::warning::gunsmith hesaplanamadı:',repr(x)[:300])
+  try: import perk; perk.calis(al,oku,yaz,yol)
+  except Exception as x: print('perk',x)
   try: import hikon; hikon.calis(al,oku,yaz,yol)
   except Exception as x: print('hikon',x)
   try: import donanim,gunsmith as g_; donanim.calis(al,oku,yaz,yol,g_.resim,MOD)
