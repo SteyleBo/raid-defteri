@@ -1,6 +1,7 @@
 'use strict';
 // Yama notları: [sürüm, tarih, Türkçe, English]. Yeni sürüm en üste.
 const NOTLAR = [
+  ['1.31.0', '2027-01-01', ['Raid sayfasında boss kartları: çıkma yüzdesi, kaç koruması var, canı, nerede ve ne zaman çıktığı', 'Boss’u isteyen görevlerin ve üstünden çıkan eşyalardan sana lazım olanlar kartta yazıyor'], ['Boss cards on the Raid page: spawn chance, guards, health, where and when they appear', 'Each card names your tasks for that boss and which of its special items you still need']],
   ['1.30.2', '2027-01-01', ['Flea Market yakıt çubuğu Raid sayfasında da var; tıklayınca ayrıntısı açılır'], ['The Flea Market fuel bar is on the Raid page too; click it for details']],
   ['1.30.1', '2027-01-01', ['Season 2 sayfasında perk seçtikten ya da profilini aktardıktan sonra yalnız senin perklerin görünüyor; tam liste “Perkleri değiştir” ile açılır', 'Perkleri tek tuşla sıfırlama, geri alınabilir'], ['On the Season 2 page, once you have picked perks or imported your profile, only your own perks show; “Change perks” opens the full list', 'One-click perk reset, with undo']],
   ['1.30.0', '2027-01-01', ['Ekipman › Ucuz kitler’de 2. seviye silah önerileri: hangisini alacağın, mermisi, takası ve neyden uzak duracağın'], ['Level 2 gun picks under Gear › Budget kits: what to buy, the ammo, the barter and what to skip']],
