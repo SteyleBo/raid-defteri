@@ -1,6 +1,6 @@
-"""Elle hazırlanan içeriğin kaynaklarını izler: wiki görev, anahtar, hikâye ve harita sayfaları, re3mr haritaları, Gigabeef videoları.
+"""Elle hazırlanan içeriğin kaynaklarını izler: wiki görev, anahtar, hikâye ve harita sayfaları, re3mr haritaları, Gigabeef videoları, eft-ammo mermi tablosu, Tarkov Questie BTR sayfası.
 Sonuç veri/izle.json: L son 45 günün değişiklikleri, eksik: bizde olmayanlar. Uygulamaya hiçbir şey yazmaz; neyin elden geçeceğini söyler."""
-import json,re,time,hashlib,datetime,urllib.request,urllib.parse,difflib
+import html,json,re,time,hashlib,datetime,urllib.request,urllib.parse,difflib
 W='https://escapefromtarkov.fandom.com'; UA={'User-Agent':'scavbook-izle (github.com/SteyleBo/scavbook)'}
 GENEL=['Posters','BTR Driver','Story chapters','Endings','Season 2: UNTAR Control','Changelog','Prestige','Collector','End of the Line','Scavs','Keys & Intel']
 HIK=['Tour','Falling Skies','The Ticket','Accidental Witness','Batya','The Unheard','Blue Fire','They Are Already Here','The Labyrinth (story chapter)','Boreas']
@@ -22,6 +22,17 @@ def sade(t,ad):
   t='\n'.join(o); t=re.sub(r'<!--.*?-->|<ref.*?</ref>|<[^>]+>|\[\[(?:File|Category|Image|[a-z]{2}(?:-[a-z]+)?):[^\]]*\]\]','',t,flags=re.S); t=re.sub(r'\[\[(?:[^\]|]*\|)?([^\]]*)\]\]',r'\1',t); t=re.sub(r"'{2,}|\{\{[^{}]*\}\}|^\|.*=\s*$",'',t,flags=re.M)
   return [re.sub(r'\s+',' ',x).strip(' *#:') for x in t.split('\n') if len(re.sub(r'\W','',x))>3]
 oz=lambda L: hashlib.sha1('\n'.join(L).lower().encode()).hexdigest()[:12]
+KAY=2 # kaynak eklenince artır: aynı gün içinde bir kez daha tarar
+def yazi(h): return re.sub(r'\s+',' ',html.unescape(re.sub(r'(?s)<(script|style)\b.*?</\1>|<!--.*?-->|<[^>]+>',' ',h)))
+TARIH=r'(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Z][a-z]{2,8}|[A-Z][a-z]{2,8}\.?\s+\d{1,2}(?:st|nd|rd|th)?),?\s+20\d\d'
+def ammo_iz(h):
+  # tablonun güncellendiği tarih ve oyun sürümü
+  t=yazi(h); return sorted({'güncellendi: '+x for x in re.findall(r'(?i:updated)\s*:?\s*('+TARIH+')',t)})
+def btr_iz(h):
+  # saatler, yüzdeler, yama ve tarih: metin değişse de sayılar aynıysa haber vermez
+  t=yazi(h); S=re.findall(r'\b\d{1,2}:\d\d\b',t)
+  return [] if len(S)<4 else sorted(set(S))+sorted(set(re.findall(r'\b\d{1,3}%',t)))+sorted({'yama '+x for x in re.findall(r'(?i:patch)\s+(\d+(?:\.\d+)+)',t)})+sorted(set(re.findall(TARIH,t)))
+SITE=[('ea','eft-ammo mermi puanları','https://www.eft-ammo.com/',ammo_iz),('tq','Tarkov Questie BTR','https://tarkovquestie.com/tarkov/btr',btr_iz)]
 def sayfalar(A):
   R={}; T=sorted(A)
   for i in range(0,len(T),40):
@@ -42,7 +53,7 @@ def fark(ad,eski,yeni):
   D=list(difflib.ndiff(sade(c,ad),yeni)); return [x[2:][:300] for x in D if x[0]=='+'][:12],[x[2:][:300] for x in D if x[0]=='-'][:12]
 def calis(oku,yaz,yol):
   s=datetime.datetime.now(datetime.timezone.utc); E=oku('veri/izle.json',{}) ; B=oku('veri/izle-taban.json',{})
-  if E.get('surum')==SUR and E.get('t') and (s-datetime.datetime.fromisoformat(E['t'])).total_seconds()<20*3600: return
+  if E.get('surum')==SUR and E.get('t') and (s-datetime.datetime.fromisoformat(E['t'])).total_seconds()<20*3600 and E.get('kaynak')==KAY: return
   g=s.strftime('%Y-%m-%d'); L=[x for x in E.get('L',[]) if x['t']>=(s-datetime.timedelta(days=45)).strftime('%Y-%m-%d')]; hata=[]; eksik={}
   D=oku('veri/data.json'); M=oku('veri/market.json'); G=oku('program/guide.json'); K=oku('program/anahtar.json'); A={}
   for t in D['tasks']:
@@ -85,4 +96,11 @@ def calis(oku,yaz,yol):
     if y: L.append(dict(t=g,tur='tarkov.dev haritası',ad='yeni ya da değişen harita',url='https://tarkov.dev/maps',eklenen=y[:20],silinen=[]))
     B['td']=I
   except Exception as x: hata.append('tarkov.dev haritaları: '+repr(x)[:120])
-  yaz('veri/izle-taban.json',B); yaz('veri/izle.json',dict(t=s.isoformat(timespec='seconds'),surum=SUR,sayfa=len(B.get('w',{})),hata=hata,eksik=eksik,L=L)); print('izleme',len(B.get('w',{})),'sayfa',len(L),'değişiklik',hata)
+  for k,ad,u,iz in SITE:
+    try:
+      I=iz(al(u,True)); e=B.get(k)
+      if not I: hata.append(ad+': sayfada beklenen bilgi bulunamadı'); continue
+      if e is not None and e!=I: L.append(dict(t=g,tur=ad,ad=ad,url=u,eklenen=[x for x in I if x not in e][:20],silinen=[x for x in e if x not in I][:20]))
+      B[k]=I
+    except Exception as x: hata.append(ad+': '+repr(x)[:120])
+  yaz('veri/izle-taban.json',B); yaz('veri/izle.json',dict(t=s.isoformat(timespec='seconds'),surum=SUR,kaynak=KAY,sayfa=len(B.get('w',{})),hata=hata,eksik=eksik,L=L)); print('izleme',len(B.get('w',{})),'sayfa',len(L),'değişiklik',hata)
