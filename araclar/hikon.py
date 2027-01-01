@@ -1,10 +1,10 @@
-"""Hideout istasyonlarının oyundaki ikonları: ekrandan seviye okuma için 32x32 kalıp (program/hikon.json) ve asıl resim (resim/hik/)."""
+"""Hideout istasyonlarının oyundaki ikonları: ekrandan seviye okuma için asıl resimler (resim/hik/). Kalıplar program/hikon.json içinde."""
 import io,os,base64,time,urllib.request
 def calis(al,oku,yaz,yol):
   try:
     from PIL import Image
     H={x['normalizedName']:x for x in al('pvp-season','hideout').values()} if isinstance(al('pvp-season','hideout'),dict) else {x['normalizedName']:x for x in al('pvp-season','hideout')}
-    L=sorted(H); e=oku('program/hikon.json',{}) or {}
+    L=sorted(H); e=oku('resim/hik/liste.json',{}) or {}
     if set(L)<=set(e): return
     os.makedirs(yol('resim/hik'),exist_ok=True); o=dict(e)
     for k in L:
@@ -17,5 +17,5 @@ def calis(al,oku,yaz,yol):
         except Exception as x: m=None; time.sleep(1+n)
       if not m: print('inmedi',k,u); continue
       m.save(yol(f'resim/hik/{k}.png')); o[k]=''
-    yaz('program/hikon.json',o); print('hideout ikonu',len(o))
+    yaz('resim/hik/liste.json',o); print('hideout ikonu',len(o))
   except Exception as x: print('hideout ikon hatası',x)

@@ -1,1 +1,1 @@
-Sade sekmeler, tek tuşla stash okuma
+Hideout'u ekrandan okuma, 3D haritada sürükleme
