@@ -11,6 +11,7 @@ Scavbook was called "Raid Defteri" until version 1.9.4, so the repository and up
 - **Tasks and story:** what to do, where to go and what to bring, including the main story and its endings
 - **Items needed:** everything your hideout and tasks still require, ticked off as you collect it
 - **Maps:** task locations, extracts and bosses
+- **Gear:** the best ammo, armor, plates, helmets and meds you can buy at your trader levels, and a full ammo chart
 - **Gunsmith:** ready builds with the parts you need and where to get them
 - **In-game overlay:** your tasks for the current map, and item prices on hover
 - **Team sync:** share progress with your friends through your own free Firebase database
@@ -32,6 +33,7 @@ Escape from Tarkov için ücretsiz bir Windows yardımcı programı. Program **T
 - **Görevler ve hikâye:** ne yapacağın, nereye gideceğin, yanında ne olacağı; ana hikâye ve sonları
 - **Gereken eşyalar:** hideout ve görevler için eksiklerin, topladıkça tikleme
 - **Haritalar:** görev yerleri, çıkışlar ve bosslar
+- **Ekipman:** tüccar seviyenle alabileceğin en iyi mermi, zırh, plaka, kask ve ilaçlar, bütün mermilerin tablosu
 - **Gunsmith:** gereken parçalar ve nereden alınacakları ile hazır silahlar
 - **Oyun üstü pencere:** bulunduğun haritanın görevleri, üstüne gelince eşya fiyatı
 - **Takım eşitleme:** kendi ücretsiz Firebase veritabanınla arkadaşlarınla ilerleme paylaşımı

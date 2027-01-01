@@ -7,7 +7,10 @@ const ORIGIN = 'raid://app', up = boot.up;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 protocol.registerSchemesAsPrivileged([{ scheme: 'raid', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 let win = null, wd = 0, oy = null;
-const get = async u => { const x = await net.fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(120000) }); if (!x.ok) throw new Error(x.status); const b = Buffer.from(await x.arrayBuffer()); if (b.length > 80 * 1024 * 1024) throw new Error('büyük'); return b; };
+const al1 = async u => { const x = await net.fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(120000) }); if (!x.ok) throw new Error(x.status); const b = Buffer.from(await x.arrayBuffer()); if (b.length > 80 * 1024 * 1024) throw new Error('büyük'); return b; };
+// GitHub'daki deponun adı değişirse: önce eski adres, olmazsa yenisi (ikisi de aynı hesabın)
+const ESK = 'https://raw.githubusercontent.com/SteyleBo/raid-defteri/', YENI = 'https://raw.githubusercontent.com/SteyleBo/scavbook/';
+const get = async u => { try { return await al1(u); } catch (e) { if (!u.startsWith(ESK)) throw e; try { return await al1(YENI + u.slice(ESK.length)); } catch (x) { throw e; } } };
 // Güncellenen sayfa açılmazsa bir önceki sürüme döner
 const watch = () => { clearTimeout(wd); wd = setTimeout(() => { if (win && up.rollback()) { if (boot.degisti()) { boot.yeniden(); return; } win.webContents.reloadIgnoringCache(); dialog.showMessageBox(win, { type: 'warning', title: 'Scavbook', message: 'Son güncelleme açılmadı, önceki sürüme dönüldü. İlerlemen duruyor.' }); } }, 25000); };
 const fromUs = e => e.senderFrame && e.senderFrame.url.startsWith(ORIGIN + '/');

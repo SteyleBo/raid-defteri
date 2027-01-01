@@ -315,7 +315,7 @@ def paket(v,L,prog=False):
   F={}
   for r,_,fs in os.walk(yol('program')):
     for f in fs: p=os.path.join(r,f); F[os.path.relpath(p,yol('program')).replace(os.sep,'/')]=open(p,'rb').read()
-  for f in ('data','market','loot','degisim','gunsmith'):
+  for f in ('data','market','loot','degisim','gunsmith','donanim'):
     if os.path.exists(yol('veri',f+'.json')): F[f+'.json']=open(yol('veri',f+'.json'),'rb').read()
   b=gzip.compress(json.dumps({'tur':'raid-defteri-guncelleme','surum':v,'en_az':'1.1.0','not':'; '.join(([open(yol('araclar/not.txt'),encoding='utf8').read().strip()] if prog and os.path.exists(yol('araclar/not.txt')) else [])+L[:4]) or 'Fiyatlar ve veriler yenilendi','kaynak':KAYNAK,'dosyalar':{k:base64.b64encode(x).decode() for k,x in sorted(F.items())}},ensure_ascii=False).encode(),9,mtime=0)
   for f in os.listdir(KOK):
