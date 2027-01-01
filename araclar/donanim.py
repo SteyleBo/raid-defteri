@@ -4,6 +4,7 @@ import json,random,zlib
 pr=lambda x:x.get('properties') or {}
 # sınıf: (plaka dayanıklılığı, yıpranma). eft-ammo.com tablosuna en yakın sonucu veren ayarlar; puan eşikleri ekipman-ui içinde
 PLK={1:(20,.1),2:(50,.55),3:(25,.1),4:(85,.75),5:(70,.5),6:(55,.35)}
+SNF={'5447b5f14bdc2d61278b4567':'taarruz','5447b5fc4bdc2d87278b4567':'karabina','5447b5e04bdc2d62278b4567':'smg','5447b6094bdc2dc3278b4567':'pompali','5447b6194bdc2d67278b4567':'dmr','5447b6254bdc2dc3278b4568':'keskin','5447bed64bdc2d97278b4568':'lmg','5447bedf4bdc2d87278b4568':'bombaatar','617f1ef5e8b54b0998387733':'tabanca','5447b5cf4bdc2d65278b4567':'tabanca'}
 def kis(v,a,b): return max(a,min(b,v))
 def atis(q,c,N=300):
   """Sınıf c plakanın arkasındaki göğsü (85 can) düşürmek için ortalama [zırhın durdurduğu atış, toplam atış]"""
@@ -34,7 +35,7 @@ def calis(al,oku,yaz,yol,resim,MOD):
       if b['offeredItem']['count']!=1 and 'ammo' not in ((I.get(i) or {}).get('types') or []): continue
       if all(q['item'] in I for q in b['requiredItems']): tak.setdefault(h,{}).setdefault(i,[]).append([b['trader'],b['minTraderLevel'],b.get('taskUnlock') or 0,[[*ad(q['item'])[:2],q['count']] for q in b['requiredItems']],b['offeredItem']['count'],b.get('buyLimit') or 0])
   var=sorted({i for S in (sat,tak) for o in S.values() for i in o if i in I}|{i for i,x in I.items() if pr(x).get('propertiesType')=='ItemPropertiesAmmo' and 'ammo' in (x.get('types') or []) and x.get('name') in E})
-  O=dict(mermi=[],zirh=[],plaka=[],kask=[],kulak=[],canta=[],rig=[],ilac=[],bomba=[]); goster={}
+  O=dict(mermi=[],zirh=[],plaka=[],kask=[],kulak=[],canta=[],rig=[],ilac=[],bomba=[],silah=[],diger=[]); goster={}; takli={i for o in tak.values() for i in o}
   B=lambda z:'ust' if 'Parietal' in z else 'arka' if 'BackHead' in z else 'kulak' if 'Ears' in z else 'yuz' if ('HeadCommon' in z or 'Jaw' in z) else 'goz' if 'Eyes' in z else ''
   for i in var:
     x=I[i]; b=x; ic=[]
@@ -62,6 +63,12 @@ def calis(al,oku,yaz,yol,resim,MOD):
     elif t=='ItemPropertiesChestRig': O['rig'].append([i,p.get('capacity') or 0,b['width']*b['height'],kg]); k=i
     elif t in ('ItemPropertiesMedKit','ItemPropertiesSurgicalKit','ItemPropertiesMedicalItem','ItemPropertiesPainkiller'): O['ilac'].append([i,{'Me':'kit','Su':'ameliyat','Pa':'agri'}.get(t[14:16],'') if t!='ItemPropertiesMedicalItem' else 'tedavi',p.get('hitpoints') or p.get('uses') or 1,p.get('useTime') or 0,p.get('cures') or [],p.get('painkillerDuration') or 0]); k=i
     elif t=='ItemPropertiesGrenade': O['bomba'].append([i,p.get('type') or '',p.get('fuse') or 0,p.get('minExplosionDistance') or 0,p.get('maxExplosionDistance') or 0,p.get('fragments') or 0]); k=i
+    elif t=='ItemPropertiesWeapon':
+      w=pr(x) if x is not b else pr(I.get(p.get('defaultPreset') or '') or {}); dp=I.get(p.get('defaultPreset') or '') or {}; cs=b.get('categories') or []
+      O['silah'].append([i,next((v for c,v in SNF.items() if c in cs),'diger'),p.get('caliber') or '',round(w.get('ergonomics') or p.get('ergonomics') or 0),round(w.get('recoilVertical') or p.get('recoilVertical') or 0),p.get('fireRate') or 0,1 if any('auto' in str(f).lower() and 'semi' not in str(f).lower() for f in p.get('fireModes') or []) else 0,w.get('moa') or 0,round((x if x is not b else dp).get('weight') or kg,2)]); k=i
+    if not k and i in takli:
+      g={'Container':'kasa','Key':'anahtar','Scope':'nisan','Magazine':'sarjor','WeaponMod':'parca','Barrel':'parca','Glasses':'yuz','Headwear':'yuz','Helmet':'yuz','ArmorAttachment':'yuz','NightVision':'yuz','Stim':'ilac','FoodDrink':'ilac','Melee':'bicak'}.get(t[14:]) or ('yuz' if 'wearable' in ty else 'diger')
+      O['diger'].append([i,g]); k=i
     if k: goster[i]=k
   say={k:len(v) for k,v in O.items()}; print('donanim',say)
   if min(say[k] for k in ('mermi','zirh','plaka','kask'))<5: print('::warning::donanım verisi eksik, yazılmadı'); return False
