@@ -48,3 +48,9 @@ def calis(yol):
         if k=='terminal': I=I.convert('RGBA')
         I.save(d,quality=q,method=6); print('harita',k,f,I.size,sum(map(bool,R)),'/',len(L),os.path.getsize(d)//1024,'KB',I.getextrema()[3])
       except Exception as x: print('harita olmadı',k,f,repr(x)[:120])
+  # End of the Line: oyunun içindeki kat planı (wiki'den)
+  d=yol('program/photo/eol.webp')
+  if not os.path.exists(d):
+    try:
+      os.makedirs(os.path.dirname(d),exist_ok=True); v=al('https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/7/75/End_of_the_Line_Ingame_Map.png/revision/latest?format=original'); I=Image.open(io.BytesIO(v)).convert('RGB'); I.save(d,quality=82,method=6); print('eol',I.size,os.path.getsize(d)//1024,'KB')
+    except Exception as x: print('eol olmadı',repr(x)[:120])
