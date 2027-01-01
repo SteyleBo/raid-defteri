@@ -127,6 +127,7 @@ module.exports = ({ main, fromUs, origin }) => {
   const state = () => ({ ...s, dir: dir(), kot });
   ipcMain.handle('oyun', async (e, op, o) => {
     if (!fromUs(e)) return null;
+    if (op === 'yakit') return require('./yakit').al(require('electron').net);
     if (op === 'durum' && !dir()) bul = await oyun.find();
     if (op === 'durum' && main() && e.sender === main().webContents && !verdi) { verdi = true; if (map) setTimeout(() => send(main(), map), 800); }
     if (op === 'ayar' && o && typeof o === 'object') { for (const k of ['acik', 'ust', 'oto', 'fiyat', 'otofiyat']) if (typeof o[k] === 'boolean') s[k] = o[k]; if (o.saydam >= 30 && o.saydam <= 100) s.saydam = o.saydam; if (['solust', 'sagust', 'sagorta'].includes(o.kose)) { s.kose = o.kose; s.yer = null; if (ust && !ust.isDestroyed()) { const b = ust.getBounds(); ust.setBounds(yerHesap(screen.getPrimaryDisplay().workArea, b.width, b.height)); s.yer = null; } } if (o.kis) for (const k in DEF.kis) if (typeof o.kis[k] === 'string' && /^[\w+]{1,30}$/.test(o.kis[k])) s.kis[k] = o.kis[k]; yaz(); kur(o.ust === true || o.acik === true); }
