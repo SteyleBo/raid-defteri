@@ -1,1 +1,1 @@
-Ana görev anahtarları
+Stash'te üstüne gelinen anahtar sende var sayılır
