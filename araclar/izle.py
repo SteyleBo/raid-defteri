@@ -80,4 +80,9 @@ def calis(oku,yaz,yol):
       if e is not None and v not in e: L.append(dict(t=g,tur='Gigabeef videosu',ad=t,url='https://www.youtube.com/watch?v='+v,yeni=1))
     B['v']=sorted(set((e or [])+[v for v,_,_ in V]))
   except Exception as x: hata.append('YouTube: '+repr(x)[:120])
+  try:
+    h=json.loads(al('https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json',True)); I=sorted({q['normalizedName']+': '+(m.get('tilePath') or m.get('svgPath') or m['key']) for q in h for m in q['maps']}); e=B.get('td'); y=[i for i in I if e and i not in e]
+    if y: L.append(dict(t=g,tur='tarkov.dev haritası',ad='yeni ya da değişen harita',url='https://tarkov.dev/maps',eklenen=y[:20],silinen=[]))
+    B['td']=I
+  except Exception as x: hata.append('tarkov.dev haritaları: '+repr(x)[:120])
   yaz('veri/izle-taban.json',B); yaz('veri/izle.json',dict(t=s.isoformat(timespec='seconds'),surum=SUR,sayfa=len(B.get('w',{})),hata=hata,eksik=eksik,L=L)); print('izleme',len(B.get('w',{})),'sayfa',len(L),'değişiklik',hata)
