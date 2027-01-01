@@ -35,8 +35,8 @@ const Map3D = (() => {
     // Sürükleme haritanın her yerinden, ikonların üstünden de başlar; sürükleyince ikon açılmaz
     const UI = '.mc,.info,select,.mcx', ab = new AbortController(), on = (t, f, c) => box.addEventListener(t, f, { capture: !!c, signal: ab.signal, passive: false }); let p0 = null, sur = false; me.ab = ab;
     on('pointerdown', e => { p0 = e.target.closest(UI) ? null : [e.clientX, e.clientY]; sur = false; if (!p0) { ctl.enabled = false; setTimeout(() => { ctl.enabled = true; }); } }, 1);
-    addEventListener('pointermove', e => { if (p0 && !sur && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 5) { sur = true; box.classList.add('sr'); } }, { signal: ab.signal, capture: true });
-    addEventListener('pointerup', () => { p0 = null; box.classList.remove('sr'); }, { signal: ab.signal, capture: true });
+    addEventListener('pointermove', e => { if (p0 && !sur && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 5) { sur = true; box.classList.add('surukle'); } }, { signal: ab.signal, capture: true });
+    addEventListener('pointerup', () => { p0 = null; box.classList.remove('surukle'); }, { signal: ab.signal, capture: true });
     on('click', e => { if (sur) { e.stopPropagation(); e.preventDefault(); sur = false; } }, 1);
     // Tekerlek: farenin altındaki yer sabit kalır
     const ray = new THREE.Raycaster(), yer = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), P = new THREE.Vector3();

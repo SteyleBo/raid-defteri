@@ -1,1 +1,1 @@
-3D haritada gerçek renkler, F8 ile perk okuma, perk ikonları
+3D harita ve görev ağacı sürükleme düzeltmesi
