@@ -52,4 +52,4 @@ Hayran yapımıdır, Battlestate Games ile ilgisi yoktur ve onun onayladığı b
 
 ## Credits
 
-Non-commercial. Maps by [re3mr](https://reemr.se) and Shebuka, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Task guides are based on the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com), CC BY-NC-SA, summarised in Turkish. Game data from [tarkov.dev](https://tarkov.dev). The ammo score scale follows the chart on [eft-ammo.com](https://www.eft-ammo.com) by NoFoodAfterMidnight; the scores themselves are computed here.
+Non-commercial. Maps by [re3mr](https://reemr.se) and Shebuka, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Task guides are based on the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com), CC BY-NC-SA, summarised in Turkish. Game data from [tarkov.dev](https://tarkov.dev). Ammo scores by NoFoodAfterMidnight, [eft-ammo.com](https://www.eft-ammo.com).
