@@ -1,0 +1,82 @@
+"""Elle hazırlanan içeriğin kaynaklarını izler: wiki görev, anahtar, hikâye ve harita sayfaları, re3mr haritaları, Gigabeef videoları.
+Sonuç veri/izle.json: L son 45 günün değişiklikleri, eksik: bizde olmayanlar. Uygulamaya hiçbir şey yazmaz; neyin elden geçeceğini söyler."""
+import json,re,time,hashlib,datetime,urllib.request,urllib.parse,difflib
+W='https://escapefromtarkov.fandom.com'; UA={'User-Agent':'scavbook-izle (github.com/SteyleBo/scavbook)'}
+GENEL=['Posters','BTR Driver','Story chapters','Endings','Season 2: UNTAR Control','Changelog','Prestige','Collector','End of the Line','Scavs','Keys & Intel']
+HIK=['Tour','Falling Skies','The Ticket','Accidental Witness','Batya','The Unheard','Blue Fire','They Are Already Here','The Labyrinth (story chapter)','Boreas']
+def al(u,ham=False):
+  for n in range(3):
+    try:
+      with urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60) as r: b=r.read().decode('utf8','replace'); return b if ham else json.loads(b)
+    except Exception:
+      if n==2: raise
+      time.sleep(4*(n+1))
+def api(**k): return al(W+'/api.php?format=json&formatversion=2&'+urllib.parse.urlencode(k))
+def sade(t,ad):
+  # işe yaramayan bölümler ve biçim dışarıda kalır; yalnız anlam değişince haber verilsin
+  if ad=='Changelog': t=t[:6000]
+  P=re.split(r'(?m)^(==[^=].*?==)\s*$',t); o=[P[0]] if ad in GENEL else []
+  for b,i in zip(P[1::2],P[2::2]):
+    if not re.search(r'dialogue|trivia|gallery|rewards|patch|history|navigation|reference|see also|notes? on',b,re.I): o+=[b,i]
+  t='\n'.join(o); t=re.sub(r'<!--.*?-->|<ref.*?</ref>|<[^>]+>|\[\[(?:File|Category|Image):[^\]]*\]\]','',t,flags=re.S); t=re.sub(r'\[\[(?:[^\]|]*\|)?([^\]]*)\]\]',r'\1',t); t=re.sub(r"'{2,}|\{\{[^{}]*\}\}|^\|.*=\s*$",'',t,flags=re.M)
+  return [re.sub(r'\s+',' ',x).strip(' *#:') for x in t.split('\n') if len(re.sub(r'\W','',x))>3]
+oz=lambda L: hashlib.sha1('\n'.join(L).lower().encode()).hexdigest()[:12]
+def sayfalar(A):
+  R={}; T=sorted(A)
+  for i in range(0,len(T),40):
+    q=dict(action='query',prop='revisions',rvprop='ids|timestamp|content',rvslots='main',redirects=1,titles='|'.join(T[i:i+40])); ek={}
+    while True:
+      r=api(**q,**ek); Q=r['query']; geri={}
+      for k in ('normalized','redirects'):
+        for x in Q.get(k,[]): geri[x['to']]=geri.get(x['from'],x['from'])
+      for p in Q['pages']:
+        if p.get('revisions'): v=p['revisions'][0]; R[geri.get(p['title'],p['title'])]=(v['revid'],v['timestamp'],v['slots']['main']['content'],p['title'])
+      if 'continue' not in r: break
+      ek=r['continue']
+    time.sleep(.4)
+  return R
+def fark(ad,eski,yeni):
+  try: c=api(action='query',prop='revisions',rvprop='content',rvslots='main',revids=eski)['query']['pages'][0]['revisions'][0]['slots']['main']['content']
+  except Exception: return [],[]
+  D=list(difflib.ndiff(sade(c,ad),yeni)); return [x[2:][:300] for x in D if x[0]=='+'][:12],[x[2:][:300] for x in D if x[0]=='-'][:12]
+def calis(oku,yaz,yol):
+  s=datetime.datetime.now(datetime.timezone.utc); E=oku('veri/izle.json',{}) ; B=oku('veri/izle-taban.json',{})
+  if E.get('t') and (s-datetime.datetime.fromisoformat(E['t'])).total_seconds()<20*3600: return
+  g=s.strftime('%Y-%m-%d'); L=[x for x in E.get('L',[]) if x['t']>=(s-datetime.timedelta(days=45)).strftime('%Y-%m-%d')]; hata=[]; eksik={}
+  D=oku('veri/data.json'); M=oku('veri/market.json'); G=oku('program/guide.json'); K=oku('program/anahtar.json'); A={}
+  for t in D['tasks']:
+    if 'w' in t: A[urllib.parse.unquote(t['w'].split('/wiki/')[1].split('#')[0]).replace('_',' ')]=('görev',t['n'])
+  for x in M['items']:
+    if x[12]=='keys': A[x[1]]=('anahtar',x[1])
+  for m in D['maps']: A[urllib.parse.unquote(m['w'].split('/wiki/')[1].split('#')[0]).replace('_',' ')]=('harita',m['n'])
+  for x in HIK: A[x]=('ana görev',x)
+  for x in GENEL: A[x]=('genel',x)
+  try:
+    R=sayfalar(A); YB=dict(B.get('w',{})); ilk=not YB
+    if len(R)<len(A)*.6: hata.append(f'wiki: {len(A)} sayfanın {len(R)} tanesi okundu')
+    for ad,(rev,ts,c,_) in R.items():
+      S=sade(c,ad); h=oz(S); e=YB.get(ad)
+      if e and e[1]!=h: a,b=fark(ad,e[0],S); L.append(dict(t=g,tur=A[ad][0],ad=A[ad][1],url=W+'/wiki/'+urllib.parse.quote(ad.replace(' ','_')),eklenen=a,silinen=b))
+      elif not e and not ilk: L.append(dict(t=g,tur=A[ad][0],ad=A[ad][1],url=W+'/wiki/'+urllib.parse.quote(ad.replace(' ','_')),yeni=1))
+      YB[ad]=[rev,h]
+    B['w']=YB
+    anl=lambda c: (lambda m: len(re.sub(r'\[\[File:[^\]]*\]\]|<[^>]+>|\W','',m.group(1))) if m else 0)(re.search(r'(?ms)^==\s*Guide\s*==\s*$(.*?)(?=^==[^=]|\Z)',c))
+    eksik['anlatim']=sorted({A[a][1] for a,(r,t,c,_) in R.items() if A[a][0]=='görev' and a not in G and anl(c)>60}); eksik['wikide_sayfa_yok']=sorted(a for a in A if a not in R)[:60]
+  except Exception as x: hata.append('wiki: '+repr(x)[:160])
+  eksik['anahtar']=[x[1] for x in M['items'] if x[12]=='keys' and x[0] not in K]
+  try:
+    h=al('https://reemr.se/',True); I=sorted(set(re.findall(r'[^"\'()\s]+\.(?:png|jpe?g|webp|pdf|svg)',h))); e=B.get('r')
+    if len(I)<3: hata.append('re3mr: sayfada harita bulunamadı')
+    else:
+      y=[i for i in I if e and i not in e]
+      if y: L.append(dict(t=g,tur='re3mr haritası',ad='reemr.se',url='https://reemr.se/',eklenen=y[:20],silinen=[]))
+      B['r']=I
+  except Exception as x: hata.append('re3mr: '+repr(x)[:120])
+  try:
+    h=al('https://www.youtube.com/feeds/videos.xml?channel_id=UCx7KmxV5JG10HlqbUEGRiwA',True); V=[(v,re.sub(r'&amp;','&',t),p[:10]) for v,t,p in re.findall(r'<yt:videoId>([^<]+)</yt:videoId>.*?<title>([^<]+)</title>.*?<published>([^<]+)',h,re.S)]; e=B.get('v')
+    if not V: hata.append('YouTube: liste boş')
+    for v,t,p in V:
+      if e is not None and v not in e: L.append(dict(t=g,tur='Gigabeef videosu',ad=t,url='https://www.youtube.com/watch?v='+v,yeni=1))
+    B['v']=sorted(set((e or [])+[v for v,_,_ in V]))
+  except Exception as x: hata.append('YouTube: '+repr(x)[:120])
+  yaz('veri/izle-taban.json',B); yaz('veri/izle.json',dict(t=s.isoformat(timespec='seconds'),sayfa=len(B.get('w',{})),hata=hata,eksik=eksik,L=L)); print('izleme',len(B.get('w',{})),'sayfa',len(L),'değişiklik',hata)

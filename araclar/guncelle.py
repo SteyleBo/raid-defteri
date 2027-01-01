@@ -322,6 +322,10 @@ def paket(v,L,prog=False):
     if f.endswith('.raid'): os.remove(yol(f))
   ad=f'Raid-Defteri-{v}.raid'; open(yol(ad),'wb').write(b); yaz('surum.json',{'surum':v,'dosya':ad,'sha256':hashlib.sha256(b).hexdigest(),'program':ozet()}); print('paket',ad,len(b),len(F),'dosya')
 def main():
+  # elle hazırlanan içeriğin kaynakları değişmiş mi (veri/izle.json)
+  if not DENE:
+    try: sys.path.insert(0,yol('araclar')); import izle; izle.calis(oku,yaz,yol)
+    except Exception as x: print('::warning::izleme çalışmadı:',repr(x)[:300])
   D,M=oku('veri/data.json'),oku('veri/market.json'); G=oku('veri/degisim.json',[]); L=[]; once=[json.dumps(x,sort_keys=True) for x in (D,M,oku('veri/loot.json'))]
   D.setdefault('t',''); ilk=not os.path.exists(yol('veri/loot.json'))
   try: gorevler(D,L); hideout(D,L); haritalar(D,L); ix=pazar(M,L); adlar(D); K=loot(M,ix)
