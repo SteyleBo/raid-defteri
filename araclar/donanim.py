@@ -41,6 +41,33 @@ def silres(L,sut,cik,W=160,H=80):
         b=m.getbbox(); m=m.crop(b) if b else m; o=min((W-6)/m.width,(H-6)/m.height); m=m.resize((max(1,round(m.width*o)),max(1,round(m.height*o))),Image.LANCZOS); S.paste(m,(k%sut*W+(W-m.width)//2,k//sut*H+(H-m.height)//2))
     S.save(cik,'WEBP',quality=80,method=6); return sat
   except Exception as x: print('silah resim hatası',x); return 0
+def buyuk(WL,pn,yol,oku,yaz):
+  """Claude sayfası dışarıdan resim indiremez: büyük silah resimleri ve parça simgeleri resim/ içinde durur, program paketine girmez"""
+  import os
+  try:
+    from PIL import Image
+    os.makedirs(yol('resim'),exist_ok=True)
+    def ind(i,A):
+      for a in A:
+        for n in range(2):
+          try:
+            with urllib.request.urlopen(urllib.request.Request(f'https://assets.tarkov.dev/{i}-{a}.webp',headers={'User-Agent':'raid-defteri (github.com/SteyleBo/raid-defteri)'}),timeout=30) as r: return Image.open(io.BytesIO(r.read())).convert('RGBA')
+          except Exception: time.sleep(1+n)
+    def bir(i):
+      m=ind(i,('8x','512'))
+      if not m: print('  büyük resimsiz',i); return
+      b=m.getbbox(); m=m.crop(b) if b else m; m.thumbnail((960,480),Image.LANCZOS); m.save(yol(f'resim/{i}.webp'),'WEBP',quality=84,method=6)
+    E=[i for i in WL if not os.path.exists(yol(f'resim/{i}.webp'))]
+    with ThreadPoolExecutor(6) as p: list(p.map(bir,E))
+    print('büyük silah resmi',len(E))
+    if oku('resim/parca.json',None)!=pn:
+      with ThreadPoolExecutor(8) as p: M=list(p.map(lambda i:ind(i,('base-image','icon')),pn))
+      B=56; S=Image.new('RGBA',(40*B,-(-len(M)//40)*B),(0,0,0,0))
+      for k,m in enumerate(M):
+        if m: b=m.getbbox(); m=m.crop(b) if b else m; m.thumbnail((B-4,B-4),Image.LANCZOS); S.paste(m,(k%40*B+(B-m.width)//2,k//40*B+(B-m.height)//2))
+      if sum(m is not None for m in M)>=len(M)*.8: S.save(yol('resim/parca.webp'),'WEBP',quality=80,method=6); yaz('resim/parca.json',pn)
+      print('parça simgesi',sum(m is not None for m in M),len(M))
+  except Exception as x: print('büyük resim hatası',x)
 def calis(al,oku,yaz,yol,resim,MOD):
   E,T=al('pvp-season','items_en'),al('pvp-season','items_tr'); I=al('pvp-season','items')['items']; dz=lambda x:list(x.values()) if isinstance(x,dict) else x
   ad=lambda i:(lambda x:[E.get(x['name'],x['normalizedName']),T.get(x['name'],'') if T.get(x['name'])!=E.get(x['name']) else '',E.get(x['shortName'],'')])(I[i])
@@ -98,6 +125,7 @@ def calis(al,oku,yaz,yol,resim,MOD):
   wr=e.get('wr') or 0
   if e.get('wl')!=WL or not wr or e.get('ws')!=1: wr=silres(WL,10,yol('program/wicons.webp')) or wr
   pn=sorted({j for i,v in prc.items() if i in goster for j in v}); pk={j:n for n,j in enumerate(pn)}
+  buyuk(WL,pn,yol,oku,yaz)
   sec=lambda S:{h:{i:v for i,v in o.items() if i in goster} for h,o in S.items()}
   y=dict(l=L,r=r,rs=2,n={i:[*ad(k),L.index(k) if k in L else -1] for i,k in goster.items()},wl=WL,wr=wr,ws=1,pn=[[j,*(lambda a:a[:2] if a[1] else a[:1])(ad(j))] for j in pn],p={i:[pk[j] for j in v] for i,v in prc.items() if i in goster},o=O,s=sec(sat),t=sec(tak))
   if json.dumps(e,sort_keys=True)==json.dumps(y,sort_keys=True): print('donanim: değişiklik yok'); return False
