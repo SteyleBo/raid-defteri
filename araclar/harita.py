@@ -54,3 +54,9 @@ def calis(yol):
     try:
       os.makedirs(os.path.dirname(d),exist_ok=True); v=al('https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/7/75/End_of_the_Line_Ingame_Map.png/revision/latest?format=original'); I=Image.open(io.BytesIO(v)).convert('RGB'); I.save(d,quality=82,method=6); print('eol',I.size,os.path.getsize(d)//1024,'KB')
     except Exception as x: print('eol olmadı',repr(x)[:120])
+  # End of the Line: re3mr'nin bütün haritası (CC BY-NC-SA 4.0). Büyük olduğu için pakete girmez, uygulama buradan indirir
+  d=yol('harita/eol-re3mr.webp')
+  if not os.path.exists(d):
+    try:
+      Image.MAX_IMAGE_PIXELS=None; I=Image.open(io.BytesIO(al('https://reemr.se/maps/EndofLine/re3mrEndofTheLinePNG.png'))).convert('RGB'); o=I.size; I.thumbnail((7000,7000),Image.LANCZOS); I.save(d,quality=80,method=6); print('eol re3mr',o,I.size,os.path.getsize(d)//1024,'KB')
+    except Exception as x: print('::warning::eol re3mr olmadı',repr(x)[:160])

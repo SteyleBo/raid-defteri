@@ -1,4 +1,4 @@
-"""Elle hazırlanan içeriğin kaynaklarını izler: wiki görev, anahtar, hikâye ve harita sayfaları, re3mr haritaları, Gigabeef videoları, eft-ammo mermi tablosu, Tarkov Questie BTR sayfası.
+"""Elle hazırlanan içeriğin kaynaklarını izler: wiki görev, anahtar, hikâye ve harita sayfaları, re3mr haritaları, Gigabeef videoları, eft-ammo mermi tablosu, Tarkov Questie BTR sayfası, resmî haberler ve yama notları.
 Sonuç veri/izle.json: L son 45 günün değişiklikleri, eksik: bizde olmayanlar. Uygulamaya hiçbir şey yazmaz; neyin elden geçeceğini söyler."""
 import html,json,re,time,hashlib,datetime,urllib.request,urllib.parse,difflib
 W='https://escapefromtarkov.fandom.com'; UA={'User-Agent':'scavbook-izle (github.com/SteyleBo/scavbook)'}
@@ -22,7 +22,7 @@ def sade(t,ad):
   t='\n'.join(o); t=re.sub(r'<!--.*?-->|<ref.*?</ref>|<[^>]+>|\[\[(?:File|Category|Image|[a-z]{2}(?:-[a-z]+)?):[^\]]*\]\]','',t,flags=re.S); t=re.sub(r'\[\[(?:[^\]|]*\|)?([^\]]*)\]\]',r'\1',t); t=re.sub(r"'{2,}|\{\{[^{}]*\}\}|^\|.*=\s*$",'',t,flags=re.M)
   return [re.sub(r'\s+',' ',x).strip(' *#:') for x in t.split('\n') if len(re.sub(r'\W','',x))>3]
 oz=lambda L: hashlib.sha1('\n'.join(L).lower().encode()).hexdigest()[:12]
-KAY=2 # kaynak eklenince artır: aynı gün içinde bir kez daha tarar
+KAY=3 # kaynak eklenince artır: aynı gün içinde bir kez daha tarar
 def yazi(h): return re.sub(r'\s+',' ',html.unescape(re.sub(r'(?s)<(script|style)\b.*?</\1>|<!--.*?-->|<[^>]+>',' ',h)))
 TARIH=r'(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Z][a-z]{2,8}|[A-Z][a-z]{2,8}\.?\s+\d{1,2}(?:st|nd|rd|th)?),?\s+20\d\d'
 def ammo_iz(h):
@@ -103,4 +103,17 @@ def calis(oku,yaz,yol):
       if e is not None and e!=I: L.append(dict(t=g,tur=ad,ad=ad,url=u,eklenen=[x for x in I if x not in e][:20],silinen=[x for x in e if x not in I][:20]))
       B[k]=I
     except Exception as x: hata.append(ad+': '+repr(x)[:120])
+  try:
+    # resmî haberler: yeni haber ya da sonradan değişen yama notu; not metninin satırları da yazılır
+    O='https://www.escapefromtarkov.com'; N=al(O+'/site/api/v1/news-list/0/en?page=1')['list']; e=B.get('bn'); Y=dict(e or {})
+    if not N: hata.append('resmî haberler: liste boş')
+    for n in N:
+      S=[x for x in (yazi(q).strip() for q in re.split(r'(?i)</(?:p|li|h\d)>',n.get('descr') or '')) if x]; h=oz(S); k=str(n['id']); v=Y.get(k); pat=bool(re.search(r'patch|hotfix|update|balanc',n['name'],re.I))
+      if e is not None and (not v or v[1]!=h and pat):
+        old=set(v[2]) if v and len(v)>2 else set(); x=dict(t=g,tur='resmî haber',ad=n['name'],url=O+n['link'],eklenen=[q[:300] for q in S if oz([q]) not in old][:40 if pat else 3],silinen=[])
+        if not v: x['yeni']=1
+        L.append(x)
+      Y[k]=[n['name'],h]+([[oz([q]) for q in S]] if pat else [])
+    B['bn']=dict(sorted(Y.items(),key=lambda q:-int(q[0]))[:40])
+  except Exception as x: hata.append('resmî haberler: '+repr(x)[:120])
   yaz('veri/izle-taban.json',B); yaz('veri/izle.json',dict(t=s.isoformat(timespec='seconds'),surum=SUR,kaynak=KAY,sayfa=len(B.get('w',{})),hata=hata,eksik=eksik,L=L)); print('izleme',len(B.get('w',{})),'sayfa',len(L),'değişiklik',hata)
