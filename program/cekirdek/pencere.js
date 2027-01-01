@@ -82,7 +82,7 @@ module.exports = ({ main, fromUs, origin }) => {
       sonImg = im.crop({ x, y, width: w2, height: h2 }); send(w, { k: 'oku', oto: ok, url: sonImg.toDataURL(), cx: cx - x, cy: cy - y, sf: f }); if (!ok) kart({ bekle: 'Okunuyor…' }, kp);
     } catch (e) { busy = false; clearTimeout(bt); kayit({ adim: 'ekran alınamadı', hata: String(e && e.message || e) }); if (!ok) kart({ hata: 'Ekran okunamadı. Oyun Kenarlıksız modda mı?' }, kp); }
   };
-  ipcMain.on('oyun-sonuc', (e, r) => { if (!fromUs(e) || !kp) return; if (r && r.stash) { ok = false; kart({ ad: String(r.ad || '').slice(0, 120), s: String(r.s || '').slice(0, 200) }, kp); return; } if (!busy) return; busy = false; clearTimeout(bt); r = r && typeof r === 'object' ? r : { hata: 'Okunamadı' };
+  ipcMain.on('oyun-sonuc', (e, r) => { if (!fromUs(e)) return; if (r && r.sure) { sureDur(); return; } if (!kp) return; if (r && r.stash) { ok = false; kart({ ad: String(r.ad || '').slice(0, 120), s: String(r.s || '').slice(0, 200) }, kp); return; } if (!busy) return; busy = false; clearTimeout(bt); r = r && typeof r === 'object' ? r : { hata: 'Okunamadı' };
     kayit({ adim: 'okundu', ad: r.ad, hata: r.hata, yazi: r.txt }); if (sonImg) fs.writeFile(path.join(app.getPath('userData'), 'fiyat-son.png'), sonImg.toPNG(), () => {});
     if (ok && r.hata && !uzak() && !tekrar && r.hata !== 'Envanter yok') { tekrar = 1; setTimeout(() => { if (tekrar === 1) sd = false; }, 500); } else if (ok && r.hata) tekrar = 2;
     if (ok && r.hata) { if (ka && !uzak() && (tekrar !== 1 || r.hata === 'Envanter yok')) kartKapat(); return; }
@@ -98,6 +98,15 @@ module.exports = ({ main, fromUs, origin }) => {
     } catch (e) { kart({ hata: 'Ekran okunamadı. Oyun Kenarlıksız modda mı?' }, kp); }
     if (gz && ust && !ust.isDestroyed()) ust.setOpacity(s.saydam / 100); setTimeout(() => { sb = false; }, 600);
   };
+  // Raid başında oyunun çıkış listesindeki kalan süre: okunana kadar ekranın sağ üstüne birkaç kez bakılır
+  let su = null; const sureDur = () => { clearTimeout(su); su = null; }, SUT = [1200, 1800, 2000, 2500, 3000, 4000, 6000, 8000, 12000, 20000];
+  const sureBak = i => { su = setTimeout(async () => {
+    const bu = su, w = main(), gz = i > 3 && ust && !ust.isDestroyed() && ust.isVisible(); if (!w) return; try {
+      if (gz) { ust.setOpacity(0); await new Promise(r => setTimeout(r, 120)); }
+      const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()), k = d.scaleFactor, L = await Promise.race([desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(d.size.width * k), height: Math.round(d.size.height * k) } }), new Promise((a, no) => setTimeout(() => no(new Error('sure')), 6000))]), t = Date.now(), im = (L.find(x => x.display_id === String(d.id)) || L[0]).thumbnail, z = im.getSize();
+      if (!im.isEmpty() && su === bu) send(w, { k: 'sure', z: t, H: z.height, png: im.crop({ x: Math.floor(z.width / 2), y: 0, width: Math.floor(z.width / 2), height: Math.floor(z.height / 2) }).toPNG() });
+    } catch (e) {} if (gz && ust && !ust.isDestroyed()) ust.setOpacity(s.saydam / 100); if (su === bu && i + 1 < SUT.length) sureBak(i + 1);
+  }, SUT[i]); };
   // Oyunun kendi ekran görüntüsü tuşuyla menüde çekilen resim
   const ssOku = async f => { try { let n = -1; for (let i = 0; i < 20; i++) { const z = (await fs.promises.stat(f)).size; if (z && z === n) break; n = z; await new Promise(r => setTimeout(r, 300)); } if (n > 0 && n < 6e7) send(main(), { k: 'stash', dosya: true, png: await fs.promises.readFile(f) }); } catch (e) {} };
   const kur = ac => {
@@ -108,6 +117,7 @@ module.exports = ({ main, fromUs, origin }) => {
     if (s.acik && dir()) stop = oyun.watch(dir(), path.join(app.getPath('documents'), 'Escape From Tarkov', 'Screenshots'), e => {
       if (e.k === 'ss') { ssOku(e.f); return; }
       if (e.k === 'harita') map = e; if (e.eski && ac === false && e.k === 'basla') return; if (!e.eski || ac === undefined) send(main(), e); if (e.k === 'harita' || e.k === 'yer') send(ust, e);
+      if (e.k === 'harita' || e.k === 'bitti') sureDur(); if (e.k === 'basla' && !e.eski && (s.ust || s.fiyat)) { sureDur(); sureBak(0); }
       if (s.ust && s.oto && e.k === 'basla') ustAc(); if (s.ust && s.oto && e.k === 'bitti') ustKapat();
     });
   };

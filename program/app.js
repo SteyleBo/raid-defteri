@@ -270,7 +270,9 @@ let desk = null;
 let CHG = [];
 const chgUi = () => { const el = $('#chg'); if (!el) return; el.innerHTML = `<h2>Oyunda neler değişti</h2><p class="mut">Oyun verisi tarihi: ${esc(D.t || '2026-12-31')}. Her gün kendiliğinden denetlenir.</p>${CHG.length ? CHG.slice(0, 10).map(c => `<h3 style="margin-top:10px">${esc(c.t)}</h3><ul>${c.l.slice(0, 25).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${c.l.length > 25 ? `<p class="mut">+${c.l.length - 25}</p>` : ''}`).join('') : '<p>Henüz bir değişiklik yok. Mermi, görev, boss ya da hideout değişince burada yazar.</p>'}`; };
 const RA = window.raidApp || null;
-const updUi = async msg => { const el = $('#upd'); if (!RA || !el) return; const s = await RA.durum(); el.innerHTML = `<h2>Güncelleme</h2><p style="margin:6px 0;font-size:22px;font-weight:700">Sürüm ${esc(s.surum)}</p><p class="mut">${s.kaynak ? 'Yeni sürüm çıkınca kendiliğinden iner. İlerlemen silinmez.' : 'Sana gönderilen .raid dosyasını seç, program birkaç saniyede yenilenir. İlerlemen silinmez.'}</p><div class="row" style="margin-top:10px"><button class="btn p" data-a="upf">Güncelleme dosyası seç</button>${s.kaynak ? '<button class="btn" data-a="upc">Şimdi denetle</button>' : ''}</div>${msg ? `<p role="status" style="margin-top:8px">${esc(msg)}</p>` : ''}`; };
+let UPS = null, UPM = '';
+const updUi = async msg => { if (!RA) return; if (msg) UPM = msg; updCiz(); let s = null; for (let i = 0; i < 3 && !s; i++) { if (i) await new Promise(r => setTimeout(r, 700)); try { s = await RA.durum(); } catch (e) {} } if (s && s.surum) UPS = { ...s, kaynak: s.kaynak || UPS && UPS.kaynak || '' }; updCiz(); };
+const updCiz = () => { const el = $('#upd'), s = UPS || { surum: NOTLAR[0][0], kaynak: 'x' }, msg = UPM; if (!el) return; const h = `<h2>Güncelleme</h2><p style="margin:6px 0;font-size:22px;font-weight:700">Sürüm ${esc(s.surum)}</p><p class="mut">${s.kaynak ? 'Yeni sürüm çıkınca kendiliğinden iner. İlerlemen silinmez.' : 'Sana gönderilen .raid dosyasını seç, program birkaç saniyede yenilenir. İlerlemen silinmez.'}</p><div class="row" style="margin-top:10px"><button class="btn p" data-a="upf">Güncelleme dosyası seç</button>${s.kaynak ? '<button class="btn" data-a="upc">Şimdi denetle</button>' : ''}</div>${msg ? `<p role="status" style="margin-top:8px">${esc(msg)}</p>` : ''}`; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
 const installUi = async () => { try { const s = desk && desk.install && await desk.install.state(); const el = $('#inst'); if (el && s === 'available') el.innerHTML = '<div style="margin-top:18px"><button class="btn p" data-a="inst">Masaüstü uygulaması olarak kur</button></div>'; } catch (e) {} };
 
 /* ---------- harita ---------- */
@@ -555,7 +557,7 @@ const A = {
   pt: k => { M.lc = null; M.cur = +k; const el = $('.info'), seen = new Set(), L = (M.grp[k] || [+k]).map(i => M.pts[i]).filter(p => { const id = p.t + p.s; return !seen.has(id) && seen.add(id); }); el.hidden = false; el.innerHTML = '<button class="x" data-a="xinf" aria-label="Kapat">×</button>' + L.slice(0, 5).map(p => `<div class="inf">${p.ph ? `<i class="big" style="${p.ph}"></i>` : ''}<div><b>${esc(p.t)}</b>${p.a ? `<br><b style="color:#b8330f">${p.a}${p.it ? ': ' + esc(p.it) : ''}</b>` : ''}${p.f ? `<br><span class="tag">${esc(p.f)}</span>${!isPh(MAPS[ui.map]) && !ui.d3 && lyOf(MAPS[ui.map], p.f) != null && lyOf(MAPS[ui.map], p.f) !== (ui.ly || '') ? ` <button class="lk" data-a="fl" data-k="${esc(p.f)}">Bu katı göster</button>` : ''}` : ''}${p.s ? `<br>${esc(p.s)}` : ''}${(p.ls || []).map(t => `<br>• ${esc(t)}`).join('')}</div>${(p.xp || []).filter(xStyle).map(i => `<i class="big" title="${esc(xn(i))}" style="${xStyle(i)}"></i>`).join('')}</div>`).join('') + (L.length > 5 ? `<p>+${L.length - 5} hedef daha. Yakınlaştırınca ayrılırlar.</p>` : ''); draw(); },
   big: (k, e) => { const b = $('.mapbox'), on = b.classList.toggle('full'); document.body.style.overflow = on ? 'hidden' : ''; e.setAttribute('aria-label', on ? 'Haritayı küçült' : 'Haritayı büyüt'); fit(); },
   xinf: () => { $('.info').hidden = true; M.cur = null; draw(); },
-  upf: async () => { if (!RA) return; const x = await RA.dosyaSec(); if (x.hata) updUi(x.hata); }, upc: async () => { if (!RA) return; updUi('Denetleniyor…'); const x = await RA.denetle(); updUi(x.hata || (x.yeni ? 'Yeni sürüm indi. Programı kapatıp açınca gelir.' : 'En yeni sürümü kullanıyorsun.')); },
+  upf: async () => { if (!RA) return; const x = await RA.dosyaSec(); if (x.hata) updUi(x.hata); }, upc: async () => { if (!RA) return; updUi('Denetleniyor…'); let x = null; try { x = await RA.denetle(); } catch (e) {} x ||= { hata: eL('Program yanıt vermedi. Kapatıp açınca kendisi denetler.', 'The program did not respond. Restart it and it will check by itself.') }; updUi(x.hata || (x.yeni ? 'Yeni sürüm indi. Programı kapatıp açınca gelir.' : 'En yeni sürümü kullanıyorsun.')); },
   lang: () => { ui.lang = IN ? 'tr' : 'en'; saveUi(); location.reload(); },
   hg: k => { ui.hg = k; saveUi(); vStory(); }, hc: k => { ui.hc = { ...ui.hc, [HS()[ui.hg] ? ui.hg : 'ana']: k }; saveUi(); vStory(); }, hbit: k => { mark(); me().story[k] = 1; save(); vStory(); toast('Adım bitti', true); },
   smap: (k, e) => { if (!MAPS[k]) return; ui.map = k; ui.dt = 0; ui.sel = null; ui.ly = ''; ui.ms2 = 1; saveUi(); location.hash = 'raid'; },
@@ -654,6 +656,7 @@ const olay = e => {
   if (e.k === 'gorev' && e.m) { const r = gorevIsle(e.m, e.v, e.s); if (r && r.n) { save(); upd(); toast(`${r.t.n}: ${{ aldi: 'Görevlerim’e eklendi', bitirdi: 'bitti', kaybetti: 'kaybedildi' }[e.s]}`); } }
   if (e.k === 'mod' && e.v && S.mode !== e.v) { S.mode = e.v; ui.sel = null; save(); render(); }
   if (e.k === 'stash') stOto(e);
+  if (e.k === 'sure') srOlay(e);
   if (e.k === 'oku') Promise.race([oku(e), new Promise(k => setTimeout(() => k({ hata: IN ? 'Reading took too long' : 'Okuma çok uzun sürdü' }), 15000))]).then(r => { if (!e.oto || r.ad) OY.son = { url: e.url, txt: OY.okunan, ad: r.ad || r.hata }; OY.api.sonuc({ ...r, txt: OY.okunan }); if (tab === 'oyun' && !OY.cap) vOyun(); });
 };
 
@@ -1074,9 +1077,11 @@ Object.assign(A, {
 document.addEventListener('change', e => { if (e.target.id === 'ekc') { ui.ekc = e.target.value; ekYen(); } });
 
 /* ---------- raid: sayaç, özet, takımın yeri, hangi harita ---------- */
-const RDK = KEY + '-raid', RD = { b: 0, k: '', sc: false, m: '', sk: 0, H: [] };
+const RDK = KEY + '-raid', RD = { b: 0, e: 0, k: '', sc: false, m: '', sk: 0, H: [] };
 try { Object.assign(RD, JSON.parse(localStorage.getItem(RDK) || '{}')); } catch (e) {}
-if (RD.b && Date.now() - RD.b > 75 * 60000) RD.b = 0;
+if (RD.b && Date.now() - RD.b > 75 * 60000) RD.b = RD.e = 0;
+// Kalan süre (sn): ekrandan okunduysa kesin; okunmadıysa raid sen yüklenirken başlamış olabilir, en fazla bu kadar
+const rdKal = n => RD.e ? (RD.e - n) / 1000 : RD.sc || !(MAPS[RD.k] || {}).d ? null : MAPS[RD.k].d * 60 - (n - RD.b) / 1000;
 const rdYaz = () => { if (!UST) try { localStorage.setItem(RDK, JSON.stringify(RD)); } catch (e) {} };
 const dk = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 const onc = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? eL('şimdi', 'just now') : eL(`${m} dk önce`, `${m} min ago`); };
@@ -1087,25 +1092,25 @@ const SCB = { s: 14400, r: 1500, p: 1500 };
 const scSn = m => { if (ui.skd && ui.skd[m]) return ui.skd[m] * 60; const l = S.m[m].hid['intelligence-center'] || 0; return SCB[m] * (1 - (l >= 1 ? .15 : 0) - (l >= 3 ? .2 : 0)); };
 const rzMet = () => {
   const P = [], n = Date.now();
-  if (RD.b) { const g = (n - RD.b) / 1000, top = RD.sc ? 0 : ((MAPS[RD.k] || {}).d || 0) * 60; P.push(`${UST ? '' : `<b>${esc(MN[RD.k] || '')}</b> `}<b class="sy">${dk(g)}</b>`); if (g < 420) P.push(`<span class="hot">${eL(`Run-through ${dk(420 - g)} sonra biter`, `Run-through ends in ${dk(420 - g)}`)}</span>`); else P.push(`<span class="ok">${eL('Run-through bitti', 'Run-through over')}</span>`); if (top) P.push(`<span${top - g < 600 ? ' class="hot"' : ''}>${eL('yaklaşık', 'about')} ${dk(top - g)} ${eL('kaldı', 'left')}</span>`); }
+  if (RD.b) { const g = (n - RD.b) / 1000, kal = rdKal(n); P.push(`${UST ? '' : `<b>${esc(MN[RD.k] || '')}</b> `}<b class="sy">${dk(g)}</b>`); if (g < 420) P.push(`<span class="hot">${eL(`Run-through ${dk(420 - g)} sonra biter`, `Run-through ends in ${dk(420 - g)}`)}</span>`); else P.push(`<span class="ok">${eL('Run-through bitti', 'Run-through over')}</span>`); if (kal != null) P.push(`<span${kal < 600 ? ' class="hot"' : ''}>${RD.e ? '' : eL('en fazla ', 'at most ')}${dk(kal)} ${eL('kaldı', 'left')}</span>`); }
   if (!RD.sc && RD.sk > n || RD.sc && !RD.b && RD.sk > n) P.push(`<span>Scav: ${dk((RD.sk - n) / 1000)}</span>`); else if (RD.sk && n - RD.sk < 15 * 60000 && !RD.b) P.push(`<span class="ok">${eL('Scav hazır', 'Scav is ready')}</span>`);
   return P.join('');
 };
 const rzTik = () => {
   const el = document.querySelectorAll('.rz'), h = rzMet(); el.forEach(e => { if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; e.hidden = !h; } });
   if (UST) return; const n = Date.now(), bir = (k, f) => { RD.u ??= {}; if (!RD.u[k]) { RD.u[k] = 1; rdYaz(); f(); } };
-  if (RD.b) { const g = (n - RD.b) / 1000, top = RD.sc ? 0 : ((MAPS[RD.k] || {}).d || 0) * 60; if (g >= 420 && g < 440) bir('r', () => bip([[660, .18], [880, .25]])); if (top) { if (top - g <= 600 && top - g > 580) bir('10', () => bip([[520, .25]])); if (top - g <= 300 && top - g > 280) bir('5', () => bip([[520, .2], [520, .2]])); } }
+  if (RD.b) { const g = (n - RD.b) / 1000, kal = rdKal(n); if (g >= 420 && g < 440) bir('r', () => bip([[660, .18], [880, .25]])); if (kal != null) { if (kal <= 600 && kal > 580) bir('10', () => bip([[520, .25]])); if (kal <= 300 && kal > 280) bir('5', () => bip([[520, .2], [520, .2]])); } }
   if (RD.sk && n >= RD.sk && n - RD.sk < 60000) bir('s', () => { bip([[520, .15], [660, .15], [880, .3]]); toast(eL('Scav hazır', 'Scav is ready')); });
 };
 const rzKur = () => { if (UST || $('#rzb')) return; const d = document.createElement('div'); d.id = 'rzb'; d.innerHTML = '<div class="w rz" role="timer" hidden></div>'; $('#main').before(d); };
 // Kayıtlardan gelen raid olayları (iki pencerede de)
 const rdOlay = e => {
   if (!D) return; const t = e.t ? new Date(e.t.replace(' ', 'T')).getTime() || Date.now() : Date.now();
-  if (e.k === 'harita') { if (e.eski && RD.b && RD.k === e.v) return; RD.k = e.v; RD.sc = !!e.sc; RD.m = e.m || S.mode; RD.b = 0; rdYaz(); konDur(); }
-  if (e.k === 'basla' && RD.k) { if (e.eski && RD.b) return; if (Date.now() - t > 75 * 60000) return; RD.b = t; RD.m = e.m || RD.m || S.mode; RD.u = {}; const st = S.m[RD.m] || me(); RD.s0 = { d: Object.keys(st.done), o: Object.keys(st.obj), h: { ...st.have } }; rdYaz(); konDur(); if (!UST) { ui.oz = 0; rustCiz(); } }
+  if (e.k === 'harita') { if (e.eski && RD.b && RD.k === e.v) return; RD.k = e.v; RD.sc = !!e.sc; RD.m = e.m || S.mode; RD.b = RD.e = 0; rdYaz(); konDur(); }
+  if (e.k === 'basla' && RD.k) { if (e.eski && RD.b) return; if (Date.now() - t > 75 * 60000) return; RD.b = t; RD.e = 0; RD.on = null; RD.m = e.m || RD.m || S.mode; RD.u = {}; const st = S.m[RD.m] || me(); RD.s0 = { d: Object.keys(st.done), o: Object.keys(st.obj), h: { ...st.have } }; rdYaz(); konDur(); if (!UST) { ui.oz = 0; rustCiz(); } }
   if (e.k === 'bitti' && RD.b) {
     const s = Math.round((t - RD.b) / 1000), m = RD.m; RD.H = [{ k: RD.k, t: RD.b, s, sc: RD.sc, m, d0: (RD.s0 || {}).d || [], o0: (RD.s0 || {}).o || [], h0: (RD.s0 || {}).h || {} }, ...RD.H.map(({ d0, o0, h0, ...x }) => x)].slice(0, 60);
-    if (RD.sc) { RD.sk = t + scSn(m) * 1000; delete (RD.u ??= {}).s; } RD.b = 0; delete RD.s0; rdYaz(); konDur(); if (!UST) { ui.oz = 1; saveUi(); if (tab === 'raid') rustCiz(); else if (!typing()) go('raid'); }
+    if (RD.sc) { RD.sk = t + scSn(m) * 1000; delete (RD.u ??= {}).s; } RD.b = RD.e = 0; delete RD.s0; rdYaz(); konDur(); if (!UST) { ui.oz = 1; saveUi(); if (tab === 'raid') rustCiz(); else if (!typing()) go('raid'); }
   }
   rzTik();
 };
@@ -1182,8 +1187,24 @@ Object.assign(A, {
   ozk: () => { ui.oz = 0; saveUi(); rustCiz(); }, han: () => { ui.han = ui.han === false; saveUi(); }, hanm: k => { haritaAc(k); $('.mapbox') && $('.mapbox').scrollIntoView({ block: 'nearest' }); },
   ses: (k, e) => { ui.ses = e.checked; saveUi(); if (e.checked) bip([[660, .15], [880, .2]]); }, skd: (k, e) => { ui.skd = { ...ui.skd, [S.mode]: Math.max(0, +e.value || 0) }; saveUi(); }
 });
-addEventListener('storage', e => { if (e.key === RDK && e.newValue && UST) try { const { b, k, sc, m, sk } = JSON.parse(e.newValue); Object.assign(RD, { b, k, sc, m, sk }); rzTik(); } catch (x) {} });
+addEventListener('storage', e => { if (e.key === RDK && e.newValue && UST) try { const { b, e: bt, k, sc, m, sk } = JSON.parse(e.newValue); Object.assign(RD, { b, e: bt || 0, k, sc, m, sk }); rzTik(); } catch (x) {} });
 setInterval(() => { if (!D) return; rzKur(); rzTik(); konAc(); }, 1000); setInterval(() => { if (D && (Object.keys(KON.L).length || KON.w.length)) konCiz(); }, 15000);
+
+// Oyunun çıkış listesindeki kalan süre ("0:32:25") ekrandan okunur
+let SRW = null, SRS = 0;
+const srAl = async (src, H) => {
+  const W = src.width, h = src.height, c = document.createElement('canvas'); c.width = W; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0); const s = H / 1080, { L: A } = pkSatir(g.getImageData(0, 0, W, h).data, W, h, s, 4);
+  const L = A.filter(l => { const w = l.b - l.a, y = l.v - l.u; return w > 3.2 * y && w < 7 * y; }).slice(0, 24); if (!L.length) return null;
+  const sh = 64, o = document.createElement('canvas'), k = l => 34 / (l.v - l.u + 1); o.width = 420; o.height = sh * L.length + 20; const x = o.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#000'; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingQuality = 'high';
+  L.forEach((l, i) => { const p = 3 * s, q = k(l), w = l.b - l.a + p * 2, y = l.v - l.u + p * 2; x.drawImage(c, l.a - p, l.u - p, w, y, 20, 10 + i * sh + (sh - y * q) / 2, w * q, y * q); });
+  const im = x.getImageData(0, 0, o.width, o.height), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = 255 - Math.max(0, Math.min(255, (Math.min(d[i], d[i + 1], d[i + 2]) - 85) * 2.1)); d[i] = d[i + 1] = d[i + 2] = v; } x.putImageData(im, 0, 0);
+  if (!window.Tesseract) await isci(); const B = new URL('lib/tess/', location.href).href; SRW ??= Tesseract.createWorker(['eng'], 1, { workerPath: B + 'worker.min.js', corePath: B + 'core', langPath: B + 'dil', workerBlobURL: false, cacheMethod: 'none' }).then(async w => { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789:?' }); return w; });
+  const t = (await (await SRW).recognize(o)).data.text.split('\n'); clearTimeout(SRS); SRS = setTimeout(() => { const w = SRW; SRW = null; w && w.then(x => x.terminate()); }, 90000);
+  for (const y of t) { const m = y.replace(/\s/g, '').match(/^0?([01]):([0-5]\d):([0-5]\d)$/); if (m) return m[1] * 3600 + m[2] * 60 + +m[3]; } return null;
+};
+// z: görüntünün alındığı an. Olamayacak değer sayılmaz; iki okuma tutunca bakmak biter
+const srYaz = (kal, z) => { if (!RD.b) return false; const top = ((MAPS[RD.k] || {}).d || 60) * 60, en = RD.sc ? top : top - (z - RD.b) / 1000; if (kal < 30 || kal > en + 20) return false; const e = z + kal * 1000, tut = RD.on && Math.abs(RD.on - e) < 3000; RD.on = e; RD.e = e; rdYaz(); rzTik(); return tut ? 2 : 1; };
+const srOlay = async e => { if (!RD.b || srOlay.m) return; srOlay.m = 1; try { const b = await createImageBitmap(new Blob([e.png], { type: 'image/png' })), k = await srAl(b, e.H || b.height * 2); b.close(); if (k != null && srYaz(k, e.z || Date.now()) === 2) OY.api.sonuc({ sure: 1 }); } catch (x) {} srOlay.m = 0; };
 
 /* ---------- stash tarama ---------- */
 // Ekran görüntüsünden ızgarayı bulur, eşyaları ayırır, kısa adları okur. Görüntü bilgisayardan çıkmaz.
@@ -1269,6 +1290,8 @@ const stIz = () => { const st = me(); return S.mode + JSON.stringify([st.hid, Ob
 const stKaydet = R => { const st = me(), Q = R.L.filter(x => x.kes && x.say > x.var); if (Q.length) { mark(); Q.forEach(x => { st.have[x.k] = Math.max(st.have[x.k] || 0, x.say); }); save(); } return Q; };
 const stOto = async e => {
   const sonuc = (ad, s) => { if (!e.dosya) OY.api.sonuc({ stash: 1, ad, s }); };
+  // Raiddeyken önce çıkış listesindeki süreye bakılır
+  if (RD.b && !e.dosya) try { const z = Date.now() - 400, b = await createImageBitmap(new Blob([e.png], { type: 'image/png' })), w = Math.floor(b.width / 2), h = Math.floor(b.height / 2), y = await createImageBitmap(b, b.width - w, 0, w, h), k = await srAl(y, b.height); b.close(); y.close(); if (k != null && srYaz(k, z)) { sonuc(eL('Raid süresi ayarlandı', 'Raid timer set'), eL(`${dk(rdKal(Date.now()))} kaldı`, `${dk(rdKal(Date.now()))} left`)); return; } } catch (x) {}
   if (STS.mes) { sonuc(eL('Önceki görüntü hâlâ okunuyor', 'Still reading the last picture')); return; } if (!MK || !D) { sonuc(eL('Pazar verisi yüklenmedi, birazdan dene', 'Market data is not loaded yet, try again soon')); return; }
   // Arada hideout kurulduysa, görev bittiyse ya da 15 dakika geçtiyse eski görüntüler sayılmaz
   if (Date.now() - STS.t > 9e5 || STS.iz !== stIz()) { STS.S = []; STS.n = 0; }
@@ -1469,11 +1492,11 @@ const pkIc = n => { const i = PKI.j ? PKI.j.indexOf(pkSlug(n)) : -1; return i < 
 fetch('perk.json').then(r => r.json()).then(j => { PKI.j = j; if (D && tab === 'sezon') keepScroll(vSeason); }).catch(() => {});
 const pkFark = (a, b) => { let P = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const Q = [i]; for (let j = 1; j <= b.length; j++) Q[j] = Math.min(P[j] + 1, Q[j - 1] + 1, P[j - 1] + (a[i - 1] !== b[j - 1])); P = Q; } return P[b.length]; };
 // Önce parlak ve aynı hizadaki harflerden satırlar bulunur (ikonlar elenir), sonra yalnız o satırlar okunur
-const pkSatir = (d, W, H) => {
-  const s = H >= 900 ? H / 1080 : Math.max(.6, W / 1920), M = new Uint8Array(W * H), C = []; for (let i = 0; i < M.length; i++) M[i] = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) > 158 ? 1 : 0;
+const pkSatir = (d, W, H, olc, az = 5) => {
+  const s = olc || (H >= 900 ? H / 1080 : Math.max(.6, W / 1920)), M = new Uint8Array(W * H), C = []; for (let i = 0; i < M.length; i++) M[i] = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) > 158 ? 1 : 0;
   for (let i = 0; i < M.length; i++) { if (M[i] !== 1) continue; const Q = [i]; M[i] = 2; let a = W, b = 0, u = H, v = 0, n = 0; while (Q.length) { const k = Q.pop(), x = k % W, y = (k - x) / W; n++; if (x < a) a = x; if (x > b) b = x; if (y < u) u = y; if (y > v) v = y; for (let Y = Math.max(0, y - 1); Y <= Math.min(H - 1, y + 1); Y++) for (let X = Math.max(0, x - 1); X <= Math.min(W - 1, x + 1); X++) { const q = Y * W + X; if (M[q] === 1) { M[q] = 2; Q.push(q); } } } const h = v - u + 1; if (h >= 9 * s && h <= 21 * s && b - a < 60 * s && n > 8) C.push({ a, b, u, v }); }
   C.sort((p, q) => p.a - q.a); const L = []; for (const c of C) { let e = null; for (const l of L) if (c.a - l.b < 16 * s && c.a - l.b > -4 * s && Math.abs((c.u + c.v) / 2 - l.m) < 3.2 * s && (!e || l.b > e.b)) e = l; if (e) { e.b = Math.max(e.b, c.b); e.u = Math.min(e.u, c.u); e.v = Math.max(e.v, c.v); e.n++; e.m += ((c.u + c.v) / 2 - e.m) / e.n; } else L.push({ ...c, n: 1, m: (c.u + c.v) / 2 }); }
-  return { s, L: L.filter(l => l.n >= 5).sort((a, b) => a.u - b.u) };
+  return { s, L: L.filter(l => l.n >= az).sort((a, b) => a.u - b.u) };
 };
 let PKW = null;
 const pkAl = async src => {

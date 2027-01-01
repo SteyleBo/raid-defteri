@@ -1,1 +1,1 @@
-3D harita ve görev ağacı sürükleme düzeltmesi
+3D haritada bulanık yerler düzeldi, raid süresi oyunun sayacından

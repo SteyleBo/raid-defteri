@@ -17,11 +17,10 @@ const Map3D = (() => {
   // Detaylı harita (eğik görüntü) düz zemine ve binalara giydirilir; yazı ve ikonlar maskeyle silinip çevresinin rengiyle doldurulur
   const resim = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   const tuval = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-  const doldur = c => { const L = [c]; while (L[L.length - 1].width > 6 && L[L.length - 1].height > 6) { const a = L[L.length - 1], b = tuval(a.width / 2, a.height / 2); b.getContext('2d').drawImage(a, 0, 0, b.width, b.height); L.push(b); } for (let i = L.length - 2; i >= 0; i--) { const x = L[i].getContext('2d'); x.globalCompositeOperation = 'destination-over'; for (let j = 0; j < 4; j++) x.drawImage(L[i + 1], 0, 0, L[i].width, L[i].height); } return c; };
   const fotoYukle = async (F, max) => {
     const p = F.ph, k = Math.min(1, max / Math.max(p.w, p.h)), c = tuval(p.w * k, p.h * k), x = c.getContext('2d'), T = []; for (let i = 0; i * p.t < p.w; i++) for (let j = 0; j * p.t < p.h; j++) T.push([i, j]);
     await Promise.all(T.map(async ([i, j]) => { const im = await resim(`photo/${p.s}-${i}-${j}.webp`); x.drawImage(im, i * p.t * k, j * p.t * k, im.width * k + 1, im.height * k + 1); }));
-    x.globalCompositeOperation = 'destination-out'; x.drawImage(await resim(`maps/${F.k}-m.webp`), 0, 0, c.width, c.height); return c;
+    x.drawImage(await resim(`maps/${F.k}-a.webp`), 0, 0, c.width, c.height); return c;
   };
   const stop = () => { if (!cur) return; cur.dead = true; cur.ab && cur.ab.abort(); cur.ro.disconnect(); cur.ctl.dispose(); cur.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); cur.tex && cur.tex.dispose(); (cur.ek || []).forEach(t => t.dispose()); cur.ren.dispose(); cur.ren.forceContextLoss(); cur.ren.domElement.remove(); cur = null; };
   // box: kapsayıcı, W/H: metre cinsinden harita, floors: [[id, kat no]]
@@ -60,10 +59,8 @@ const Map3D = (() => {
     const veri = B && B.length === say; let A = null, Z = null;
     if (veri && F.b.f) try {
       const c = await fotoYukle(F, Math.min(innerWidth < 800 ? 2048 : 4096, ren.capabilities.maxTextureSize)); if (me.dead) return null;
-      const zc = tuval(c.width, c.height), x = zc.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
-      const h = F.ph.H, k0 = F.ph.c, yer = (px, pz) => { const a = -(px + F.cx) / 500, b = (pz + F.cz) / 500, w = h[6] * a + h[7] * b + h[8]; return [((h[0] * a + h[1] * b + h[2]) / w * 1000 - k0[0]) / (k0[2] - k0[0]) * c.width, ((h[3] * a + h[4] * b + h[5]) / w * 1000 - k0[1]) / (k0[3] - k0[1]) * c.height]; };
-      for (const s of sek) if (s.kind === 1) { const pts = s.sh.getPoints(3), t = s.b[0] / 10 + 1; for (let d = 0; d < t + 1.5; d += 1.5) { x.beginPath(); for (const v of pts) x.lineTo(...yer(v.x * k + ox, v.y * k + oz - Math.min(d, t))); x.closePath(); x.fill(); } }
-      const tx = q => { const t = new THREE.CanvasTexture(doldur(q)); t.anisotropy = 8; (me.ek ??= []).push(t); return t; }; A = tx(c); Z = tx(zc); scene.background = new THREE.Color('#15191a');
+      const zc = tuval(c.width, c.height), x = zc.getContext('2d'); x.drawImage(c, 0, 0); x.drawImage(await resim(`maps/${F.k}-z.webp`), 0, 0, c.width, c.height); if (me.dead) return null;
+      const tx = q => { const t = new THREE.CanvasTexture(q); t.anisotropy = 8; (me.ek ??= []).push(t); return t; }; A = tx(c); Z = tx(zc); scene.background = new THREE.Color('#15191a');
     } catch (e) { A = Z = null; }
     const un = { foto: { value: A }, H1: { value: new THREE.Vector3() }, H2: { value: new THREE.Vector3() }, H3: { value: new THREE.Vector3() }, kes: { value: new THREE.Vector4() }, mer: { value: new THREE.Vector2() }, parla: { value: F && F.par || 1.5 } };
     if (A) { const h = F.ph.H, c = F.ph.c; un.H1.value.set(h[0], h[1], h[2]); un.H2.value.set(h[3], h[4], h[5]); un.H3.value.set(h[6], h[7], h[8]); un.kes.value.set(c[0], c[1], c[2] - c[0], c[3] - c[1]); un.mer.value.set(F.cx, F.cz); }
