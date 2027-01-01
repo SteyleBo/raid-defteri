@@ -1,1 +1,1 @@
-Görev ağacı ve Kappa ekranı
+Sade sekmeler, tek tuşla stash okuma

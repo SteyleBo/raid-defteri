@@ -3,7 +3,7 @@
 const { app, BrowserWindow, globalShortcut, screen, desktopCapturer, ipcMain, dialog } = require('electron');
 const fs = require('fs'), path = require('path'), oyun = require('./oyun');
 module.exports = ({ main, fromUs, origin }) => {
-  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F' }, yer: null };
+  const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F', stash: 'F8' }, yer: null };
   let s = { ...DEF }, bul = '', stop = null, ust = null, fy = null, kot = [], tut = false, map = null, busy = false, ft = 0;
   try { const o = JSON.parse(fs.readFileSync(file, 'utf8')); s = { ...DEF, ...o, kis: { ...DEF.kis, ...o.kis } }; } catch (e) {}
   const yaz = () => { try { fs.writeFileSync(file, JSON.stringify(s)); } catch (e) {} }, dir = () => s.dir && oyun.exists(s.dir) ? s.dir : bul;
@@ -82,17 +82,31 @@ module.exports = ({ main, fromUs, origin }) => {
       sonImg = im.crop({ x, y, width: w2, height: h2 }); send(w, { k: 'oku', oto: ok, url: sonImg.toDataURL(), cx: cx - x, cy: cy - y, sf: f }); if (!ok) kart({ bekle: 'Okunuyor…' }, kp);
     } catch (e) { busy = false; clearTimeout(bt); kayit({ adim: 'ekran alınamadı', hata: String(e && e.message || e) }); if (!ok) kart({ hata: 'Ekran okunamadı. Oyun Kenarlıksız modda mı?' }, kp); }
   };
-  ipcMain.on('oyun-sonuc', (e, r) => { if (!fromUs(e) || !kp) return; if (!busy) return; busy = false; clearTimeout(bt); r = r && typeof r === 'object' ? r : { hata: 'Okunamadı' };
+  ipcMain.on('oyun-sonuc', (e, r) => { if (!fromUs(e) || !kp) return; if (r && r.stash) { ok = false; kart({ ad: String(r.ad || '').slice(0, 120), s: String(r.s || '').slice(0, 200) }, kp); return; } if (!busy) return; busy = false; clearTimeout(bt); r = r && typeof r === 'object' ? r : { hata: 'Okunamadı' };
     kayit({ adim: 'okundu', ad: r.ad, hata: r.hata, yazi: r.txt }); if (sonImg) fs.writeFile(path.join(app.getPath('userData'), 'fiyat-son.png'), sonImg.toPNG(), () => {});
     if (ok && r.hata && !uzak() && !tekrar && r.hata !== 'Envanter yok') { tekrar = 1; setTimeout(() => { if (tekrar === 1) sd = false; }, 500); } else if (ok && r.hata) tekrar = 2;
     if (ok && r.hata) { if (ka && !uzak() && (tekrar !== 1 || r.hata === 'Envanter yok')) kartKapat(); return; }
     if (ok && uzak()) return; kart(r, kp); });
+  // Kısayola basınca ekranın tamamı okunur; kendi pencerelerimiz görüntüye girmez
+  let sb = false;
+  const kisStash = async () => {
+    const w = main(); if (!w || sb) return; sb = true; kp = screen.getCursorScreenPoint(); ok = false; const gz = ust && !ust.isDestroyed() && ust.isVisible();
+    try {
+      kartKapat(); if (gz) ust.setOpacity(0); await new Promise(r => setTimeout(r, 160));
+      const d = screen.getDisplayNearestPoint(kp), k = d.scaleFactor, L = await Promise.race([desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(d.size.width * k), height: Math.round(d.size.height * k) } }), new Promise((a, no) => setTimeout(() => no(new Error('sure')), 8000))]), im = (L.find(x => x.display_id === String(d.id)) || L[0]).thumbnail;
+      if (im.isEmpty()) throw 0; send(w, { k: 'stash', png: im.toPNG() }); kart({ bekle: 'Stash…' }, kp);
+    } catch (e) { kart({ hata: 'Ekran okunamadı. Oyun Kenarlıksız modda mı?' }, kp); }
+    if (gz && ust && !ust.isDestroyed()) ust.setOpacity(s.saydam / 100); setTimeout(() => { sb = false; }, 600);
+  };
+  // Oyunun kendi ekran görüntüsü tuşuyla menüde çekilen resim
+  const ssOku = async f => { try { let n = -1; for (let i = 0; i < 20; i++) { const z = (await fs.promises.stat(f)).size; if (z && z === n) break; n = z; await new Promise(r => setTimeout(r, 300)); } if (n > 0 && n < 6e7) send(main(), { k: 'stash', dosya: true, png: await fs.promises.readFile(f) }); } catch (e) {} };
   const kur = ac => {
     globalShortcut.unregisterAll(); kot = []; const R = (k, f) => { try { if (!globalShortcut.register(s.kis[k], f)) kot.push(k); } catch (e) { kot.push(k); } };
-    if (s.ust) { R('ust', kisUst); R('tut', kisTut); } if (s.fiyat) R('fiyat', () => { kisFiyat(); });
+    if (s.ust) { R('ust', kisUst); R('tut', kisTut); } if (s.fiyat) R('fiyat', () => { kisFiyat(); }); if (s.acik || s.ust || s.fiyat) R('stash', () => { kisStash(); });
     if (!s.ust && ust && !ust.isDestroyed()) ust.close(); if (ust && !ust.isDestroyed()) ust.setOpacity(s.saydam / 100);
     if (stop) { stop(); stop = null; }
     if (s.acik && dir()) stop = oyun.watch(dir(), path.join(app.getPath('documents'), 'Escape From Tarkov', 'Screenshots'), e => {
+      if (e.k === 'ss') { ssOku(e.f); return; }
       if (e.k === 'harita') map = e; if (e.eski && ac === false && e.k === 'basla') return; if (!e.eski || ac === undefined) send(main(), e); if (e.k === 'harita' || e.k === 'yer') send(ust, e);
       if (s.ust && s.oto && e.k === 'basla') ustAc(); if (s.ust && s.oto && e.k === 'bitti') ustKapat();
     });

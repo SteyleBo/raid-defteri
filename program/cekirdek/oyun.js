@@ -81,7 +81,7 @@ module.exports = { parse, shot, find, folders, files, exists,
         E.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
         for (const e of E) ver(e);
       } catch (e) {}
-      try { const N = exists(shots) ? fs.readdirSync(shots).filter(f => /\.png$/i.test(f)) : []; if (seen) for (const f of N) if (!seen.has(f)) { const p = shot(f); if (p) cb({ k: 'yer', v: p }); } seen = new Set(N); } catch (e) {}
+      try { const N = exists(shots) ? fs.readdirSync(shots).filter(f => /\.png$/i.test(f)) : []; if (seen) for (const f of N) if (!seen.has(f)) { const p = shot(f); cb(p ? { k: 'yer', v: p } : { k: 'ss', f: path.join(shots, f) }); } seen = new Set(N); } catch (e) {}
       if (!stop) setTimeout(tick, 2000);
     };
     tick(); return () => { stop = true; };
