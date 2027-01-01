@@ -267,6 +267,7 @@ Eşya değeri = Item value
 Takaslar = Barters
 Mermiler = Ammo
 Mermi = Ammo
+Rehber = Guide
 Silah ve ekipman = Weapons and gear
 Pazarda ara = Search the market
 Tüm türler = All types
