@@ -35,13 +35,13 @@ def calis(al,oku,yaz,yol,MOD):
     h={q['id']:q['max'] for q in mob[i].get('health') or []}; W=[E.get(I[q['item']]['name'],'') for q in mob[i].get('equipment') or [] if (q.get('attributes') or {}).get('slot')=='FirstPrimaryWeapon' and q['item'] in I]
     C['b'][n]=[sum(h.values()),h.get('Head',0),W[0] if W else '',[[s,E.get(I[s]['name'],'')] for s in L[n] if ozel(s,n)][:14]]
   N=list(C['b']); C['s']=N; eski=oku('program/boss.json',{})
-  if eski.get('s')!=N or not os.path.exists(yol('program/boss.webp')):
-    from PIL import Image
-    S=Image.new('RGB',(len(N)*112,112),(20,23,21))
+  from PIL import Image; B=224; eb=Image.open(yol('program/boss.webp')).size if os.path.exists(yol('program/boss.webp')) else 0
+  if eski.get('s')!=N or eb!=(len(N)*B,B):
+    S=Image.new('RGBA',(len(N)*B,B),(0,0,0,0))
     for j,i in enumerate([i for i in AD if i in mob]):
       try:
-        with urllib.request.urlopen(urllib.request.Request(mob[i]['imagePortraitLink'],headers={'User-Agent':'raid-defteri (github.com/SteyleBo/scavbook)'}),timeout=30) as r: m=Image.open(io.BytesIO(r.read())).convert('RGB')
+        with urllib.request.urlopen(urllib.request.Request(mob[i]['imagePortraitLink'],headers={'User-Agent':'raid-defteri (github.com/SteyleBo/scavbook)'}),timeout=30) as r: m=Image.open(io.BytesIO(r.read())).convert('RGBA'); print('boss resmi',i,m.size)
       except Exception as x: print('boss resmi',i,x); continue
-      w=min(m.size); l=(m.width-w)//2; S.paste(m.crop((l,0,l+w,w)).resize((112,112),Image.LANCZOS),(j*112,0))
-    S.save(yol('program/boss.webp'),quality=84,method=6)
+      w=min(m.size); l=(m.width-w)//2; S.paste(m.crop((l,0,l+w,w)).resize((B,B),Image.LANCZOS),(j*B,0))
+    S.save(yol('program/boss.webp'),quality=88,method=6)
   yaz('program/boss.json',C); print('boss',len(N),len(json.dumps(C)))
