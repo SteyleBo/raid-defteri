@@ -1,1 +1,1 @@
-Boss kartlarında loot ve çıkma şansları
+Eşya kartı tıklayınca açık kalıyor, görev adına basınca göreve gidiyor
