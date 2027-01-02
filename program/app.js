@@ -1750,7 +1750,9 @@ const blHtml = (b, G, var_) => {
 document.addEventListener('toggle', e => { const d = e.target.dataset; if (d && d.bl) { if (e.target.open) ui.bl = d.bl; else if (ui.bl === d.bl) ui.bl = ''; } }, true);
 // Neye lazım olduğu: görev adı göreve, hideout istasyona, hikâye bölümüne götürür
 const neGit = q => { const t = esc(q.a), d = q.q ? ['gt', q.q] : q.h ? ['gth', q.h] : q.k ? ['akhi', q.k] : 0; return `${q.t ? esc(q.t) + ': ' : ''}${d ? `<button class="lk" data-a="${d[0]}" data-k="${esc(d[1])}">${t}</button>` : t}${q.f ? ' <b class="fir">FIR</b>' : ''}`; };
-const blLz = i => { const n = blNe(i, EBP && 2), b = EBP && bulNe(i), ta = b && b.h >= b.n; return (EBP ? ebSay(i) : '') + (n.length ? `<div class="bsl"><b>${ta ? eL('Şunlar için sakla:', 'Keep it for:') : eL('Sana lazım:', 'You need it for:')}</b>${n.map(q => `<div>${neGit(q)}</div>`).join('')}</div>` : ''); };
+const blLz = i => { const n = blNe(i, EBP && 2), b = EBP && bulNe(i), ta = b && b.h >= b.n; return (EBP ? ebSay(i) : '') + (n.length ? `<div class="bsl"><b>${ta ? eL('Şunlar için sakla:', 'Keep it for:') : eL('Sana lazım:', 'You need it for:')}</b>${n.map(q => `<div>${neGit(q)}</div>`).join('')}</div>` : '') + (EBP ? blVer(i) : ''); };
+// Teslim edildi diye tiklenenler: eşya bu yüzden lazım görünmez
+const blVer = i => { const st = me(), T = tasks().filter(t => !st.done[t.id] && t.o.some(o => o.y === 'giveItem' && o.i && o.i.includes(i) && st.obj[o.id])); return T.length ? `<p class="mut">${eL('Teslim edildi olarak tikli:', 'Ticked as handed over:')} ${T.slice(0, 5).map(t => neGit({ a: t.n, q: t.id })).join(', ')}</p>` : ''; };
 A.gth = k => { const h = D.hideout.find(h => h.k === k); if (!h) return; ui.hf = lvl(me(), h) < h.l.length ? 'next' : 'all'; saveUi(); tab === 'hideout' ? vHide() : go('hideout'); const b = document.querySelector(`.card [data-a=hu][data-k="${k}"]`), c = b && b.closest('.card'); if (c) { setTimeout(() => c.scrollIntoView({ block: 'center' }), 60); c.classList.add('bak'); setTimeout(() => c.classList.remove('bak'), 2500); } };
 // Büyük pencere: i:eşya:kimde:yüzde:yaklaşık ya da b:boss
 const blPop = k => {
@@ -1769,6 +1771,8 @@ const bagla = () => {
   if (!D || typeof UST !== 'undefined' && UST) return false; const st = me();
   // İlk açılışta bir kez: önceden "buldum" diye tiklenip teslim edilmemiş eşyalar da sende sayılır
   if (!st.bg) { st.bg = 1; const T = {}; for (const t of tasks()) if (!st.done[t.id]) for (const o of t.o) if (o.y === 'findItem' && o.i && st.obj[o.id] && !MONEY[o.i[0]]) { const g = bgIk(t, o); if (g && !st.obj[g.id]) { const k = o.i.join('|'); T[k] = (T[k] || 0) + (o.c || 1); } } for (const k in T) st.have[k] = Math.max(st.have[k] || 0, T[k]); }
+  // Bir kez: "verildi" tikli ama "bul" tiksiz kalan adımlar. Görev elde değilse verilmiş olamaz, tik kalkar; eldeyse bulunmuş da sayılır
+  if (st.bg < 2) { st.bg = 2; for (const t of tasks()) if (!st.done[t.id]) for (const o of t.o) if (o.y === 'findItem' && o.i && !st.obj[o.id]) { const g = bgIk(t, o); if (g && st.obj[g.id]) { if (st.pin[t.id]) st.obj[o.id] = 1; else delete st.obj[g.id]; } } }
   const s = S.mode + JSON.stringify(st.have); if (s === BGS) return false;
   const on = BGS[0] === S.mode ? BGH : {}; BGS = s; BGH = { ...st.have }; let d = false; st.ob ??= {}; st.bx ??= {};
   const H = new Set([...Object.keys(on), ...Object.keys(st.have)].filter(k => (on[k] || 0) !== (st.have[k] || 0))); if (!H.size) return false;
@@ -1791,8 +1795,8 @@ const bgObj = A.obj; A.obj = (k, e) => {
     if (o.y === 'findItem') {
       delete st.ob[k]; delete st.bx[k];
       if (e.checked) { const g = bgIk(t, o); if (!(g && st.obj[g.id])) say(Math.max(b, bgBul(h).filter(x => x.o.id === k || st.obj[x.o.id] && !(x.g && st.obj[x.g.id])).reduce((a, x) => a + x.c, 0))); }
-      else { say(b - c); if (b - c >= c) st.bx[k] = 1; }
-    } else if (o.y === 'giveItem') { const f = t.o.find(x => x.y === 'findItem' && x.i && x.i.join('|') === h); if (e.checked) { if (f) st.obj[f.id] = 1; say(b - c); } else say(b + c); }
+      else { say(b - c); if (b - c >= c) st.bx[k] = 1; const g = bgIk(t, o); if (g) delete st.obj[g.id]; }
+    } else if (o.y === 'giveItem') { const f = t.o.find(x => x.y === 'findItem' && x.i && x.i.join('|') === h); if (e.checked) { if (f) st.obj[f.id] = 1; const n = Math.min(b, c); say(b - n); bgObj(k, e); if (n) { st.obj[k] = 1 + n; save(); } return; } say(b + Math.max(0, (+st.obj[k] || 1) - 1)); }
   }
   bgObj(k, e);
 };

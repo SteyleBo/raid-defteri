@@ -2,13 +2,13 @@
 // Oyun bağlantısı: ayarlar, kayıt izleme, oyun üstü pencere, kısayollar, ekrandan fiyat
 const { app, BrowserWindow, globalShortcut, screen, desktopCapturer, ipcMain, dialog } = require('electron');
 const fs = require('fs'), path = require('path'), oyun = require('./oyun');
-module.exports = ({ main, fromUs, origin }) => {
+module.exports = ({ main, fromUs, origin, ony }) => {
   const file = path.join(app.getPath('userData'), 'oyun.json'), DEF = { acik: false, dir: '', ust: false, oto: true, fiyat: false, otofiyat: true, saydam: 85, kis: { ust: 'Alt+M', tut: 'Alt+Shift+M', fiyat: 'Alt+F', stash: 'F8', isle: 'F7' }, yer: null, kose: 'sagust' };
   let s = { ...DEF }, bul = '', stop = null, ust = null, fy = null, kot = [], tut = false, map = null, busy = false, ft = 0;
   try { const o = JSON.parse(fs.readFileSync(file, 'utf8')); s = { ...DEF, ...o, kis: { ...DEF.kis, ...o.kis } }; if (!s.kv && s.kose === 'solust') { s.kose = 'sagust'; s.yer = null; } } catch (e) {} s.kv = 1;
   const yaz = () => { try { fs.writeFileSync(file, JSON.stringify(s)); } catch (e) {} }, dir = () => s.dir && oyun.exists(s.dir) ? s.dir : bul;
   const send = (w, x) => { if (w && !w.isDestroyed()) w.webContents.send('oyun', x); };
-  const web = { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') };
+  const web = { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: ony || path.join(__dirname, 'preload.js') };
   const kilit = w => { w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', (e, u) => { if (!u.startsWith(origin + '/')) e.preventDefault(); }); w.setAlwaysOnTop(true, 'screen-saver'); };
   let goster = false, hazirU = false;
   const ustAc = gizli => {

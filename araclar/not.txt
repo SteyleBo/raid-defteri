@@ -1,1 +1,1 @@
-Malzemelerde yeten yerler yeşil
+Oyun bağlantısı kopması ve yanlış teslim tikleri düzeltildi

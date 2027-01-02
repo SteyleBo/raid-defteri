@@ -7,6 +7,8 @@ const ORIGIN = 'raid://app', up = boot.up;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 protocol.registerSchemesAsPrivileged([{ scheme: 'raid', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 let win = null, wd = 0, oy = null;
+// Sayfayı programa bağlayan dosya kalıcı bir yerden açılır: program kapanmadan iki güncelleme gelince eski sürümün klasörü silinir
+const ONY = (() => { const k = path.join(__dirname, 'preload.js'); try { const h = path.join(app.getPath('userData'), 'baglanti.js'), b = fss.readFileSync(k); let e = null; try { e = fss.readFileSync(h); } catch (x) {} if (!e || !e.equals(b)) fss.writeFileSync(h, b); return h; } catch (e) { return k; } })();
 const al1 = async u => { const x = await net.fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(120000) }); if (!x.ok) throw new Error(x.status); const b = Buffer.from(await x.arrayBuffer()); if (b.length > 80 * 1024 * 1024) throw new Error('büyük'); return b; };
 // GitHub'daki deponun adı değişirse: önce eski adres, olmazsa yenisi (ikisi de aynı hesabın)
 const ESK = 'https://raw.githubusercontent.com/SteyleBo/raid-defteri/', YENI = 'https://raw.githubusercontent.com/SteyleBo/scavbook/';
@@ -37,7 +39,7 @@ const kisayol = () => {
 };
 const create = () => {
   let s = {}; try { s = JSON.parse(fss.readFileSync(stateFile(), 'utf8')); } catch (e) {}
-  win = new BrowserWindow({ width: Math.max(800, s.width || 1360), height: Math.max(560, s.height || 860), minWidth: 420, minHeight: 560, title: 'Scavbook', icon: simge(), backgroundColor: '#1c69ab', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') } });
+  win = new BrowserWindow({ width: Math.max(800, s.width || 1360), height: Math.max(560, s.height || 860), minWidth: 420, minHeight: 560, title: 'Scavbook', icon: simge(), backgroundColor: '#1c69ab', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, preload: ONY } });
   if (s.max) win.maximize();
   win.once('ready-to-show', () => win.show());
   win.on('close', () => { try { const b = win.getNormalBounds(); fss.writeFileSync(stateFile(), JSON.stringify({ width: b.width, height: b.height, max: win.isMaximized() })); } catch (e) {} });
@@ -79,7 +81,7 @@ else {
       } catch (e) { return new Response('', { status: 404 }); }
     });
     create(); setTimeout(kisayol, 3000);
-    oy = require('./pencere')({ main: () => win, fromUs, origin: ORIGIN });
+    oy = require('./pencere')({ main: () => win, fromUs, origin: ORIGIN, ony: ONY });
     const auto = async () => { if (!up.source()) return; const s = await up.check(get); if (s.yeni) sor(s); };
     setTimeout(auto, 5000); setInterval(auto, 6 * 3600 * 1000);
   });
