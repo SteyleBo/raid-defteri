@@ -34,6 +34,19 @@ def calis(al,oku,yaz,yol,MOD):
     if i not in mob: continue
     h={q['id']:q['max'] for q in mob[i].get('health') or []}; W=[E.get(I[q['item']]['name'],'') for q in mob[i].get('equipment') or [] if (q.get('attributes') or {}).get('slot')=='FirstPrimaryWeapon' and q['item'] in I]
     C['b'][n]=[sum(h.values()),h.get('Head',0),W[0] if W else '',[[s,E.get(I[s]['name'],'')] for s in L[n] if ozel(s,n)][:14]]
+  # loot: g = üstündekiler [yuva, eşya, yüzde] (kayıtlı çıkış örneklerinden), i = cep ve çanta [eşya, yüzde]
+  YU=['FirstPrimaryWeapon','SecondPrimaryWeapon','Holster','Headwear','Earpiece','FaceCover','ArmorVest','TacticalVest','Backpack','Eyewear']; C['l']={}
+  for i,n in AD.items():
+    if i not in mob: continue
+    g=Counter((q.get('attributes') or {}).get('slot','')+'|'+q['item'] for q in mob[i].get('equipment') or []); t=Counter()
+    for k,c in g.items(): t[k.split('|')[0]]+=c
+    sn=max([t[y] for y in YU]+[1]); G=[[YU.index(k.split('|')[0]),k.split('|')[1],round(c*100/sn)] for k,c in g.items() if k.split('|')[0] in YU and k.split('|')[1] in I]
+    P={}
+    for q in mob[i].get('items') or []:
+      if isinstance(q,str) or q.get('id') not in I: continue
+      u=q.get('attributes') or {}; v=u.get('prevalence') or 0
+      if q['id'] not in P or u.get('difficulty')=='normal': P[q['id']]=v
+    giy={x[1] for x in G}; C['l'][n]={'n':sn,'g':sorted(G,key=lambda x:(x[0],-x[2])),'i':[[k,round(v,1)] for k,v in sorted(P.items(),key=lambda x:-x[1]) if v>=.1 and k not in giy][:70]}
   N=list(C['b']); C['s']=N; eski=oku('program/boss.json',{})
   from PIL import Image; B=224; eb=Image.open(yol('program/boss.webp')).size if os.path.exists(yol('program/boss.webp')) else 0
   if eski.get('s')!=N or eb!=(len(N)*B,B):
