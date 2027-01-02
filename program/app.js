@@ -26,7 +26,7 @@ const pushCloud = async () => {
   try { await cloud.set({ json: JSON.stringify(S), t: S.t }); cloudOk = true; } catch (e) { cloudOk = false; }
   busy = false; if (again) { again = false; pushCloud(); }
 };
-const save = () => { try { bagla(); } catch (e) {} S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} clearTimeout(cloudT); cloudT = setTimeout(pushCloud, 1500); clearTimeout(liveT); liveT = setTimeout(pushLive, 2500); };
+const save = () => { try { bagla(); bkDen(); } catch (e) {} S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} clearTimeout(cloudT); cloudT = setTimeout(pushCloud, 1500); clearTimeout(liveT); liveT = setTimeout(pushLive, 2500); };
 const me = () => S.m[S.mode];
 let undoState = null;
 const mark = () => { undoState = JSON.stringify(S); };
@@ -112,7 +112,7 @@ const nav = () => {
 };
 const go = k => { T3 = null; Map3D.stop(); document.body.style.overflow = ''; tab = TABS.some(t => t[0] === k) ? k : 'raid'; nav(); render(); saveUi(); if (location.hash.slice(1) !== tab) location.hash = tab; };
 const VIEW = {};
-const render = () => { try { if (bagla()) save(); } catch (e) {} stats(); ({ ...VIEW, raid: vRaid, gorev: vTasks, hikaye: vStory, esya: vItems, hideout: vHide, pazar: vMarket, sezon: vSeason, takim: vTeam })[tab](); };
+const render = () => { try { if (bagla()) save(); bkCiz(); } catch (e) {} stats(); ({ ...VIEW, raid: vRaid, gorev: vTasks, hikaye: vStory, esya: vItems, hideout: vHide, pazar: vMarket, sezon: vSeason, takim: vTeam })[tab](); };
 const opt = (v, n, c) => `<option value="${esc(v)}"${v === c ? ' selected' : ''}>${esc(n)}</option>`;
 const seg = (a, list, cur) => list.map(([k, n]) => `<button class="btn" data-a="${a}" data-k="${k}" aria-pressed="${k === cur}">${n}</button>`).join('');
 
@@ -1269,7 +1269,7 @@ const rdOlay = e => {
   if (e.k === 'basla' && RD.k) { if (e.eski && RD.b) return; if (Date.now() - t > 75 * 60000) return; RD.b = t; RD.e = 0; RD.on = null; RD.m = e.m || RD.m || S.mode; RD.u = {}; const st = S.m[RD.m] || me(); RD.s0 = { d: Object.keys(st.done), o: Object.keys(st.obj), h: { ...st.have } }; rdYaz(); konDur(); if (!UST) { ui.oz = 0; rustCiz(); } }
   if (e.k === 'bitti' && RD.b) {
     const s = Math.round((t - RD.b) / 1000), m = RD.m; RD.H = [{ k: RD.k, t: RD.b, s, sc: RD.sc, m, d0: (RD.s0 || {}).d || [], o0: (RD.s0 || {}).o || [], h0: (RD.s0 || {}).h || {} }, ...RD.H.map(({ d0, o0, h0, ...x }) => x)].slice(0, 60);
-    if (RD.sc) { RD.sk = t + scSn(m) * 1000; delete (RD.u ??= {}).s; } RD.b = RD.e = 0; delete RD.s0; rdYaz(); konDur(); if (!UST) { ui.oz = 1; saveUi(); if (tab === 'raid') rustCiz(); else if (!typing()) go('raid'); }
+    if (RD.sc) { RD.sk = t + scSn(m) * 1000; delete (RD.u ??= {}).s; } RD.b = RD.e = 0; const h0 = (RD.s0 || {}).h; delete RD.s0; if (!UST) bkAl(m, h0, RD.k, s); rdYaz(); konDur(); if (!UST) { bkCiz(); ui.oz = 1; saveUi(); if (tab === 'raid') rustCiz(); else if (!typing()) go('raid'); }
   }
   rzTik();
 };
@@ -1470,7 +1470,7 @@ const stOto = async e => {
   const sonuc = (ad, s) => { if (!e.dosya) OY.api.sonuc({ stash: 1, ad, s }); };
   // Raiddeyken önce çıkış listesindeki süreye bakılır
   if (RD.b && !e.dosya) try { const z = Date.now() - 400, b = await createImageBitmap(new Blob([e.png], { type: 'image/png' })), w = Math.floor(b.width / 2), h = Math.floor(b.height / 2), y = await createImageBitmap(b, b.width - w, 0, w, h), k = await srAl(y, b.height); b.close(); y.close(); if (k != null && srYaz(k, z)) { sonuc(eL('Raid süresi ayarlandı', 'Raid timer set'), eL(`${dk(rdKal(Date.now()))} kaldı`, `${dk(rdKal(Date.now()))} left`)); return; } } catch (x) {}
-  if (RD.b && !e.dosya && MK) { try { const b = await createImageBitmap(new Blob([e.png], { type: 'image/png' })), K = await akAl(b); b.close(); if (K.length) { const r = akYaz(K, true); sonuc(r.ad, r.yz); } else sonuc(eL('Ekranda süre ya da anahtar bulunamadı', 'No raid timer or keys on screen'), eL('Çıkış listesi ya da anahtarların olduğu kutu açıkken bas', 'Press it with the extract list or a container with keys open')); } catch (x) { sonuc(eL('Görüntü okunamadı, tekrar dene', 'Could not read the screen, try again')); } return; }
+  if (RD.b && !e.dosya && MK) { try { const b = await createImageBitmap(new Blob([e.png], { type: 'image/png' })), K = await akAl(b); b.close(); if (K.length) { const r = akYaz(K, true); if (RD.s0 && RD.s0.h) { for (const [i, n] of Object.entries(me().have)) if (MK.items[MI[i]] && MK.items[MI[i]][12] === 'keys') RD.s0.h[i] = Math.max(RD.s0.h[i] || 0, n); rdYaz(); } sonuc(r.ad, r.yz); } else sonuc(eL('Ekranda süre ya da anahtar bulunamadı', 'No raid timer or keys on screen'), eL('Çıkış listesi ya da anahtarların olduğu kutu açıkken bas', 'Press it with the extract list or a container with keys open')); } catch (x) { sonuc(eL('Görüntü okunamadı, tekrar dene', 'Could not read the screen, try again')); } return; }
   if (STS.mes) { sonuc(eL('Önceki görüntü hâlâ okunuyor', 'Still reading the last picture')); return; } if (!MK || !D) { sonuc(eL('Pazar verisi yüklenmedi, birazdan dene', 'Market data is not loaded yet, try again soon')); return; }
   if (!e.dosya) { STS.mes = 1; let r = null; try { const b = await createImageBitmap(new Blob([e.png], { type: 'image/png' })); r = await ekOku(b); b.close(); } catch (x) {} STS.mes = 0; if (r) { sonuc(r.ad, r.yz); toast(`${r.ad}. ${r.yz}`, r.n > 0); ekYeni(r); return; } }
   // Oyunun Item Search penceresi: kutuların içindekiler dahil hepsini gösterir
@@ -1799,6 +1799,31 @@ const bgObj = A.obj; A.obj = (k, e) => {
 // Karttaki sayı ve "buldum" düğmesi
 const ebSay = i => { const b = bulNe(i); return b ? `<div class="ebk"><span>${eL('Sende:', 'You have:')} <b${b.h >= b.n ? ' class="ok"' : ''}>${nf(b.h)}/${nf(b.n)}</b></span><button class="btn" data-a="ebh" data-k="${i}:-1" aria-label="${eL('Azalt', 'Less')}"${b.h ? '' : ' disabled'}>−</button><button class="btn p" data-a="ebh" data-k="${i}:1"${b.h >= b.n ? ' disabled' : ''}>${b.h >= b.n ? eL('✓ Tamam', '✓ Done') : eL('Buldum', 'Found it')}</button></div>` : ''; };
 A.ebh = k => { const [i, d] = k.split(':'), b = bulNe(i), st = me(); if (!b) return; mark(); const n = Math.max(0, (st.have[b.k] || 0) + +d); if (n) st.have[b.k] = n; else delete st.have[b.k]; save(); upd(); ebYen(); };
+
+// ---- Raidde bulunanlar: oyun ölüp ölmediğini kayda yazmaz; raid bitince eşyalar beklemeye alınır ve sorulur ----
+// RD.bs: [{ k: harita, m: mod, s: süre, L: { eşya: [adet, raidden önceki sayı] }, o: ölünce kalanlar }]
+const bkSt = b => S.m[b.m] || me(), bkYaz = (st, k, n) => { if (n > 0) st.have[k] = n; else delete st.have[k]; };
+const bkAl = (m, h0, k, s) => {
+  const st = S.m[m]; if (!st || !h0) return; const L = {}; for (const [i, n] of Object.entries(st.have)) { const o = h0[i] || 0; if (n > o) L[i] = [n - o, o]; } const n = Object.keys(L).length; if (!n) return;
+  for (const i in L) bkYaz(st, i, L[i][1]); RD.bs = [...(RD.bs || []), { k, m, s, L }].slice(-4); save();
+  if (OY.api && OY.api.sonuc) OY.api.sonuc({ stash: 1, ad: eL(`Raidde bulduğun ${n} eşya beklemede`, `${n} ${n > 1 ? 'items' : 'item'} from this raid on hold`), s: eL('Çıktıysan stash’te F8’e bas ya da Scavbook’ta cevapla', 'If you made it out, press F8 in your stash or answer in Scavbook') });
+};
+// Stash okununca görülen eşya kendiliğinden onaylanır
+const bkDen = () => { if (UST || !RD.bs || !RD.bs.length) return; let d = 0; for (const b of RD.bs) { if (b.o) continue; const st = bkSt(b); for (const i in b.L) if ((st.have[i] || 0) >= b.L[i][0] + b.L[i][1]) { delete b.L[i]; d = 1; } } if (d) { RD.bs = RD.bs.filter(b => b.o || Object.keys(b.L).length); rdYaz(); bkCiz(); } };
+// Ölünce (ya da Run Through olunca) FIR gider: yalnız FIR istemeyen işlere yetecek kadarı kalır
+const bkKal = (b, i) => { const st = bkSt(b), a = S.mode; let r; try { S.mode = b.m; r = needs(st, '', 'all')[i]; } finally { S.mode = a; } const [n, o] = b.L[i]; return !r || !r.fir ? n : Math.max(0, Math.min(n, r.n - r.fir - o)); };
+const bkAd = (i, n) => `<span class="bki">${icon(i)}<span>${esc(iname(i))}${n > 1 ? ` ×${nf(n)}` : ''}</span></span>`;
+const bkHtml = () => (RD.bs || []).map((b, x) => b.o
+  ? `<div class="bkk"><p><b>${eL('FIR istemeyen bunlar sende kaldı.', 'These do not need FIR, so they still count.')}</b> ${eL('Pouch’unda değildiyse çıkar:', 'Remove any that were not in your pouch:')}</p><div class="row">${Object.entries(b.o).map(([i, n]) => `<button class="btn" data-a="bkc" data-k="${x}:${i}">${bkAd(i, n)} ×</button>`).join('')}<button class="btn p" data-a="bkt" data-k="${x}">${eL('Tamam', 'OK')}</button></div></div>`
+  : `<div class="bkk"><p><b>${esc(MN[b.k] || 'Raid')}: ${eL('raidden sağ çıktın mı?', 'did you make it out?')}</b> ${eL('Bulduğun eşyalar cevabını bekliyor:', 'Your finds are waiting for the answer:')}</p><div class="bkl">${Object.entries(b.L).map(([i, [n]]) => bkAd(i, n)).join('')}</div><div class="row"><button class="btn p" data-a="bke" data-k="${x}">${eL('Çıktım', 'I made it out')}</button><button class="btn" data-a="bko" data-k="${x}">${eL('Öldüm', 'I died')}</button>${b.s < 600 ? `<button class="btn" data-a="bko" data-k="${x}">Run Through</button>` : ''}</div></div>`).join('');
+const bkCiz = () => { if (UST || !D) return; let e = $('#bkb'); const h = bkHtml(); if (!e) { if (!h) return; e = document.createElement('div'); e.id = 'bkb'; e.setAttribute('role', 'status'); $('#main').before(e); } if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h && `<div class="w">${h}</div>`; } };
+const bkBit = () => { RD.bs = RD.bs.filter(b => b.o ? Object.keys(b.o).length : Object.keys(b.L).length); rdYaz(); bkCiz(); stats(); upd(); if (tab === 'raid') rustCiz(); };
+Object.assign(A, {
+  bke: k => { const b = RD.bs[+k]; if (!b) return; const st = bkSt(b); mark(); for (const i in b.L) bkYaz(st, i, Math.max(st.have[i] || 0, b.L[i][0] + b.L[i][1])); b.L = {}; save(); bkBit(); toast(eL('Eşyaların bulundu olarak işaretlendi', 'Your finds are marked')); },
+  bko: k => { const b = RD.bs[+k]; if (!b) return; const st = bkSt(b), o = {}; mark(); for (const i in b.L) { const n = bkKal(b, i); if (n) { o[i] = n; bkYaz(st, i, Math.max(st.have[i] || 0, b.L[i][1] + n)); } } b.L = {}; b.o = o; save(); bkBit(); if (!Object.keys(o).length) toast(eL('Bulduğun eşyalar sayılmadı', 'Your finds were not counted')); },
+  bkc: k => { const [x, i] = k.split(':'), b = RD.bs[+x]; if (!b || !b.o[i]) return; const st = bkSt(b); mark(); bkYaz(st, i, (st.have[i] || 0) - b.o[i]); delete b.o[i]; save(); bkBit(); },
+  bkt: k => { RD.bs[+k].o = {}; bkBit(); }
+});
 
 // ---- ilk açılış rehberi ----
 const REH = { acik: false, msg: '', is: 0, tk: '' };

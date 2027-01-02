@@ -1,1 +1,1 @@
-Açık kartta Buldum düğmesi, eşya sayısı ile görev hedefi bağlantısı
+Raid bitince bulunan eşyalar: çıktın mı, öldün mü
