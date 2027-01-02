@@ -1,1 +1,1 @@
-Güncelleme sonrası neyin değiştiği yazıyor
+Fiyatlar arka planda yenileniyor, günlük güncelleme yok

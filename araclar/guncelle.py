@@ -309,7 +309,9 @@ def loot(M,ix):
 def ozet():
   h=hashlib.sha256()
   for r,_,fs in sorted(os.walk(yol('program'))):
-    for f in sorted(fs): p=os.path.join(r,f); h.update(os.path.relpath(p,yol('program')).encode()); h.update(open(p,'rb').read())
+    for f in sorted(fs):
+      if f=='boss.json': continue  # her gün değişen veri; veri/an.json ile iner
+      p=os.path.join(r,f); h.update(os.path.relpath(p,yol('program')).encode()); h.update(open(p,'rb').read())
   return h.hexdigest()[:16]
 def paket(v,L,prog=False):
   F={}
@@ -321,7 +323,12 @@ def paket(v,L,prog=False):
   for f in os.listdir(KOK):
     if f.endswith('.raid'): os.remove(yol(f))
   ad=f'Raid-Defteri-{v}.raid'; open(yol(ad),'wb').write(b); yaz('surum.json',{'surum':v,'dosya':ad,'sha256':hashlib.sha256(b).hexdigest(),'program':ozet()}); print('paket',ad,len(b),len(F),'dosya')
+VFL=('data','market','loot','degisim','gunsmith','donanim','boss')
+def vyol(n): return yol('program' if n=='boss' else 'veri',n+'.json')
+def vhas(): return {n:hashlib.sha256(open(vyol(n),'rb').read()).hexdigest() for n in VFL if os.path.exists(vyol(n))}
+def an(v): yaz('veri/an.json',{'v':v,'t':int(datetime.datetime.now(datetime.timezone.utc).timestamp()*1000),'h':vhas()})
 def main():
+  h0=vhas()
   # elle hazırlanan içeriğin kaynakları değişmiş mi (veri/izle.json)
   if not DENE:
     try: sys.path.insert(0,yol('araclar')); import izle; izle.calis(oku,yaz,yol)
@@ -353,10 +360,15 @@ def main():
   try: import donanim,gunsmith as g_; donanim.calis(al,oku,yaz,yol,g_.resim,MOD)
   except Exception as x: print('::warning::donanım hesaplanamadı:',repr(x)[:300])
   prog='--zorla' in sys.argv or oku('surum.json').get('program')!=ozet()
-  if not prog and not gs and once==[json.dumps(x,sort_keys=True) for x in (D,M,K)]: print('Değişiklik yok.'); return
+  if not prog and h0==vhas() and once==[json.dumps(x,sort_keys=True) for x in (D,M,K)]: print('Değişiklik yok.'); return
   t=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'); D['t']=t
-  v=[int(x) for x in oku('surum.json')['surum'].split('.')]; T=yol('araclar/taban.txt'); v=max(v,[int(x) for x in open(T).read().split('.')]) if os.path.exists(T) else v; v=f'{v[0]}.{v[1]}.{v[2]+1}'
+  # yalnız veri değiştiyse sürüm atlamaz: program veri/an.json'a bakıp kendisi indirir
+  if prog:
+    v=[int(x) for x in oku('surum.json')['surum'].split('.')]
+    T=yol('araclar/taban.txt'); v=max(v,[int(x) for x in open(T).read().split('.')]) if os.path.exists(T) else v; v=f'{v[0]}.{v[1]}.{v[2]+1}'
+  else: v=oku('surum.json')['surum']
   if L and not ilk: G=[dict(t=t,v=v,l=L[:120])]+G[:29]
   yaz('veri/data.json',D); yaz('veri/market.json',M); yaz('veri/loot.json',K); yaz('veri/degisim.json',G)
-  if '--paketsiz' not in sys.argv: paket(v,L,prog)
+  if prog and '--paketsiz' not in sys.argv: paket(v,L,prog)
+  an(v)
 main()

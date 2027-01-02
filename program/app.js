@@ -287,9 +287,39 @@ let desk = null;
 let CHG = [];
 const chgUi = () => { const el = $('#chg'); if (!el) return; el.innerHTML = `<h2>Oyunda neler değişti</h2><p class="mut">Oyun verisi tarihi: ${esc(D.t || '2026-12-31')}. Her gün kendiliğinden denetlenir.</p>${CHG.length ? CHG.slice(0, 10).map(c => `<h3 style="margin-top:10px">${esc(c.t)}</h3><ul>${c.l.slice(0, 25).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${c.l.length > 25 ? `<p class="mut">+${c.l.length - 25}</p>` : ''}`).join('') : '<p>Henüz bir değişiklik yok. Mermi, görev, boss ya da hideout değişince burada yazar.</p>'}`; };
 const RA = window.raidApp || null;
+// ---- Oyun verisi arka planda yenilenir (yalnız program): fiyat ve görev verisi için güncelleme gerekmez ----
+// Depodaki veri/an.json hangi program sürümü içinse yalnız onda kullanılır; yeni sürüm kendi verisiyle gelir
+const VFL = ['data', 'market', 'loot', 'degisim', 'gunsmith', 'donanim', 'boss'], VFK = 'raid-defteri-vd', vfUst = new URLSearchParams(location.search).has('ust');
+const vDb = (m, f) => new Promise((ok, no) => { const q = indexedDB.open('scavbook-veri', 1); q.onupgradeneeded = () => q.result.createObjectStore('v'); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('v', m), r = f(t.objectStore('v')); t.oncomplete = () => { ok(r.result); q.result.close(); }; t.onerror = t.onabort = () => { no(t.error); q.result.close(); }; }; });
+let vAn = null;
+const vSet = (async () => {
+  if (!window.raidApp) return null; try {
+    const s = await vDb('readonly', o => o.get('set')); if (!s) return null; const d = await window.raidApp.durum(); if (!d || d.surum !== s.v) return null;
+    // İnen veriyle açılamadıysa bir dahaki açılışta kurulumdaki veriye dönülür
+    if (!vfUst) { if (localStorage.getItem(VFK)) { localStorage.removeItem(VFK); await vDb('readwrite', o => o.delete('set')); return null; } localStorage.setItem(VFK, '1'); setTimeout(() => { if (D && MK) localStorage.removeItem(VFK); }, 6000); }
+    vAn = { v: s.v, t: s.t }; return s;
+  } catch (e) { return null; }
+})();
+const vf = n => vSet.then(s => s && s.f[n] ? JSON.parse(s.f[n]) : fetch(n + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }));
+const vIndir = async () => {
+  if (!window.raidApp || vfUst) return; try {
+    const d = await window.raidApp.durum(), al = async u => { const r = await fetch(`${d.kaynak}/${u}`, { cache: 'no-cache', signal: AbortSignal.timeout(120000) }); if (!r.ok) throw 0; return r.text(); }; if (!d || !/^https:\/\/raw\.githubusercontent\.com\//.test(d.kaynak || '')) return;
+    const a = JSON.parse(await al('veri/an.json')); if (a.v !== d.surum || vAn && vAn.t >= a.t) return; const f = {};
+    for (const n of VFL) { if (!a.h[n]) continue; const x = await al((n === 'boss' ? 'program/' : 'veri/') + n + '.json'), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)))].map(b => b.toString(16).padStart(2, '0')).join(''); if (h !== a.h[n]) return; f[n] = x; }
+    await vDb('readwrite', o => o.put({ v: a.v, t: a.t, f }, 'set')); vAn = { v: a.v, t: a.t };
+    // Fiyatlar hemen geçer, kalanı bir sonraki açılışta
+    if (MK && f.market) { const I = new Map(JSON.parse(f.market).items.map(x => [x[0], x])); for (const x of MK.items) { const y = I.get(x[0]); if (y) for (const k of [5, 6, 7, 8, 9, 13, 14]) if (!(LP.at.s || LP.at.r || LP.at.p)) x[k] = y[k]; } MK.fo = undefined; }
+    if (f.degisim) CHG = JSON.parse(f.degisim); updCiz(); if (tab === 'guncel') chgUi();
+  } catch (e) { if (window.__HS) window.__HS.push('veri ' + String(e && e.stack || e)); }
+};
+setTimeout(vIndir, 25000); setInterval(vIndir, 3 * 3600e3);
+// Canlı fiyat yalnız Pazar açıkken değil, açılışta ve saatte bir de alınır
+if (window.raidApp && !vfUst) { setTimeout(() => livePrices(), 15000); setInterval(() => livePrices(), 3600e3); }
+const vNe = () => { const s = LP.at[S.mode], g = vAn && new Date(vAn.t); return `<p class="mut">${eL('Fiyatlar ve oyun verisi arka planda kendiliğinden yenilenir, güncelleme gerekmez.', 'Prices and game data refresh in the background, no update needed.')}${s ? ` ${eL('Canlı fiyat:', 'Live prices:')} ${new Date(s).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}.` : ''}${g ? ` ${eL('Oyun verisi:', 'Game data:')} ${g.toLocaleString(LOC, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : ''}</p>`; };
+
 let UPS = null, UPM = '';
 const updUi = async msg => { if (!RA) return; if (msg) UPM = msg; updCiz(); let s = null; for (let i = 0; i < 3 && !s; i++) { if (i) await new Promise(r => setTimeout(r, 700)); try { s = await RA.durum(); } catch (e) {} } if (s && s.surum) UPS = { ...s, kaynak: s.kaynak || UPS && UPS.kaynak || '' }; updCiz(); };
-const updCiz = () => { const el = $('#upd'), s = UPS || { surum: NOTLAR[0][0], kaynak: 'x' }, msg = UPM; if (!el) return; const h = `<h2>Güncelleme</h2><p style="margin:6px 0;font-size:22px;font-weight:700">Sürüm ${esc(s.surum)}</p><p class="mut">${s.kaynak ? 'Yeni sürüm çıkınca kendiliğinden iner. İlerlemen silinmez.' : 'Sana gönderilen .raid dosyasını seç, program birkaç saniyede yenilenir. İlerlemen silinmez.'}</p><div class="row" style="margin-top:10px"><button class="btn p" data-a="upf">Güncelleme dosyası seç</button>${s.kaynak ? '<button class="btn" data-a="upc">Şimdi denetle</button>' : ''}</div>${msg ? `<p role="status" style="margin-top:8px">${esc(msg)}</p>` : ''}`; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
+const updCiz = () => { const el = $('#upd'), s = UPS || { surum: NOTLAR[0][0], kaynak: 'x' }, msg = UPM; if (!el) return; const h = `<h2>Güncelleme</h2><p style="margin:6px 0;font-size:22px;font-weight:700">Sürüm ${esc(s.surum)}</p><p class="mut">${s.kaynak ? 'Yeni sürüm çıkınca kendiliğinden iner. İlerlemen silinmez.' : 'Sana gönderilen .raid dosyasını seç, program birkaç saniyede yenilenir. İlerlemen silinmez.'}</p>${vNe()}<div class="row" style="margin-top:10px"><button class="btn p" data-a="upf">Güncelleme dosyası seç</button>${s.kaynak ? '<button class="btn" data-a="upc">Şimdi denetle</button>' : ''}</div>${msg ? `<p role="status" style="margin-top:8px">${esc(msg)}</p>` : ''}`; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
 const installUi = async () => { try { const s = desk && desk.install && await desk.install.state(); const el = $('#inst'); if (el && s === 'available') el.innerHTML = '<div style="margin-top:18px"><button class="btn p" data-a="inst">Masaüstü uygulaması olarak kur</button></div>'; } catch (e) {} };
 
 /* ---------- harita ---------- */
@@ -957,7 +987,7 @@ const gsCiz = () => document.querySelectorAll('.tzg').forEach(t => {
 });
 addEventListener('resize', () => { if (tab === 'gunsmith') gsCiz(); });
 function vGunsmith() {
-  if (!GS) { $('#main').innerHTML = `<p>${gsErr ? 'Gunsmith verisi yüklenemedi. Sayfayı yenile.' : 'Yükleniyor…'}</p>`; if (!gsErr) fetch('gunsmith.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { GS = j; }).catch(() => { gsErr = true; }).finally(() => { if (tab === 'gunsmith') vGunsmith(); }); return; }
+  if (!GS) { $('#main').innerHTML = `<p>${gsErr ? 'Gunsmith verisi yüklenemedi. Sayfayı yenile.' : 'Yükleniyor…'}</p>`; if (!gsErr) vf('gunsmith').then(j => { GS = j; }).catch(() => { gsErr = true; }).finally(() => { if (tab === 'gunsmith') vGunsmith(); }); return; }
   const st = me(), T = {}; GS.g.forEach(g => (T[g.t] ??= []).push(g));
   const L = Object.keys(T).map(tById).filter(Boolean), sr = t => st.done[t.id] ? 2 : st.pin[t.id] ? 0 : 1, no = t => +(/Part (\d+)/.exec(t.n) || [0, 0])[1]; L.sort((a, b) => sr(a) - sr(b) || (a.l || 1) - (b.l || 1) || no(a) - no(b) || a.n.localeCompare(b.n));
   if (!L.length) { $('#main').innerHTML = '<p>Bu modda Gunsmith görevi yok.</p>'; return; }
@@ -1178,7 +1208,7 @@ const ekKit = () => {
 };
 function vEkip() {
   ebKapat();
-  if (!EK) { $('#main').innerHTML = `<p>${ekErr ? eL('Ekipman verisi yüklenemedi. Sayfayı yenile.', 'Gear data could not be loaded. Refresh the page.') : eL('Yükleniyor…', 'Loading…')}</p>`; if (!ekErr) fetch('donanim.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { EK = j; }).catch(() => { ekErr = true; }).finally(() => { if (tab === 'ekipman') vEkip(); }); return; }
+  if (!EK) { $('#main').innerHTML = `<p>${ekErr ? eL('Ekipman verisi yüklenemedi. Sayfayı yenile.', 'Gear data could not be loaded. Refresh the page.') : eL('Yükleniyor…', 'Loading…')}</p>`; if (!ekErr) vf('donanim').then(j => { EK = j; }).catch(() => { ekErr = true; }).finally(() => { if (tab === 'ekipman') vEkip(); }); return; }
   const k = ui.ek === 'kit' || EK.o[ui.ek] ? ui.ek : 'mermi', el = ['1', '2', '3', '4'].includes(ui.el) ? ui.el : 'me';
   $('#main').innerHTML = `<div class="ekip"><div class="bar">${seg('ek', EKT, k)}</div>${k === 'kit' ? ekKit() : `
   <section class="band eks"><div class="bar">${seg('el', [['me', eL('Benim tüccarlarım', 'My traders')], ...[1, 2, 3, 4].map(n => [String(n), `${eL('Hepsi', 'All')} ${n}`])], el)}</div>
@@ -1659,7 +1689,7 @@ const amHtml = () => { const L = EK.o.mermi.filter(m => amVar(m[0])).sort((a, b)
 Object.assign(A, { amsil: i => { delete me().am[i]; save(); keepScroll(render); } });
 
 // ---- Silah parçası: bulması ne kadar zor. D satılıyor ve ucuz, S ne satan ne yapan var ve pahalı ----
-const gsYukle = () => GS ? Promise.resolve(GS) : (gsYukle.p ??= fetch('gunsmith.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => GS ??= j).catch(() => { gsYukle.p = null; return null; }));
+const gsYukle = () => GS ? Promise.resolve(GS) : (gsYukle.p ??= vf('gunsmith').then(j => GS ??= j).catch(() => { gsYukle.p = null; return null; }));
 setTimeout(gsYukle, 5500);
 const paZor = it => {
   const st = me(), i = MI[it[0]], md = S.mode === 's' ? 's' : 'r', A0 = buysOf(it) || [], ac = q => q[1] <= ll(q[0]), ga = q => !q[3] || !!st.done[q[3]], tr = q => `${D.traders[q[0]]} ${q[1]}`, fl = it[8] || 0, pah = fl >= 80000, fy = fl ? eL(`; flea’da ${nf(fl)} ₽ ederdi`, `; about ${nf(fl)} ₽ on the flea`) : it[11] ? eL('; flea’da da satılmaz', '; not sold on the flea either') : '';
@@ -2079,7 +2109,7 @@ document.addEventListener('input', e => { const k = e.target.dataset && e.target
 Object.assign(A, { losec: k => { LOS.sec = LOS.sec === k ? '' : k; keepScroll(mList); const d = $('#lod'); if (d && d.getBoundingClientRect().top < 0) d.scrollIntoView({ block: 'start' }); }, loac: k => { LOS.ac[k] = !LOS.ac[k]; keepScroll(mList); } });
 
 // ---- harfler: satış değeri, silah (alabildiğin mermiye göre), mermi, zırh, anahtar, takas/craft ayrı ayrı ----
-const ekYukle = () => EK ? Promise.resolve(EK) : (ekYukle.p ??= fetch('donanim.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => EK ??= j).catch(() => { ekYukle.p = null; return null; }));
+const ekYukle = () => EK ? Promise.resolve(EK) : (ekYukle.p ??= vf('donanim').then(j => EK ??= j).catch(() => { ekYukle.p = null; return null; }));
 if (!UST) setTimeout(ekYukle, 5000);
 // Merminin harfi: zırh sınıfı 3-6’ya karşı puanları (0-6)
 const haMer = m => { const p = c => ekPu(m, c); return p(6) >= 4 && p(5) >= 5 ? 'S' : p(5) >= 4 || p(4) >= 6 ? 'A' : p(4) >= 4 ? 'B' : p(4) >= 2 || p(3) >= 4 ? 'C' : 'D'; };
@@ -2184,7 +2214,7 @@ setInterval(() => { if (D && !UST) ykAl(); }, 5000);
 
 /* ---------- boss kartları ---------- */
 // Koruma, can, yer ve zaman tarkov.dev'den her gün yenilenir (boss.json); üstündeki özel eşyalar elle seçildi
-let BSJ = null; fetch('boss.json').then(r => r.json()).then(j => { BSJ = j; if (D && tab === 'raid') refreshRaid(); }).catch(() => {});
+let BSJ = null; vf('boss').then(j => { BSJ = j; if (D && tab === 'raid') refreshRaid(); }).catch(() => {});
 const BSE = { Reshala: ['5b3b713c5acfc4330140bd8d', '68e95f4fa4a577e907015787', '66572be36a723f7f005a066e'], Killa: ['5c0e874186f7745dc7616606', '5c0e842486f77443a74d2976', '5c0e541586f7747fa54205c9', '66572c82ad599021091c6118'], Tagilla: ['60a7acf20c5cb24b01346648', '60a7ad3a0c5cb24b0134664a', '60a7ad2a2198820d95707a2e', '609e860ebd219504d8507525', '66572cbdad599021091c611a'], Shturman: ['5d08d21286f774736e7c94c3'], Sanitar: ['5e997f0b86f7741ac73993e2', '5efde6b4f5448336730dbd61'], Glukhar: ['655c67782a1356436041c9c5'], Kaban: ['63a397d3af870e651d58e65b', '64ce572331dd890873175115'], Kollontay: ['6540d2162ae6d96b540afcaf', '655c66e40b2de553b618d4b8'], Knight: ['62963c18dbc8ab5f0d382d0b', '628b9c7d45122232a872358f', '628baf0b967de16aab5a4f36', '62a61bbf8ec41a51b34758d2', '628e4dd1f477aa12234918aa'], Partisan: ['66a9f98f3bd5a41b162030f4'], Zryachiy: ['63626d904aa74b8fe30ab426', '68f25fdf928cd23ddf0471fb'], 'Cultist Priest': ['5fc64ea372b0dd78d51159dc', '655c669103999d3c810c025b'], Povodyr: ['6b0cdddbc894c2293f00fe40', '6afee583485e0a6ca804e6bc', '6b184089e3e7fb373903c387'], 'The Wedge': ['6ad9cf0b5394c084310cac90'], 'Shadow of Tagilla': ['67e183377c6c2011970f3149', '679ba90d269ddfea47012159', '678f84bb9e85556ca60f0362'] };
 // Yer adları: oyunun iç adı olarak gelenler gizlenir
 const bsYer = (L, b) => L.filter(([a]) => !/_|^\d|Four$|^Upper$/.test(a) && a !== b).map(([a, c]) => `${a === 'Any scav spawn' ? eL('Scav’ların çıktığı her yerde', 'Any Scav spawn') : esc(a)}${L.length > 1 && c ? ` ${eL('%' + Math.round(c * 100), Math.round(c * 100) + '%')}` : ''}`);
@@ -2224,16 +2254,16 @@ const eolKat = k => k !== 'end-of-the-line' ? '' : `<section class="eol"><h3>${e
 
 /* ---------- başlangıç ---------- */
 (async () => {
-  setTimeout(() => document.body.classList.add('yuk'), 9000); try { D = await fetch('data.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { $('#load').textContent = 'Oyun verisi yüklenemedi. Sayfayı yenile.'; return; }
+  setTimeout(() => document.body.classList.add('yuk'), 9000); try { D = await vf('data'); } catch (e) { $('#load').textContent = 'Oyun verisi yüklenemedi. Sayfayı yenile.'; return; }
   if (IN) D.hideout.forEach(h => { h.n = h.en || h.n; });
   if (D.t) $('#veridt').textContent = new Date(D.t + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
   for (const t of D.tasks) { for (const o of t.o) for (const [m, x, z] of YEK[o.id] || []) { const Z = o.z ??= []; if (!Z.some(q => q[0] === m && Math.hypot(q[1] - x, q[2] - z) < 22)) Z.push([m, x, z]); } const x = ANT[t.n]; if (x) { t.keys = x.map(k => [k[0]]); t.km = x.map(k => k[1]); } }
   posEkle(); for (const m of 'srp') { const list = D.tasks.filter(t => t.md.includes(m)); TM[m] = { list, by: Object.fromEntries(list.map(t => [t.id, t])) }; }
   if (RA) { RA.hazir(); setInterval(() => RA.hazir(), 4000); for (const e of ['hashchange', 'click', 'focus']) addEventListener(e, () => setTimeout(() => RA.hazir(), 300)); }
-  fetch('loot.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { LT = j; if (tab === 'raid') { M.lo = null; lootUi(); draw(); } }).catch(() => {});
-  fetch('degisim.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { CHG = j; if (tab === 'guncel') chgUi(); }).catch(() => {});
+  vf('loot').then(j => { LT = j; if (tab === 'raid') { M.lo = null; lootUi(); draw(); } }).catch(() => {});
+  vf('degisim').then(j => { CHG = j; if (tab === 'guncel') chgUi(); }).catch(() => {});
   fetch('guide.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { GD = j; if (tab === 'gorev') { if (!typing()) upd(); else taskList(); } if (tab === 'raid' && ui.sel) refreshRaid(); }).catch(() => {});
-  fetch('market.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { MK = j; j.items.forEach((x, i) => { MI[x[0]] = i; }); if (tab === 'pazar') vMarket(); if (tab === 'raid' && !UST && $('.plan')) $('.plan').innerHTML = planHtml(); if (tab === 'esya') upd(); if (UST && $('.plan')) ustCiz(); }).catch(() => { mkErr = true; if (tab === 'pazar') mList(); });
+  vf('market').then(j => { MK = j; j.items.forEach((x, i) => { MI[x[0]] = i; }); if (tab === 'pazar') vMarket(); if (tab === 'raid' && !UST && $('.plan')) $('.plan').innerHTML = planHtml(); if (tab === 'esya') upd(); if (UST && $('.plan')) ustCiz(); }).catch(() => { mkErr = true; if (tab === 'pazar') mList(); });
   D.hideout.forEach(h => { STN[h.id] = h; }); D.maps.forEach(m => { MAPS[m.k] = m; MN[m.k] = m.n; (m.t || []).forEach(t => { if (/^tr_.*eol/i.test(t[0])) t[0] = 'Transit to End of the Line'; }); }); gerYama();
   D.tasks.forEach(t => { H2T[hash(t.id)] = t.id; t.o.forEach(o => { if (o.i) { const k = o.i.join('|'); H2I[hash(k)] = k; } }); }); D.hideout.forEach(h => h.l.forEach(l => l.i.forEach(([i]) => { H2I[hash(i)] = i; })));
   let saved; try { saved = JSON.parse(localStorage.getItem(KEY + '-ui')).tab; } catch (e) {}
