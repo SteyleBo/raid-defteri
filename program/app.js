@@ -637,9 +637,19 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (typ
 const OY = { api: window.raidApp && window.raidApp.oyun || null, st: null, msg: '', me: null, last: '' };
 const UST = new URLSearchParams(location.search).has('ust');
 if (window.raidApp && !UST) TABS.splice(TABS.length - 1, 0, ['oyun', 'Oyun']);
+// Günlük veri güncellemesinin de notu olur; program notu yoksa o gün neyin yenilendiği yazar
+const vKr = (a, b) => { const x = a.split('.'), y = b.split('.'); for (let i = 0; i < 3; i++) if (+x[i] !== +y[i]) return x[i] - y[i]; return 0; };
+const notL = () => { const v = UPS && UPS.surum; if (!v || vKr(v, NOTLAR[0][0]) <= 0) return NOTLAR; const g = CHG.find(c => c.v === v), L = g ? g.l.slice(0, 12) : [], t = D.t || NOTLAR[0][1]; return [[v, t, [...L, 'Günlük güncelleme: eşya fiyatları ve oyun verileri yenilendi. Programda yeni bir şey yok'], [...L, 'Daily update: item prices and game data refreshed. Nothing new in the app itself']], ...NOTLAR]; };
+const YSK = KEY + '-sur', yeniGor = async () => {
+  if (UST || !RA || $('#ysb')) return; try { const s = await RA.durum(); if (s && s.surum) UPS = { ...s, kaynak: s.kaynak || UPS && UPS.kaynak || '' }; } catch (e) {} if (!UPS || !UPS.surum) return;
+  let e = ''; try { e = localStorage.getItem(YSK) || ''; } catch (x) {} if (!e) e = Object.keys(me().done).length ? NOTLAR[1][0] : UPS.surum; if (vKr(UPS.surum, e) <= 0) { try { localStorage.setItem(YSK, UPS.surum); } catch (x) {} return; }
+  const N = notL().filter(n => vKr(n[0], e) > 0), L = N.flatMap(n => n[IN ? 3 : 2]), d = document.createElement('div'); d.id = 'ysb'; d.innerHTML = `<div class="w"><section class="band" style="margin-top:14px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${eL('Güncellendi:', 'Updated to')} ${esc(UPS.surum)}</h2><button class="btn" data-a="yskap">${eL('Kapat', 'Close')}</button></div><ul class="pl">${L.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${L.length > 5 || N.length > 1 ? `<button class="lk" data-a="yshep">${eL('Bütün notları gör', 'See all notes')}</button>` : ''}</section></div>`; $('#main').before(d);
+};
+const ysKap = () => { try { localStorage.setItem(YSK, UPS.surum); } catch (e) {} const d = $('#ysb'); if (d) d.remove(); };
+Object.assign(A, { yskap: ysKap, yshep: () => { ysKap(); go('guncel'); } }); setTimeout(() => { if (D) yeniGor(); }, 3000);
 VIEW.guncel = () => vGuncel();
 function vGuncel() {
-  $('#main').innerHTML = `<div class="two"><section><div id="upd"></div><h2 style="margin-top:${window.raidApp ? 28 : 0}px">Yama notları</h2>${NOTLAR.map(([v, t, tr, en], i) => `<details class="ms"${i < 2 ? ' open' : ''}><summary><b>${v}</b> <span class="mut">${new Date(t + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}</span></summary><ul class="pl">${(IN ? en : tr).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section><section><div id="chg"></div></section></div>`;
+  $('#main').innerHTML = `<div class="two"><section><div id="upd"></div><h2 style="margin-top:${window.raidApp ? 28 : 0}px">Yama notları</h2>${notL().map(([v, t, tr, en], i) => `<details class="ms"${i < 2 ? ' open' : ''}><summary><b>${v}</b> <span class="mut">${new Date(t + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}</span></summary><ul class="pl">${(IN ? en : tr).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section><section><div id="chg"></div></section></div>`;
   updUi(); chgUi();
 }
 VIEW.oyun = () => vOyun();
