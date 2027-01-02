@@ -26,7 +26,7 @@ const pushCloud = async () => {
   try { await cloud.set({ json: JSON.stringify(S), t: S.t }); cloudOk = true; } catch (e) { cloudOk = false; }
   busy = false; if (again) { again = false; pushCloud(); }
 };
-const save = () => { S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} clearTimeout(cloudT); cloudT = setTimeout(pushCloud, 1500); clearTimeout(liveT); liveT = setTimeout(pushLive, 2500); };
+const save = () => { try { bagla(); } catch (e) {} S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} clearTimeout(cloudT); cloudT = setTimeout(pushCloud, 1500); clearTimeout(liveT); liveT = setTimeout(pushLive, 2500); };
 const me = () => S.m[S.mode];
 let undoState = null;
 const mark = () => { undoState = JSON.stringify(S); };
@@ -112,7 +112,7 @@ const nav = () => {
 };
 const go = k => { T3 = null; Map3D.stop(); document.body.style.overflow = ''; tab = TABS.some(t => t[0] === k) ? k : 'raid'; nav(); render(); saveUi(); if (location.hash.slice(1) !== tab) location.hash = tab; };
 const VIEW = {};
-const render = () => { stats(); ({ ...VIEW, raid: vRaid, gorev: vTasks, hikaye: vStory, esya: vItems, hideout: vHide, pazar: vMarket, sezon: vSeason, takim: vTeam })[tab](); };
+const render = () => { try { if (bagla()) save(); } catch (e) {} stats(); ({ ...VIEW, raid: vRaid, gorev: vTasks, hikaye: vStory, esya: vItems, hideout: vHide, pazar: vMarket, sezon: vSeason, takim: vTeam })[tab](); };
 const opt = (v, n, c) => `<option value="${esc(v)}"${v === c ? ' selected' : ''}>${esc(n)}</option>`;
 const seg = (a, list, cur) => list.map(([k, n]) => `<button class="btn" data-a="${a}" data-k="${k}" aria-pressed="${k === cur}">${n}</button>`).join('');
 
@@ -804,7 +804,7 @@ const isci = async () => {
 if (!UST && OY.api) setTimeout(async () => { try { const s = await OY.api.durum(); if (s && s.fiyat) await isci(); } catch (x) {} }, 6000);
 // Eşya ne için lazım: önce elindeki görevler ve hideout'un sıradaki seviyesi
 const neIcin = (id, hep) => {
-  const st = me(), N = needs(st, '', 'all'), L = Object.entries(N).filter(([k, r]) => k.split('|').includes(id) && r.n > (st.have[k] || 0)).flatMap(([, r]) => r.src.filter(s => !s.y)), hs = s => { const h = D.hideout.find(h => h.k === s.h); return h && s.t.endsWith(' ' + (lvl(st, h) + 1)); }, sr = s => s.q ? st.pin[s.q] ? 0 : 2 : s.h ? hs(s) ? 1 : 3 : 4;
+  const st = me(), N = needs(st, '', 'all'), L = Object.entries(N).filter(([k, r]) => k.split('|').includes(id) && (hep === 2 || r.n > (st.have[k] || 0))).flatMap(([, r]) => r.src.filter(s => !s.y)), hs = s => { const h = D.hideout.find(h => h.k === s.h); return h && s.t.endsWith(' ' + (lvl(st, h) + 1)); }, sr = s => s.q ? st.pin[s.q] ? 0 : 2 : s.h ? hs(s) ? 1 : 3 : 4;
   L.sort((a, b) => sr(a) - sr(b)); const u = hep ? 20 : 4, O = L.slice(0, u).map(s => ({ q: s.q, h: s.h, k: s.k, t: s.q ? (IN ? 'Task' : 'Görev') : s.h ? 'Hideout' : (IN ? 'Story' : 'Hikâye'), a: s.t + (s.key ? '' : ` ×${nf(s.c)}`), f: !!s.f, s: sr(s) < 2 })); if (L.length > u) O.push({ t: '', a: `+${L.length - u} ${IN ? 'more' : 'yer daha'}` }); return O;
 };
 // Karttaki eşyayı F7 ile bulundu say
@@ -1146,15 +1146,17 @@ const ebHtml = i => {
 };
 // Eşya resmini tıklanır yapar: kartı açar
 const kIc = (k, h) => { const i = k.split('|')[0]; return h.replace(/^<(\w+) /, `<$1 data-eb="i:${i}:::" role="button" tabindex="0" aria-label="${esc(iname(k))}" `).replace(' aria-hidden="true"', ''); };
+const ebIc = (i, sb) => { const h = /^[ib]:/.test(i) ? blPop(i) : ebHtml(i) + (MK && MI[i] != null ? blLz(i) : ''); return h && sb ? `<button class="ebx" aria-label="${eL('Kapat', 'Close')}">×</button>${h}` : h; };
+const ebYen = () => { const e = $('#eb'); if (e && EBI && EBP) e.innerHTML = ebIc(EBI, 1); };
 const ebAc = (el, sb) => {
-  const i = el.dataset.eb; const oz = /^[ib]:/.test(i); if (EBI === i && !sb || !oz && (!EK || !EK.n[i])) return; EBP = !!sb; const h0 = oz ? blPop(i) : ebHtml(i) + (MK && MI[i] != null ? blLz(i) : ''), h = h0 && sb ? `<button class="ebx" aria-label="${eL('Kapat', 'Close')}">×</button>${h0}` : h0; if (!h) { ebKapat(); return; } let e = $('#eb'); if (!e) { e = document.createElement('div'); e.id = 'eb'; e.setAttribute('role', 'tooltip'); document.body.append(e); }
+  const i = el.dataset.eb; const oz = /^[ib]:/.test(i); if (EBI === i && !sb || !oz && (!EK || !EK.n[i])) return; EBP = !!sb; const h = ebIc(i, sb); if (!h) { ebKapat(); return; } let e = $('#eb'); if (!e) { e = document.createElement('div'); e.id = 'eb'; e.setAttribute('role', 'tooltip'); document.body.append(e); }
   EBI = i; e.innerHTML = h; e.hidden = false; e.classList.toggle('sb', EBP); e.setAttribute('role', EBP ? 'dialog' : 'tooltip'); e.scrollTop = 0; const r = el.getBoundingClientRect(), W = e.offsetWidth, H = e.offsetHeight, x = r.right + 10 + W < innerWidth ? r.right + 10 : r.left - 10 - W > 0 ? r.left - 10 - W : Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)), yan = r.right + 10 + W < innerWidth || r.left - 10 - W > 0;
   const y = yan ? r.top + r.height / 2 - H / 2 : r.bottom + 8 + H < innerHeight ? r.bottom + 8 : r.top - 8 - H > 0 ? r.top - 8 - H : innerHeight - H - 8; e.style.left = x + 'px'; e.style.top = Math.max(8, Math.min(innerHeight - H - 8, y)) + 'px';
 };
 document.addEventListener('mouseover', e => { if (!matchMedia('(hover:hover)').matches) return; if (EBP) return; const el = e.target.closest && e.target.closest('[data-eb]'); clearTimeout(EBZ); if (el) { if (EBI !== el.dataset.eb) EBZ = setTimeout(() => el.isConnected && ebAc(el), EBI ? 40 : 160); } else if (EBI) EBZ = setTimeout(ebKapat, 80); });
 // Tıklayınca kart açık kalır; dışına, çarpıya ya da Esc'e basınca kapanır
 document.addEventListener('click', e => {
-  if (!e.target.closest) return; if (e.target.closest('#eb')) { if (e.target.closest('.ebx,[data-a],a')) ebKapat(); return; }
+  if (!e.target.closest) return; if (e.composedPath().some(n => n.id === 'eb')) { if (!e.target.closest('.ebk') && e.target.closest('.ebx,[data-a],a')) ebKapat(); return; }
   const el = e.target.closest('[data-eb]'), ic = el && e.target.closest('button,a,label,input,summary'); if (el && !(ic && el.contains(ic)) && !(ic && ic.tagName === 'SUMMARY') && !(EBP && EBI === el.dataset.eb)) { if (ic && ic.tagName === 'LABEL') e.preventDefault(); ebAc(el, 1); } else if (EBI) ebKapat();
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.eb && e.target.tagName !== 'BUTTON') { e.preventDefault(); ebAc(e.target, 1); const b = $('#eb.sb button:not(.ebx)') || $('#eb .ebx'); if (b) b.focus(); } });
@@ -1735,7 +1737,7 @@ const blY = (p, q) => { const n = p >= 1 ? Math.round(p) : p.toLocaleString(LOC)
 const blVar = (i, b, G) => { if (!BSJ || !BSJ.l) return true; const L = blL(b, G).some(x => x[0] === i); return L || !Object.keys(BSJ.l).some(k => k !== b && blL(k).some(x => x[0] === i)); };
 const blPay = (i, b, G) => { const m = blL(b, G).filter(x => x[0] === i).sort((a, b) => b[1] - a[1])[0]; return m || null; };
 const blKut = (i, m, lz, t) => `<span class="bl${lz ? ' lz' : ''}" role="button" tabindex="0" aria-label="${esc(iname(i))}" data-eb="i:${i}:${esc(m ? m[2] : '')}:${m ? m[1] + ':' + m[3] : ''}">${icon(i)}${m ? `<small>${blY(m[1], m[3])}</small>` : ''}</span>`;
-const blNe = (i, hep) => { const st = me(), n = (neIcin(i, hep) || []).filter(q => !(st.have[i] > 0 && MK.items[MI[i]][12] === 'keys')); return n; };
+const blNe = (i, hep) => { const st = me(), n = (neIcin(i, hep) || []).filter(q => hep === 2 || !(st.have[i] > 0 && MK.items[MI[i]][12] === 'keys')); return n; };
 // Traderdan alınabilen (FIR istemeyen) ve çok nadir ucuz eşya için boss aranmaz
 const blAra = q => { const n = blNe(q[0]); if (!n.length) return false; if (!n.some(x => x.f) && alinir(q[0])) return false; const x = MK.items[MI[q[0]]]; return q[1] >= 5 || valOf(x) >= 60000 || x[12] === 'keys' && q[1] >= 1; };
 const blHtml = (b, G, var_) => {
@@ -1748,7 +1750,7 @@ const blHtml = (b, G, var_) => {
 document.addEventListener('toggle', e => { const d = e.target.dataset; if (d && d.bl) { if (e.target.open) ui.bl = d.bl; else if (ui.bl === d.bl) ui.bl = ''; } }, true);
 // Neye lazım olduğu: görev adı göreve, hideout istasyona, hikâye bölümüne götürür
 const neGit = q => { const t = esc(q.a), d = q.q ? ['gt', q.q] : q.h ? ['gth', q.h] : q.k ? ['akhi', q.k] : 0; return `${q.t ? esc(q.t) + ': ' : ''}${d ? `<button class="lk" data-a="${d[0]}" data-k="${esc(d[1])}">${t}</button>` : t}${q.f ? ' <b class="fir">FIR</b>' : ''}`; };
-const blLz = i => { const n = blNe(i, EBP); return n.length ? `<div class="bsl"><b>${eL('Sana lazım:', 'You need it for:')}</b>${n.map(q => `<div>${neGit(q)}</div>`).join('')}</div>` : ''; };
+const blLz = i => { const n = blNe(i, EBP && 2), b = EBP && bulNe(i), ta = b && b.h >= b.n; return (EBP ? ebSay(i) : '') + (n.length ? `<div class="bsl"><b>${ta ? eL('Şunlar için sakla:', 'Keep it for:') : eL('Sana lazım:', 'You need it for:')}</b>${n.map(q => `<div>${neGit(q)}</div>`).join('')}</div>` : ''); };
 A.gth = k => { const h = D.hideout.find(h => h.k === k); if (!h) return; ui.hf = lvl(me(), h) < h.l.length ? 'next' : 'all'; saveUi(); tab === 'hideout' ? vHide() : go('hideout'); const b = document.querySelector(`.card [data-a=hu][data-k="${k}"]`), c = b && b.closest('.card'); if (c) { setTimeout(() => c.scrollIntoView({ block: 'center' }), 60); c.classList.add('bak'); setTimeout(() => c.classList.remove('bak'), 2500); } };
 // Büyük pencere: i:eşya:kimde:yüzde:yaklaşık ya da b:boss
 const blPop = k => {
@@ -1757,6 +1759,46 @@ const blPop = k => {
   const x = MK && MK.items[MI[i]]; if (!x) return ''; const [tr, f] = sellOf(x), fl = fleaOf(x), s = lootSinif(x);
   return `<div class="ebr blr">${icon(i)}${LP.on ? `<img src="https://assets.tarkov.dev/${i}-512.webp" alt="" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}</div><h3>${esc(mn(x))}</h3>${p ? `<p><b>${blY(+p, +q)}</b> ${eL('çıkma şansı', 'drop chance')}${kim ? ` (${esc(kim)})` : ''}</p>` : ''}${f || fl ? `<p class="mut">${s ? `<i class="hf h${s}">${s}</i> ` : ''}${f ? `${esc(D.traders[tr])} ${nf(f)} ₽` : ''}${f && fl ? ', ' : ''}${fl ? `Flea ${nf(fl)} ₽` : ''}</p>` : ''}${blLz(i)}`;
 };
+
+// ---- Eşya sayısı ile görevdeki "bul" hedefi birbirine bağlı: biri değişince öteki de değişir ----
+// st.ob: kendiliğinden işaretlenen hedefler, st.bx: elde eşya varken elle kaldırılanlar
+let BGS = '', BGH = {};
+const bgIk = (t, o) => t.o.find(x => x.y === 'giveItem' && x.i && x.i.join('|') === o.i.join('|'));
+const bgBul = k => tasks().flatMap(t => me().done[t.id] ? [] : t.o.filter(o => o.y === 'findItem' && o.i && o.i.join('|') === k).map(o => ({ t, o, g: bgIk(t, o), c: o.c || 1 })));
+const bagla = () => {
+  if (!D || typeof UST !== 'undefined' && UST) return false; const st = me();
+  // İlk açılışta bir kez: önceden "buldum" diye tiklenip teslim edilmemiş eşyalar da sende sayılır
+  if (!st.bg) { st.bg = 1; const T = {}; for (const t of tasks()) if (!st.done[t.id]) for (const o of t.o) if (o.y === 'findItem' && o.i && st.obj[o.id] && !MONEY[o.i[0]]) { const g = bgIk(t, o); if (g && !st.obj[g.id]) { const k = o.i.join('|'); T[k] = (T[k] || 0) + (o.c || 1); } } for (const k in T) st.have[k] = Math.max(st.have[k] || 0, T[k]); }
+  const s = S.mode + JSON.stringify(st.have); if (s === BGS) return false;
+  const on = BGS[0] === S.mode ? BGH : {}; BGS = s; BGH = { ...st.have }; let d = false; st.ob ??= {}; st.bx ??= {};
+  const H = new Set([...Object.keys(on), ...Object.keys(st.have)].filter(k => (on[k] || 0) !== (st.have[k] || 0))); if (!H.size) return false;
+  const G = {}; for (const t of tasks()) if (!st.done[t.id]) for (const o of t.o) if (o.y === 'findItem' && o.i) { const k = o.i.join('|'); if (H.has(k)) (G[k] ??= []).push({ t, o, g: bgIk(t, o), c: o.c || 1 }); }
+  for (const k in G) {
+    let n = (st.have[k] || 0) - Object.keys((st.ay || {})[k] || {}).filter(i => i[0] === 'h').reduce((a, i) => a + rsvC(k, i), 0); const art = on[k] != null && (st.have[k] || 0) > on[k];
+    G[k].sort((a, b) => !!st.obj[b.o.id] - !!st.obj[a.o.id] || !!st.pin[b.t.id] - !!st.pin[a.t.id] || (a.t.l || 1) - (b.t.l || 1));
+    for (const { o, g, c } of G[k]) {
+      if (g && st.obj[g.id]) continue; if (art) delete st.bx[o.id]; if (st.bx[o.id]) continue;
+      if (n >= c) { n -= c; if (!st.obj[o.id]) { st.obj[o.id] = st.ob[o.id] = 1; d = true; } } else if (st.ob[o.id]) { delete st.ob[o.id]; delete st.obj[o.id]; d = true; }
+    }
+  }
+  return d;
+};
+// Görevde elle tiklenen hedef eşya sayısına yansır; teslim edilen eşya sayıdan düşer
+const bgObj = A.obj; A.obj = (k, e) => {
+  const st = me(), t = tasks().find(t => t.o.some(o => o.id === k)), o = t && t.o.find(o => o.id === k), v = !!st.obj[k]; st.ob ??= {}; st.bx ??= {};
+  if (o && o.i && v !== !!e.checked && !MONEY[o.i[0]]) {
+    const h = o.i.join('|'), c = o.c || 1, say = n => { if (n > 0) st.have[h] = n; else delete st.have[h]; }, b = st.have[h] || 0;
+    if (o.y === 'findItem') {
+      delete st.ob[k]; delete st.bx[k];
+      if (e.checked) { const g = bgIk(t, o); if (!(g && st.obj[g.id])) say(Math.max(b, bgBul(h).filter(x => x.o.id === k || st.obj[x.o.id] && !(x.g && st.obj[x.g.id])).reduce((a, x) => a + x.c, 0))); }
+      else { say(b - c); if (b - c >= c) st.bx[k] = 1; }
+    } else if (o.y === 'giveItem') { const f = t.o.find(x => x.y === 'findItem' && x.i && x.i.join('|') === h); if (e.checked) { if (f) st.obj[f.id] = 1; say(b - c); } else say(b + c); }
+  }
+  bgObj(k, e);
+};
+// Karttaki sayı ve "buldum" düğmesi
+const ebSay = i => { const b = bulNe(i); return b ? `<div class="ebk"><span>${eL('Sende:', 'You have:')} <b${b.h >= b.n ? ' class="ok"' : ''}>${nf(b.h)}/${nf(b.n)}</b></span><button class="btn" data-a="ebh" data-k="${i}:-1" aria-label="${eL('Azalt', 'Less')}"${b.h ? '' : ' disabled'}>−</button><button class="btn p" data-a="ebh" data-k="${i}:1"${b.h >= b.n ? ' disabled' : ''}>${b.h >= b.n ? eL('✓ Tamam', '✓ Done') : eL('Buldum', 'Found it')}</button></div>` : ''; };
+A.ebh = k => { const [i, d] = k.split(':'), b = bulNe(i), st = me(); if (!b) return; mark(); const n = Math.max(0, (st.have[b.k] || 0) + +d); if (n) st.have[b.k] = n; else delete st.have[b.k]; save(); upd(); ebYen(); };
 
 // ---- ilk açılış rehberi ----
 const REH = { acik: false, msg: '', is: 0, tk: '' };

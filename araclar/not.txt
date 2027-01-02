@@ -1,1 +1,1 @@
-Eşya kartı tıklayınca açık kalıyor, görev adına basınca göreve gidiyor
+Açık kartta Buldum düğmesi, eşya sayısı ile görev hedefi bağlantısı
