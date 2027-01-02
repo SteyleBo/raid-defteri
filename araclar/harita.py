@@ -28,6 +28,28 @@ def al(u):
     except Exception: pass
     time.sleep(2*(n+1))
   raise RuntimeError('inmedi '+u)
+# 3D "Yüksek" kalite: kaynağın en ayrıntılı hali, 1024'lük karelere bölünür: harita/hd/<harita>-<x>-<y>.webp. Uygulama yalnız bakılan yeri indirir
+HD={'customs':(6,15,80)}; KR=1024
+def hd(yol):
+  from PIL import Image
+  Image.MAX_IMAGE_PIXELS=None
+  for k,(z,pm,q) in HD.items():
+    if os.path.exists(yol(f'harita/hd/{k}-0-0.webp')): continue
+    try:
+      r,(s,mx,my),b,_,_,_,F=H[k]; u=next(iter(F.values())); a,c=rot(r,*b[0]),rot(r,*b[1]); x0,x1=sorted((a[0],c[0])); y0,y1=sorted((a[1],c[1])); S=2**z
+      X0,X1,Y0,Y1=[v*S for v in(s*x0+mx,s*x1+mx,s*y0+my,s*y1+my)]
+      L=[(i,j) for i in range(max(0,int(X0//256)),min(S-1,int(X1//256))+1) for j in range(max(0,int(Y0//256)),min(S-1,int(Y1//256))+1)]
+      I=Image.new('RGB',(round(X1-X0),round(Y1-Y0)),(18,20,16)); n=0
+      with ThreadPoolExecutor(8) as P:
+        for (i,j),v in zip(L,P.map(lambda t:al(f'{u}/{z}/{t[0]}/{t[1]}.png'),L)):
+          if v: m=Image.open(io.BytesIO(v)).convert('RGBA'); I.paste(m,(round(i*256-X0),round(j*256-Y0)),m); n+=1
+      if n<len(L)*.3: print('::warning::hd eksik',k,n,len(L)); continue
+      I=I.resize((round((x1-x0)*pm),round((y1-y0)*pm)),Image.LANCZOS); os.makedirs(yol('harita/hd'),exist_ok=True); t=0
+      for i in range(math.ceil(I.width/KR)):
+        for j in range(math.ceil(I.height/KR)):
+          d=yol(f'harita/hd/{k}-{i}-{j}.webp'); m=Image.new('RGB',(KR,KR),(18,20,16)); m.paste(I.crop((i*KR,j*KR,min(I.width,(i+1)*KR),min(I.height,(j+1)*KR))),(0,0)); m.save(d,quality=q,method=4); t+=os.path.getsize(d)
+      print('hd',k,I.size,n,'/',len(L),t//1024,'KB')
+    except Exception as x: print('::warning::hd olmadı',k,repr(x)[:160])
 def calis(yol):
   from PIL import Image
   os.makedirs(yol('harita'),exist_ok=True)
@@ -48,6 +70,7 @@ def calis(yol):
         if k=='terminal': I=I.convert('RGBA')
         I.save(d,quality=q,method=6); print('harita',k,f,I.size,sum(map(bool,R)),'/',len(L),os.path.getsize(d)//1024,'KB',I.getextrema()[3])
       except Exception as x: print('harita olmadı',k,f,repr(x)[:120])
+  hd(yol)
   # End of the Line: oyunun içindeki kat planı (wiki'den)
   d=yol('program/photo/eol.webp')
   if not os.path.exists(d):
