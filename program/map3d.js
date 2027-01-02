@@ -20,7 +20,7 @@ const Map3D = (() => {
   const fotoYukle = async (F, max) => {
     const p = F.ph, k = Math.min(1, max / Math.max(p.w, p.h)), c = tuval(p.w * k, p.h * k), x = c.getContext('2d'), T = []; for (let i = 0; i * p.t < p.w; i++) for (let j = 0; j * p.t < p.h; j++) T.push([i, j]);
     await Promise.all(T.map(async ([i, j]) => { const im = await resim(`photo/${p.s}-${i}-${j}.webp`); x.drawImage(im, i * p.t * k, j * p.t * k, im.width * k + 1, im.height * k + 1); }));
-    x.drawImage(await resim(`maps/${F.k}-a.webp`), 0, 0, c.width, c.height); return c;
+    x.drawImage(await resim(`maps/${F.k}-a.webp`), 0, 0, c.width, c.height); if (F.hd) try { x.drawImage(await resim(`maps/${F.k}-h.webp`), 0, 0, c.width, c.height); } catch (e) {} return c;
   };
   // Kapalı haritalar: çatısız, katlar üst üste. Duvarlar çizimdeki siyah duvarların ince dilimleriyle yükselir
   const katCiz = async (text, K, w, h, foto) => {
@@ -96,6 +96,58 @@ const Map3D = (() => {
     if (al > 700) { const c = sec([['8e877a', '5d6b72'], ['948d80', '6f655a'], ['7f8486', '596064'], ['968c7a', '74493b']]); return [11, c[0], c[1]]; }
     return al > 90 ? [6.5, sec(['9b9384', '8b8a84', 'a39a87']), sec(['6a6862', '5b6266', '77695a'])] : [3.4, '857f73', '9a9588'];
   };
+  // ---- Yüksek kalite: yakınlaştıkça netleşen zemin, güneş gölgesi, yerleri görüntüden bulunan ağaçlar ----
+  const GUN = [.38, 1, -.62], GOL = `uniform sampler2D golge; uniform mat4 gunM; uniform vec3 gunY; uniform vec2 gpx;
+      float rs(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rs(i), rs(i + vec2(1., 0.)), f.x), mix(rs(i + vec2(0., 1.)), rs(i + 1.), f.x), f.y); }
+      float gol(vec3 p, float b) { vec3 s = (gunM * vec4(p, 1.)).xyz * .5 + .5; if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1.) return 1.; float t = 0., a = rs(gl_FragCoord.xy) * 6.283; for (int i = 0; i < 10; i++) { float r = sqrt((float(i) + .5) / 10.) * 2.6, k = a + float(i) * 2.399; t += step(s.z - b, texture2D(golge, s.xy + vec2(cos(k), sin(k)) * r * gpx).r); } return t / 10.; }
+      vec3 tonu(vec3 c) { c = pow(c, vec3(.86)) * 1.52 * vec3(1.03, 1., .95); c = mix(vec3(dot(c, vec3(.3, .55, .15))), c, .80); return c / (1. + max(0., max(c.r, max(c.g, c.b)) - .7) * .7); } `;
+  const gunKur = (W, H) => {
+    const d = new THREE.Vector3(...GUN).normalize(), c = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 3000); c.position.copy(d).multiplyScalar(1400); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); c.updateMatrixWorld();
+    const v = new THREE.Vector3(); let a = 1e9, b = -1e9, e = 1e9, f = -1e9, n = 1e9, u = -1e9; for (const x of [-W / 2, W / 2]) for (const y of [0, 30]) for (const t of [-H / 2, H / 2]) { v.set(x, y, t).applyMatrix4(c.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); e = Math.min(e, v.y); f = Math.max(f, v.y); n = Math.min(n, -v.z); u = Math.max(u, -v.z); }
+    Object.assign(c, { left: a - 2, right: b + 2, bottom: e - 2, top: f + 2, near: n - 5, far: u + 5 }); c.updateProjectionMatrix(); return { c, d, en: b - a + 4, boy: f - e + 4, der: u - n + 10 };
+  };
+  const yuksek = async (me, scene, cam, ren, box, W, H, F, draw) => {
+    const q = F.hd, aniso = Math.min(16, ren.capabilities.getMaxAnisotropy()), sin = Math.min(8192, ren.capabilities.maxTextureSize), { c: gc, d: gd, en, boy, der } = gunKur(W, H), gk = Math.min(sin / en, sin / boy, 8), gw = Math.round(en * gk), gh = Math.round(boy * gk);
+    const rt = new THREE.WebGLRenderTarget(gw, gh, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); rt.depthTexture = new THREE.DepthTexture(gw, gh, THREE.UnsignedIntType); (me.ek ??= []).push(rt);
+    const un = { golge: { value: rt.depthTexture }, gunM: { value: new THREE.Matrix4().multiplyMatrices(gc.projectionMatrix, gc.matrixWorldInverse) }, gunY: { value: gd }, gpx: { value: new THREE.Vector2(1 / gw, 1 / gh) } }, bias = .35 / der;
+    const doku = (im, o = {}) => { const t = new THREE.Texture(im); t.anisotropy = aniso; t.needsUpdate = true; Object.assign(t, o); return t; };
+    const taban = doku(await F.al(q.taban).then(resim)); if (me.dead) return null; me.ek.push(taban);
+    // Zemin: her kare önce genel görüntüyü gösterir, yaklaşınca kendi ayrıntılısı iner
+    const km = q.kare / q.pm, KR = [], vs = 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fs = GOL + `uniform sampler2D taban, kare; uniform vec2 kose; uniform float var; varying vec3 vP;
+      void main() { vec3 c = texture2D(taban, vec2(vP.x / ${W.toFixed(2)} + .5, .5 - vP.z / ${H.toFixed(2)})).rgb; if (var > 0.) { vec2 u = (vP.xz - kose) / ${km.toFixed(4)}; c = mix(c, texture2D(kare, vec2(u.x, 1. - u.y)).rgb, var); }
+        float ot = smoothstep(1.02, 1.35, c.g / (max(c.r, c.b) + .004)), m = max(c.r, max(c.g, c.b)), d = distance(cameraPosition, vP), y = 1. - smoothstep(18., 110., d); c = tonu(c);
+        if (y > 0.) { float n = (gn(vP.xz * 1.7) - .5) * .5 + (gn(vP.xz * 6.3) - .5) * .8 + (gn(vP.xz * vec2(23., 19.)) - .5) * .9 * (1. - smoothstep(10., 55., d)); c *= 1. + n * y * mix(.16, .42, ot); }
+        float g = gol(vP, ${bias.toFixed(7)}); c *= mix(vec3(.50, .55, .64), vec3(1.06, 1.03, .97), g); gl_FragColor = vec4(c, 1.); }`;
+    for (let i = 0; i * km < W; i++) for (let j = 0; j * km < H; j++) { const w = Math.min(km, W - i * km), h = Math.min(km, H - j * km), x = -W / 2 + i * km, t = -H / 2 + j * km, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: { ...un, taban: { value: taban }, kare: { value: null }, kose: { value: new THREE.Vector2(x, t) }, var: { value: 0 } }, vertexShader: vs, fragmentShader: fs })); m.rotation.x = -Math.PI / 2; m.position.set(x + w / 2, 0, t + h / 2); scene.add(m); KR.push({ i, j, m, u: m.material.uniforms, kutu: new THREE.Box3(new THREE.Vector3(x, 0, t), new THREE.Vector3(x + w, 1, t + h)), son: 0, du: 0 }); }
+    let inen = 0, sira = 0; const fr = new THREE.Frustum(), pm4 = new THREE.Matrix4(), EN = q.en || 72;
+    const yukle = async k => { k.du = 1; inen++; try { const u = await F.al(`hd/${F.k}-${k.i}-${k.j}.webp`), b = await createImageBitmap(await (await fetch(u)).blob(), { imageOrientation: 'flipY' }); URL.revokeObjectURL(u); F.birak && F.birak(`hd/${F.k}-${k.i}-${k.j}.webp`); if (me.dead) { b.close(); return; } k.t = doku(b, { flipY: false }); ren.initTexture(k.t); b.close(); k.u.kare.value = k.t; k.du = 2; k.t0 = performance.now(); } catch (e) { k.du = 3; setTimeout(() => { k.du = 0; }, 20000); } finally { inen--; if (!me.dead) draw(); } };
+    me.kare = () => {
+      sira++; pm4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm4); const g = box.clientHeight * ren.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)), is = []; let can = false, n = performance.now();
+      for (const k of KR) { const d = k.kutu.distanceToPoint(cam.position), px = g / Math.max(1, d); if (px > q.esik && fr.intersectsBox(k.kutu)) { k.son = sira; if (!k.du) is.push([d, k]); } if (k.du === 2 && k.u.var.value < 1) { k.u.var.value = Math.min(1, (n - k.t0) / 260); can = true; } }
+      is.sort((a, b) => a[0] - b[0]); for (const [, k] of is) { if (inen >= 5) break; yukle(k); }
+      const Y = KR.filter(k => k.du === 2); if (Y.length > EN) Y.sort((a, b) => a.son - b.son).slice(0, Y.length - EN).forEach(k => { if (k.son === sira) return; k.t.dispose(); k.t = null; k.u.kare.value = null; k.u.var.value = 0; k.du = 0; }); if (can) draw();
+    };
+    // Ağaçlar: yaprak kümelerinden taç ve gövde
+    const gs = new THREE.Scene(); let L = []; try { L = await (await fetch(`maps/${F.k}-t.json`)).json(); } catch (e) {} if (me.dead) return null; const N = L.length / 6 | 0;
+    if (N) {
+      const c = tuval(256, 256), x = c.getContext('2d'); let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 330; i++) { const a = R() * 6.283, r = Math.pow(R(), .62) * 118 * (.72 + .28 * Math.cos(a * 5 + 1)), p = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, l = 105 + R() * 150 * (1 - i / 900) | 0; x.fillStyle = `rgb(${l},${l},${l})`; x.save(); x.translate(p, y); x.rotate(R() * 6.283); x.beginPath(); x.ellipse(0, 0, 7 + R() * 6, 3 + R() * 2.4, 0, 0, 7); x.fill(); x.restore(); }
+      const yp = doku(c); me.ek.push(yp); const M = 46, P = [], K = [], U = [], I = []; for (let i = 0; i < M; i++) { const y = 1 - 2 * (i + .5) / M, a = i * 2.39996, r = Math.sqrt(1 - y * y), k = .42 + .5 * R(), m = [Math.cos(a) * r * k, y * k, Math.sin(a) * r * k], n = new THREE.Vector3(R() - .5, R() - .2, R() - .5).add(new THREE.Vector3(...m)).normalize(), t = new THREE.Vector3(R() - .5, R() - .5, R() - .5).cross(n).normalize(), b = n.clone().cross(t); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push((t.x * u + b.x * v) * .5, (t.y * u + b.y * v) * .5, (t.z * u + b.z * v) * .5); K.push(...m); U.push((u + 1) / 2, (v + 1) / 2); } I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('mer', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+      const yr = new Float32Array(N * 4), rn = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const [a, b, r, p, s, t] = L.slice(i * 6, i * 6 + 6), q = r / 100, h = q < 1.25 ? q * 1.5 : Math.min(13.5, q * 3.5) * (.86 + R() * .3); yr.set([a / 10 - W / 2, b / 10 - H / 2, q, h], i * 4); rn.set([p / 255, s / 255, t / 255], i * 3); }
+      g.setAttribute('yer', new THREE.InstancedBufferAttribute(yr, 4)); g.setAttribute('renk', new THREE.InstancedBufferAttribute(rn, 3)); g.instanceCount = N;
+      const av = `attribute vec3 mer, renk; attribute vec4 yer; varying vec3 vP, vN, vR; varying vec2 vU; void main() { float cal = step(yer.w, 2.), ty = mix(yer.w * .36, yer.w * .5, cal), a = fract(yer.x * 7.13 + yer.y * 3.7) * 6.283; mat2 dn = mat2(cos(a), sin(a), -sin(a), cos(a)); vec3 m = mer, p = position; m.xz = dn * m.xz; p.xz = dn * p.xz; float al = yer.w - ty, sv = mix(.72 + .5 * (1. - abs(m.y + .25)), 1., cal);
+        vec3 w = vec3(yer.x, ty * .5 + yer.w * .5, yer.y) + m * vec3(yer.z * 1.12 * sv, yer.w * .5, yer.z * 1.12 * sv) + p * yer.z * 1.25; vP = w; vN = normalize(m + vec3(0., .25, 0.)); vR = renk * (.66 + .42 * fract(mer.x * 91.7 + yer.x)) * (.84 + .3 * fract(yer.x * 3.31 + yer.y * 5.7)); vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+      const am = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...un, yp: { value: yp } }, vertexShader: av, fragmentShader: GOL + `uniform sampler2D yp; varying vec3 vP, vN, vR; varying vec2 vU; void main() { vec4 t = texture2D(yp, vU); if (t.a < .38) discard; float g = gol(vP, ${(1.1 / der).toFixed(7)}), l = .5 + .5 * dot(vN, gunY); vec3 c = tonu(vR * (.62 + .55 * t.r)); c *= mix(vec3(.30, .36, .40), vec3(1.02, .98, .84), l * (.25 + .75 * g)) * (.72 + .28 * smoothstep(0., 7., vP.y)); gl_FragColor = vec4(c, 1.); }` });
+      const ad = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { yp: { value: yp } }, vertexShader: av, fragmentShader: 'uniform sampler2D yp; varying vec2 vU; void main() { if (texture2D(yp, vU).a < .38) discard; gl_FragColor = vec4(1.); }' });
+      const a = new THREE.Mesh(g, am), b = new THREE.Mesh(g, ad); a.frustumCulled = b.frustumCulled = false; scene.add(a); gs.add(b);
+      const gv = new THREE.InstancedBufferGeometry().copy(new THREE.CylinderBufferGeometry(.5, 1, 1, 6, 1, true)); gv.setAttribute('yer', g.attributes.yer); gv.instanceCount = N; const gvs = 'attribute vec4 yer; varying vec3 vP, vN; void main() { float r = yer.w < 2. ? 0. : .05 + yer.z * .055; vec3 w = vec3(yer.x, 0., yer.y) + vec3(position.x * r, (position.y + .5) * yer.w * .62, position.z * r); vP = w; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }';
+      const gm = new THREE.Mesh(gv, new THREE.ShaderMaterial({ uniforms: un, vertexShader: gvs, fragmentShader: GOL + `varying vec3 vP, vN; void main() { vec3 c = vec3(.25, .20, .15) * (.75 + .5 * gn(vec2(atan(vN.x, vN.z) * 4., vP.y * 3.))); gl_FragColor = vec4(c * (.55 + .6 * max(0., dot(vN, gunY)) * gol(vP, ${(.8 / der).toFixed(7)})), 1.); }` })), gt = new THREE.Mesh(gv, new THREE.ShaderMaterial({ vertexShader: gvs, fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' })); gm.frustumCulled = gt.frustumCulled = false; scene.add(gm); gs.add(gt);
+    }
+    // Sahne durduğu için gölge bir kez çizilir
+    const dm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
+    return { un, bias, bina: g => gs.add(new THREE.Mesh(g, dm)), golge: () => { ren.setRenderTarget(rt); ren.clear(); ren.render(gs, gc); ren.setRenderTarget(null); } };
+  };
   const stop = () => { if (!cur) return; cur.dead = true; cur.ab && cur.ab.abort(); cur.ro.disconnect(); cur.ctl.dispose(); cur.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); cur.tex && cur.tex.dispose(); (cur.ek || []).forEach(t => t.dispose()); cur.ren.dispose(); cur.ren.forceContextLoss(); cur.ren.domElement.remove(); cur = null; };
   // box: kapsayıcı, W/H: metre cinsinden harita, floors: [[id, kat no]]
   const start = async (box, text, base, floors, W, H, onDraw, F) => {
@@ -115,7 +167,7 @@ const Map3D = (() => {
     const ray = new THREE.Raycaster(), yer = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), P = new THREE.Vector3();
     const yak = (f, x, y) => { const r = box.getBoundingClientRect(), d = cam.position.distanceTo(ctl.target), k = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, d * f)) / d; if (x != null) ray.setFromCamera({ x: (x - r.left) / r.width * 2 - 1, y: 1 - (y - r.top) / r.height * 2 }, cam); if (x == null || !ray.ray.intersectPlane(yer, P) || P.length() > S * 1.5) P.copy(ctl.target); cam.position.sub(P).multiplyScalar(k).add(P); ctl.target.sub(P).multiplyScalar(k).add(P); ctl.update(); draw(); };
     on('wheel', e => { if (e.target.closest('.info')) { e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); yak(Math.exp(Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 20 : e.deltaY)) * .0032), e.clientX, e.clientY); }, 1);
-    let raf = 0; const draw = () => { if (!raf && !me.dead) raf = requestAnimationFrame(() => { raf = 0; if (me.dead) return; ren.render(scene, cam); onDraw(); }); };
+    let raf = 0; const draw = () => { if (!raf && !me.dead) raf = requestAnimationFrame(() => { raf = 0; if (me.dead) return; if (me.kare) me.kare(); ren.render(scene, cam); onDraw(); }); };
     const home = me.ev = () => { const f = Math.max(1, 1.25 / cam.aspect) * (me.hep ? 1.18 : 1); ctl.target.set(0, me.hep ? S * .05 : 0, 0); cam.position.set(0, S * .72 * f, S * .72 * f); ctl.update(); draw(); };
     const size = () => { const r = box.getBoundingClientRect(); if (!r.width) return; ren.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); draw(); };
     ctl.addEventListener('change', () => { const t = ctl.target, a = Math.max(-W * .6, Math.min(W * .6, t.x)) - t.x, b = Math.max(-H * .6, Math.min(H * .6, t.z)) - t.z; if (a || b) { t.x += a; t.z += b; cam.position.x += a; cam.position.z += b; } draw(); }); me.ro = new ResizeObserver(size); me.ro.observe(box); size(); home();
@@ -139,7 +191,7 @@ const Map3D = (() => {
     const tint = ['#9a9488', '#a8a295', '#b6b0a3', '#c4beb1']; for (const [id, n] of floors) raise(id, FLOOR, (n - 1) * U, U, tint[Math.min(3, n - 2)], 2);
     const veri = B && B.length === say; let A = null, Z = null;
     if (veri && F.b.f) try {
-      const c = await fotoYukle(F, Math.min(innerWidth < 800 ? 2048 : 4096, ren.capabilities.maxTextureSize)); if (me.dead) return null;
+      const c = await fotoYukle(F, Math.min(F.hd ? 8192 : innerWidth < 800 ? 2048 : 4096, ren.capabilities.maxTextureSize)); if (me.dead) return null;
       const zc = tuval(c.width, c.height), x = zc.getContext('2d'); x.drawImage(c, 0, 0); x.drawImage(await resim(`maps/${F.k}-z.webp`), 0, 0, c.width, c.height); if (me.dead) return null;
       const tx = q => { const t = new THREE.CanvasTexture(q); t.anisotropy = 8; (me.ek ??= []).push(t); return t; }; A = tx(c); Z = tx(zc); scene.background = new THREE.Color('#15191a');
     } catch (e) { A = Z = null; }
@@ -150,32 +202,36 @@ const Map3D = (() => {
       vec3 ac(vec3 c) { c = pow(c * renk, vec3(.82)) * parla; return c / (1. + max(0., max(c.r, max(c.g, c.b)) - .75) * .6); }`;
     const zem = new THREE.ShaderMaterial({ uniforms: { ...un, foto: { value: Z }, cizim: { value: me.tex } }, vertexShader: 'varying vec2 vU, vP; void main() { vU = uv; vP = (modelMatrix * vec4(position, 1.)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: (A ? ORT : '') + TON + ' float rs(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } uniform sampler2D cizim; varying vec2 vU, vP; void main() { vec3 c = texture2D(cizim, vU).rgb; ' + (A ? 'vec4 f = al(vP); c = mix(vec3(.082, .098, .102), ac(f.rgb), f.a);' : '') + (hz ? ' c = ton(c);' : F && F.liman ? 'float n = 0., g = 1.; vec2 q = vP * .05; for (int i = 0; i < 5; i++) { vec2 a = floor(q), f = fract(q); f = f * f * (3. - 2. * f); n += g * .5 * (mix(mix(rs(a), rs(a + vec2(1., 0.)), f.x), mix(rs(a + vec2(0., 1.)), rs(a + 1.), f.x), f.y) - .5); q *= 2.3; g *= .62; } c *= 1. + n * .55;' : '') + ' gl_FragColor = vec4(c, 1.); }' });
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(W, H), zem); pl.rotation.x = -Math.PI / 2; scene.add(pl);
+    const Y = A && F.hd && ren.capabilities.isWebGL2 ? await yuksek(me, scene, cam, ren, box, W, H, F, draw) : null; const KY = Y ? await fetch(`maps/${F.k}-c.json`).then(r => r.json()).catch(() => ({})) : {}; if (me.dead) return null; if (Y) ctl.minDistance = 16;
+    if (!Y) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(W, H), zem); pl.rotation.x = -Math.PI / 2; scene.add(pl); }
     // Binalar: güneye bakan duvar ve çatı fotoğraftan, görünmeyen duvarlar binanın kendi renginden
-    const bm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: hz ? { ...un, ger: { value: me.tex } } : un, vertexShader: 'attribute vec3 duvar, cati; attribute vec2 ek; varying vec3 vD, vC, vN, vP; varying vec2 vE; void main() { vD = duvar; vC = cati; vE = ek; vN = normal; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: (A ? ORT : '') + (hz ? `uniform sampler2D ger; ${TON} ` : '') + `varying vec3 vD, vC, vN, vP; varying vec2 vE;
+    const bm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: hz ? { ...un, ger: { value: me.tex } } : Y ? { ...un, ...Y.un } : un, vertexShader: 'attribute vec3 duvar, cati, kay; attribute vec2 ek; varying vec3 vD, vC, vN, vP, vK; varying vec2 vE; void main() { vK = kay; vD = duvar; vC = cati; vE = ek; vN = normal; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: (A ? ORT : '') + (Y ? GOL : '') + (hz ? `uniform sampler2D ger; ${TON} ` : '') + `varying vec3 vD, vC, vN, vP, vK; varying vec2 vE;
         void main() { vec3 n = normalize(vN); float ust = step(.5, abs(n.y)), gun = .72 + .28 * dot(n, normalize(vec3(-.55, 0., .83))); vec3 c = mix(vD * gun, vC, ust);
           if (vE.y > .5) { float s = dot(vP.xz, vec2(-n.z, n.x)), g = fwidth(s) + fwidth(vP.y), a = (1. - ust) * (1. - smoothstep(.5, 1.6, g)); vec2 q = vec2(fract(s / 3.2), fract(vP.y / 3.)); float p = step(.28, q.x) * step(q.x, .72) * step(.35, q.y) * step(q.y, .8); c = mix(c, c * .45 + vec3(.01, .02, .03), p * a * .8); }
           ${hz ? `vec3 gr = ton(texture2D(ger, vec2(vP.x / ${W.toFixed(1)} + .5, .5 - vP.z / ${H.toFixed(1)})).rgb); c = ust > .5 ? gr * 1.06 : mix(c, gr * .7, .45);` : ''}
-          ${A ? 'if (vE.x > 0.) { vec4 f = al(vec2(vP.x, vP.z - vP.y * vE.x)); if (vP.y < 1.25 && f.a < .05) discard; vec3 r = ac(f.rgb); c = mix(c, r, f.a * max(ust, .6 * smoothstep(.55, .9, n.z))); }' : ''}
+          ${A ? 'if (vE.x > 0.) { vec4 f = al(' + (Y ? 'vK.z > 0. ? vec2(vP.x + vK.x - (vK.z - vP.y) * .1, vP.z + vK.y + (vK.z - vP.y) * .73) : ' : '') + 'vec2(vP.x, vP.z - vP.y * vE.x)); if (vP.y < 1.25 && f.a < .05) discard; vec3 r = ac(f.rgb); c = mix(c, r, f.a * max(ust, ' + (Y ? '.92' : '.6') + ' * smoothstep(.55, .9, n.z))); }' : ''}
+          ${Y ? `float gg = gol(vP + n * .25, ${Y.bias.toFixed(7)}), nl = max(0., dot(n, gunY)); float yk = 1. - smoothstep(15., 90., distance(cameraPosition, vP)); if (ust < .5) c *= .84 + .32 * gn(vec2(dot(vP.xz, vec2(-n.z, n.x)) * .55, vP.y * .16)) ; c *= 1. + yk * .22 * (gn(vec2(dot(vP.xz, vec2(1., .7)), vP.y + vP.z) * 5.) - .5); c *= mix(vec3(.80, .84, .92), vec3(1.1, 1.06, .98), ust > .5 ? gg : nl * gg);` : ''}
           gl_FragColor = vec4(c, 1.); }` });
     const rk = new THREE.Color();
     for (const s of sek) {
-      const lm = F && F.liman && s.kind === 1 ? liman(s.sh, k) : null, b = lm ? [0, lm[0] * 10, lm[1], lm[2]] : veri ? s.b : null; if (A && s.kind === 2 && b && b[4]) continue;
-      let h = s.h; if ((A || lm) && b && s.kind === 1) h = b[1] / 10; if (A && !s.kind) h = 1.2;
+      const lm = F && F.liman && s.kind === 1 ? liman(s.sh, k) : null, b = lm ? [0, lm[0] * 10, lm[1], lm[2]] : veri ? s.b : null; if (A && s.kind === 2 && b && b[4] || Y && !s.kind) continue;
+      let h = s.h; if ((A || lm) && b && s.kind === 1) h = b[1] / 10; if (A && !s.kind) h = 1.2; const ky = KY[sek.indexOf(s)]; if (ky) h = ky[2];
       let g; try { g = new THREE.ExtrudeBufferGeometry(s.sh, { depth: h / k, bevelEnabled: false, curveSegments: 3 }); } catch (e) { continue; }
       g.rotateX(Math.PI / 2); g.scale(k, k, k); g.translate(ox, s.y + h, oz); g.computeVertexNormals();
       const n = g.attributes.position.count, D1 = new Float32Array(n * 3), D2 = new Float32Array(n * 3), E = new Float32Array(n * 2), don = s.y && !A ? 1 + s.y / U * .05 : 1;
-      const rb = b && (s.kind || A); rk.set(A && !s.kind ? '#15191a' : rb ? '#' + b[2] : s.color); const d = [rk.r, rk.g, rk.b]; rk.set(rb ? '#' + b[3] : s.color); const c = [rk.r, rk.g, rk.b], or = A && b ? (s.kind === 1 ? b[0] / b[1] : s.kind === 2 && F.b.c > 1 ? 0 : F.b.c) : 0;
-      for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { D1[i * 3 + j] = d[j] * .9 * don; D2[i * 3 + j] = c[j] * don; } E[i * 2] = or; E[i * 2 + 1] = s.kind && !small && !(lm && (lm[0] < 6 || lm[0] > 12 || lm[0] === 7.6)) && !(A && s.kind === 2) ? 1 : 0; }
-      g.setAttribute('duvar', new THREE.BufferAttribute(D1, 3)); g.setAttribute('cati', new THREE.BufferAttribute(D2, 3)); g.setAttribute('ek', new THREE.BufferAttribute(E, 2)); scene.add(new THREE.Mesh(g, bm));
+      const rb = b && (s.kind || A); rk.set(A && !s.kind ? '#15191a' : rb ? '#' + b[2] : s.color); if (ky && ky[4]) rk.set('#' + ky[4]); const d = [rk.r, rk.g, rk.b]; rk.set(rb ? '#' + b[3] : s.color); const c = [rk.r, rk.g, rk.b], or = A && b ? (s.kind === 1 ? b[0] / b[1] : s.kind === 2 && F.b.c > 1 ? 0 : F.b.c) : 0;
+      for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { D1[i * 3 + j] = d[j] * .9 * don; D2[i * 3 + j] = c[j] * don; } E[i * 2] = or; E[i * 2 + 1] = s.kind && !small && !(lm && (lm[0] < 6 || lm[0] > 12 || lm[0] === 7.6)) && !(A && s.kind === 2) && !(ky && !ky[3]) ? 1 : 0; }
+      g.setAttribute('duvar', new THREE.BufferAttribute(D1, 3)); g.setAttribute('cati', new THREE.BufferAttribute(D2, 3)); g.setAttribute('ek', new THREE.BufferAttribute(E, 2)); if (Y) { const q = new Float32Array(n * 3); if (ky) for (let i = 0; i < n; i++) q.set(ky.slice(0, 3), i * 3); g.setAttribute('kay', new THREE.BufferAttribute(q, 3)); } scene.add(new THREE.Mesh(g, bm)); if (Y) Y.bina(g);
     }
+    if (Y) Y.golge();
     draw();
     const v = new THREE.Vector3();
+    me.bak = (u, w, d, a, y) => { ctl.target.set((u - .5) * W, 0, (w - .5) * H); const r = a * Math.PI / 180, t = y * Math.PI / 180; cam.position.set(ctl.target.x + Math.sin(t) * Math.cos(r) * d, Math.sin(r) * d, ctl.target.z + Math.cos(t) * Math.cos(r) * d); ctl.update(); draw(); return 1; };
     me.api = { draw, home, zoom: f => yak(1 / f), turn: a => { cam.position.sub(ctl.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), a).add(ctl.target); ctl.update(); draw(); },
       odak: (u, w) => { const d = S * .32; ctl.target.set((u - .5) * W, 0, (w - .5) * H); cam.position.set(ctl.target.x, d * .8, ctl.target.z + d * .7); ctl.update(); draw(); },
       project: (u, w) => { v.set((u - .5) * W, small ? .5 : U * .6, (w - .5) * H).project(cam); return v.z > 1 ? null : [(v.x + 1) / 2 * box.clientWidth, (1 - v.y) / 2 * box.clientHeight]; }, near: () => cam.position.distanceTo(ctl.target) < S * .75 };
     return me.api;
   };
-  return { start, stop };
+  return { start, stop, bak: (...a) => cur && cur.bak && cur.bak(...a) };
 })();
